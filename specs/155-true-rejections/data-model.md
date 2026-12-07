@@ -26,7 +26,7 @@ writes no file.
 | run files read, and run files skipped with their reason (`hash-alone`, `unattributable`) | `runs/<id>/snapshot.json`, `phase.started`, the manifest hash, the feature links | RA-0…RA-4 | F155-FR-013 |
 | attempts per source class, per run and per phase: `gate-death`, `critic-rejected`, `malformed`, `commit-blocked`, `approved`, `unclassified` | `attempt.ended`, the verdict events, the feedback kind | RC-0…RC-5 | F155-FR-014 |
 | notices per run and phase; per notice bytes, lines, digest present | `features/<slug>/feedback/phase<N>.<k>.md` | none (a measure) | F155-FR-015 |
-| longest run of consecutive equal keys per phase, first and last ordinal, labelled a count | the notices, through `keyOf` | KY | F155-FR-016 |
+| longest run of consecutive equal keys per phase, first and last ordinal, labelled a count | the notices: `failingTestIdsOf` and exit codes for a digest-bearing notice, bytes for a bare one (no ruling read) | none (F155-FR-016's own rule) | F155-FR-016 |
 | shares of named failing tests out of scope, baseline, flaky; "not derivable" where no digest | the notices' marks | BM, OS | F155-FR-017 |
 | approvals per attempt started; approvals on the attempt after a hint; after a critic rejection, each labelled a share | events (PR #40's definition) | none | F155-FR-017 |
 
@@ -203,6 +203,7 @@ writes no file.
 | CQ-155-24 | DC, the cap's default (`value`) | `loop.diagnostician.cap` refuses `on` |
 | CQ-155-25 | the slice check on the skill path | the skill path is not bound |
 | CQ-155-26 | the baseline capture's frequency | `loop.digest.marks` refuses `on` |
+| CQ-155-27 | SX-1's declared expected exit code | SX-1 is not evaluated: `unchecked` with its reason |
 
 - No switch is ever on under `parity`, whatever the record holds.
 

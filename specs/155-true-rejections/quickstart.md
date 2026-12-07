@@ -17,7 +17,8 @@ its environment alias.
 ### 1. The recorded read of feature 153 (P1; FX-155-REPLAY)
 
 ```bash
-node packages/cli/bin/specstride report --workdir packages/cli/test/fixtures/rejections/recorded-153-workspace --feature 153-loop-feedback-speed
+node packages/cli/bin/specstride report --workdir <a workdir whose control root is a copy of recorded-153-workspace> --feature 153-loop-feedback-speed
+# the test of T042 opens the copy directly as the control plane
 # then again with `loop.rejections.reportRows` on through its environment alias (annex K §K.8; the name is fixed with the parity row, T009)
 ```
 

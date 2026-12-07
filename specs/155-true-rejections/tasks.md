@@ -21,7 +21,7 @@ approval and one commit per approved phase. The proposer is given one phase at a
 one stop reason and the one blocked reason exist only as proposals read from the ruling record.
 
 **Ruling gates**: no task builds an open ruling as decided. A behaviour that waits on an open row
-(CQ-155-03, -04, -07 ids, -08 form, -09, -16, -18, -20, -21, -24, -25, -26) reads its answer from
+(CQ-155-03, -04, -07 ids, -08 form, -09, -16, -18, -20, -21, -24, -25, -26, -27) reads its answer from
 `packages/contracts/data/rulings-155.json` (data-model.md D13), where it is `null` until the owner
 rules; while it is `null` the switch refuses `on` with a configuration warning and reads `off`.
 Phases 17 and 18 start only after CQ-155-08's form and CQ-155-09 are answered: they are marked ⏸.
@@ -159,7 +159,7 @@ Generated from the citations of this file. Every requirement and success criteri
 - [ ] T010 Write `packages/verification/test/tables-155.test.ts`: pins the bytes of `notice-key-table.json` and asserts KY-1, KY-2, KY-3A, KY-3B, KY-4 (F155-FR-003, -035); done when it passes.
 - [ ] T011 Write the 13 switch rows of spec.md "Rows of the `parity` profile" into `packages/contracts/data/parity-profile.json` `switches[]` as numbers 154 to 166, each `default: "off"`, `parity: "off"`, `owner: "155"`, `registerRows: []`, its output fields named as in data-model.md "Switches and keys", and a `keyNote` saying the register ends at DV-120 and its map at DV-122 (F155-FR-001, -045; CQ-155-19 A).
 - [ ] T012 Write `packages/contracts/test/parity-155.test.ts`: asserts the 13 rows of T011, their parity value `off`, and that `frozen_signature` is not in `packages/contracts/data/stop-reasons.json`, `frozen-signature` is not a blocked reason of `packages/contracts/data/run-state-machine.json`, and the event types of `closed-set-deltas.md` row 8 are not in `closed-sets.json` (a proposal is not a member) (F155-FR-001, -002); done when it passes.
-- [ ] T013 Write `packages/contracts/data/rulings-155.json` (`specstride.rulings-155/1`) with the 12 rows of data-model.md D13, each `answer: null`, `ruledOn: null` (F155-FR-002, -011).
+- [ ] T013 Write `packages/contracts/data/rulings-155.json` (`specstride.rulings-155/1`) with the 13 rows of data-model.md D13, each `answer: null`, `ruledOn: null` (F155-FR-002, -011).
 - [ ] T014 Write `packages/contracts/src/rulings/rulings-155.ts`: `rulingOf(row, root?)` reading the record of T013, or the copy under `root` when the trial harness gives one; it never writes (F155-FR-002, -011); done when T015 passes.
 - [ ] T015 Write `packages/contracts/test/rulings-155.test.ts`: the record validates against `rulings-155.schema.json`, every answer is `null`, `rulingOf` returns `null`, and a copy under a temporary root is read in its place (F155-FR-008, -011); done when it passes.
 - [ ] T016 In `packages/cli/src/engine/loop-config.ts` add the readers of the 13 switches: each `off` by default, `off` under `parity`, and `off` with a configuration warning when a ruling row it needs (data-model.md D13) is `null` (F155-FR-001, -011, -019); done when T017 passes.
@@ -189,7 +189,7 @@ Generated from the citations of this file. Every requirement and success criteri
 - [ ] T031 In `packages/cli/src/engine/run-feature.ts` add the seams of plan.md "Seams added" (`keyOfTheNotice`, `baselineOfThePhase`, `writeScopesOfThePhase`, `diagnosticianInputOf`, `leverBound`, `signatureSourceOf`, `diagnosticianCallAllowed`), each typed and defaulting to today's behaviour (plan.md "Seams"); done when the type check passes.
 - [ ] T032 Write `packages/cli/test/engine/seams-155.test.ts`: a **guard test** that with every seam at its default the stub engine on `tests/fixtures/155/frozen/` writes the same events and records as before (F155-FR-001); done when it passes.
 - [ ] T033 Record the run of `tests/fixtures/155/frozen/` and `tests/fixtures/155/tap/` with the feature absent (`main` @ `2cf13d15`, the stub engine, every switch off) into `tests/fixtures/155/parity-baseline/`, its README naming the commit (F155-SC-002, -017).
-- [ ] T034 Write `tests/inertness/155/switches-off.test.ts`: every switch off, the event files and records of both fixtures are byte-identical to T033 and no record of data-model.md D2, D3, D6, D7 exists (F155-SC-002, F155-FR-001).
+- [ ] T034 Write `tests/inertness/155/switches-off.test.ts`: every switch off, the event files and records of both fixtures are byte-identical to T033, except a red-gate notice of a path T070 later delivers, which may differ only by its digest (row 126, a delivery on under `parity`), and no record of data-model.md D2, D3, D6, D7 exists (F155-SC-002, F155-FR-001).
 - [ ] T035 Write `tests/inertness/155/parity.test.ts`: under the `parity` profile, in both suites, no file, event or call of this feature exists, with each switch asked on (F155-SC-017, F155-FR-001, -074); done when it passes.
 - [ ] T036 Write `tests/inertness/155/governance.test.ts`: a **guard test** on `tests/fixtures/155/tap/`: one critic call per judged gate with a nonce-bound verdict; the gate runs every declared command; one approval record and one commit per approved phase; no critic input contains `Failing assertions / tests:`, a count or a history (F155-FR-004, -005, -006, F155-SC-008); it must pass before and after every later phase.
 
@@ -206,12 +206,12 @@ Generated from the citations of this file. Every requirement and success criteri
 - [ ] T039 [US1] In `packages/cli/src/inspect/select.ts` add `runFactsOf(cp, runId)`: reads `runs/<id>/snapshot.json`'s tasks path, the `total` of the first `phase.started`, and the manifest hash; a missing or unreadable part is `null`, never a throw (F155-FR-007, -013).
 - [ ] T040 [US1] In `packages/cli/src/inspect/select.ts` `engineEventFilesOf` (:138-158) call `attributionOf` per run file and return the read files and the skipped ones with `{ file, reason, ruleId }`, RA-1 kept as today's rule (F155-FR-012, -013); done when T042 passes.
 - [ ] T041 [US1] In `packages/cli/src/inspect/report.ts` print each skipped run file by name with its reason, terse by default and in `--json`, and still answer (F155-FR-013); done when T042 passes.
-- [ ] T042 [US1] Write `packages/cli/test/inspect/report-attribution-155.test.ts` on `recorded-153-workspace/`: 336 attempt records over 319 unique attempts, every skipped run file named, 0 attributed by hash alone (F155-SC-014, F155-FR-012, -013).
+- [ ] T042 [US1] Write `packages/cli/test/inspect/report-attribution-155.test.ts` on `recorded-153-workspace/`, opened as the control plane through `controlPlaneOf` (the copy is a control root, not a workdir): 336 attempt records over 319 unique attempts, every skipped run file named, 0 attributed by hash alone (F155-SC-014, F155-FR-012, -013).
 - [ ] T043 [US1] Write `packages/cli/test/inspect/report-attribution-guard-155.test.ts`: a **guard test** that a workspace whose runs are all linked reads the same files in the same order as before (F155-FR-013).
 - [ ] T044 [US1] In `packages/cli/src/inspect/report.ts` label every total with the attributed run files it counts, so that no segment figure is printed as a feature total (F155-FR-018); done when T045 passes.
 - [ ] T045 [US1] Write `packages/cli/test/inspect/report-no-file-155.test.ts`: the report writes no file (a listing of the workspace and the repository before and after is equal) and prints none of the words of a forecast (`faster`, `save`, `speed-up`, `will`) (F155-FR-009, -018).
 
-**Checkpoint**: Phase 3. `specstride report --workdir packages/cli/test/fixtures/rejections/recorded-153-workspace --feature 153-loop-feedback-speed` prints 336 attempt records and the skipped files; T042, T043, T045 green.
+**Checkpoint**: Phase 3. On the copy of `recorded-153-workspace/` opened as the control plane, the report prints 336 attempt records and the skipped files; T042, T043, T045 green.
 
 ## Phase 4: US1 — source classes, notice rows, frozen runs, shares (Priority: P1)
 
@@ -368,7 +368,7 @@ Generated from the citations of this file. Every requirement and success criteri
 **Switch**: none (the trial changes one switch per arm; the record turns nothing on).
 **Independent test**: the replay of 153 counts 117 attempts against 319 under the rule (F155-SC-001).
 
-- [ ] T123 Write `tests/rejections/155/replay-153.test.ts`: an engine replay of the post-rejection order over the frozen notices of `recorded-153-workspace/` with K = 3: the rule fires on phases 4 and 12 at attempt 3 and on no phase that approved within 3 attempts; 8 phases end by it; 117 attempts against 319, asserted as a count (F155-SC-001).
+- [ ] T123 Write `tests/rejections/155/replay-153.test.ts`: an engine replay of the post-rejection order over the frozen notices of `recorded-153-workspace/` with K = 3 and the trial ruling CQ-155-20 = A in a temporary ruling record (the record holds bare notices, the form M1 was measured in; under B the count is not reproduced and the test says so): the rule fires on phases 4 and 12 at attempt 3 and on no phase that approved within 3 attempts; 8 phases end by it; 117 attempts against 319, asserted as a count (F155-SC-001).
 - [ ] T124 Write `tests/rejections/155/replay-152.test.ts`: the same over `recorded-152-workspace/`: 59 against 73 (F155-SC-001).
 - [ ] T125 Write `tests/rejections/155/replay-off.test.ts`: the replay of 153 with every switch off writes records byte-identical to today's (F155-SC-002).
 - [ ] T126 In `scripts/trial.mjs` add `--case <FX-id>` to run one fixture of the file `--fixtures` names (F155-FR-011).
@@ -443,7 +443,7 @@ Generated from the citations of this file. Every requirement and success criteri
 
 - [ ] T160 [US7] Write `packages/core/test/slice-check-155.test.ts`: the failing test of `sliceCheckOf`: SX-0 to SX-6, the finding ids read from the table's data and the ruling record (F155-FR-057, -058, -059, -060, -061).
 - [ ] T161 [US7] Write `packages/core/src/slice-check/slice-check.ts` `sliceCheckOf(phase, facts)` over `SLICE_CHECK_TABLE`, returning findings in F107's finding shape with severity, class (`verification-commands` or `open-blocker`), source line and provenance (F155-FR-057, -061, -003); done when T160 passes.
-- [ ] T162 [US7] In `packages/core/src/slice-check/slice-check.ts` add `sliceFactsOf(tasks, verificationPlan, exists)`: the declared expected result of a task or verification declaration, a prose request for failing tests, the repository-relative paths a task names and whether each exists (through the port `exists`), the declared oracles and the write scopes (F155-FR-057, -058, -059, -060).
+- [ ] T162 [US7] In `packages/core/src/slice-check/slice-check.ts` add `sliceFactsOf(tasks, verificationPlan, exists)`: the declared expected result of a verification declaration from the field CQ-155-27 names (no such field exists today; while the row is `null` the fact is absent and SX-1 records `unchecked` with its reason), a prose request for failing tests, the repository-relative paths a task names and whether each exists (through the port `exists`), the declared oracles and the write scopes (F155-FR-057, -058, -059, -060).
 - [ ] T163 [US7] In `packages/pipeline/src/contract/draft/complete.ts` (:343-375) append the findings of `sliceCheckOf` for every phase when `launch.sliceCheck` is on, and write the `sliceCheck` block (`specstride.slice-check/1`) (F155-FR-056, -062).
 - [ ] T164 [US7] In `packages/pipeline/src/contract/launch/dry-run.ts` print every slice finding with its id, source line and provenance, and stop (F155-FR-062).
 - [ ] T165 [US7] Write `packages/pipeline/test/contract/slice-red-suite-155.test.ts` on FX-155-SLICE: the declared non-zero expectation gives an open blocker naming the task; the contract stays `draft`; validation exits 20 through `validate/rules.ts:945`; 0 model calls (F155-SC-016, F155-FR-058, -062).
@@ -533,7 +533,7 @@ Generated from the citations of this file. Every requirement and success criteri
 - Tier A in order: 3, 4 (P1); 5 (P2); 6, 7, 8, 9 (P3); 10, 11 (P4); 12 (the trial). The MVP is Phases 1 to 4.
 - Tier B after Phase 12: 13 (P5) needs 7 and 10; 14 and 15 (P6) need 6; 16 (P7) needs only 1 and 2.
 - Tier C: 17 and 18 need only 1 and 2, and start only after their rulings (⏸).
-- 19 after 18; 20 last.
+- 19 after 16, and after 17 and 18 where they are built (they may wait on their rulings); 20 last.
 
 ### Ruling gates
 
@@ -544,7 +544,7 @@ Generated from the citations of this file. Every requirement and success criteri
 | 10, 11 | CQ-155-03, -16, -20, -21 | the code lands; `loop.stop.frozenSignature` refuses `on`; the trial uses `--ruling` |
 | 12 | CQ-155-18 | the trial record says the dependency skip ran on FX-155-DEPS's declared dependencies |
 | 13 | CQ-155-24 | the code lands; `loop.diagnostician.cap` refuses `on` |
-| 16 | CQ-155-07 (ids), -25 | the code lands; `launch.sliceCheck` refuses `on`; the skill path is unbound |
+| 16 | CQ-155-07 (ids), -25, -27 | the code lands; `launch.sliceCheck` refuses `on`; the skill path is unbound |
 | 17 | CQ-155-08 (form) | the phase does not start ⏸ |
 | 18 | CQ-155-09 | the phase does not start ⏸ |
 

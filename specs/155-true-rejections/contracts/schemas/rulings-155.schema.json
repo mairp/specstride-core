@@ -376,6 +376,36 @@
               ]
             }
           }
+        },
+        "CQ-155-27": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "answer",
+            "ruledOn"
+          ],
+          "properties": {
+            "answer": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "ruledOn": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date"
+            },
+            "value": {
+              "type": [
+                "integer",
+                "string",
+                "null"
+              ]
+            }
+          }
         }
       }
     }
