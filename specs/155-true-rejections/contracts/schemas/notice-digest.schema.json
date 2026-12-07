@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "specstride.notice-digest/1",
+  "title": "Notice digest, as derived (F155-FR-025\u2026-035; data-model.md D4)",
+  "description": "PROPOSAL of spec 155 (CQ-155-16). The structure derived from a durable red-gate notice; not stored. Every line passed the one ingress (F155-FR-029).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "commands",
+    "markerVocabulary",
+    "failingTestIds",
+    "digestPresent"
+  ],
+  "properties": {
+    "schema": {
+      "const": "specstride.notice-digest/1"
+    },
+    "commands": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "commandId",
+          "exitCode",
+          "argv",
+          "markerLines",
+          "markerMore",
+          "flaky"
+        ],
+        "properties": {
+          "commandId": {
+            "type": "string"
+          },
+          "exitCode": {
+            "type": "integer"
+          },
+          "argv": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "markerLines": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 40
+          },
+          "markerMore": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "flaky": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                },
+                "minItems": 2,
+                "maxItems": 2
+              }
+            ]
+          }
+        }
+      }
+    },
+    "markerVocabulary": {
+      "enum": [
+        "v1",
+        "v2"
+      ]
+    },
+    "failingTestIds": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "marks": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "enum": [
+            "baseline",
+            "flaky",
+            "out-of-scope",
+            "scope-not-derivable"
+          ]
+        }
+      }
+    },
+    "baselineCaptured": {
+      "type": "boolean"
+    },
+    "digestPresent": {
+      "type": "boolean"
+    }
+  }
+}

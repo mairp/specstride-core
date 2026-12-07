@@ -1,0 +1,77 @@
+{
+  "schema": "specstride.table/1",
+  "id": "lever.bound",
+  "version": "1.0.0",
+  "description": "The quota bound on every lever that adds a model call (LB-0\u2026LB-4). A pure table of spec 155 (F155-FR-019\u2026-024; CQ-155-14 A): calls and cost, never tokens; narrows before anything pauses. PROPOSAL until feature 155's tasks carry it into its package's data/ and pin its bytes.",
+  "points": {
+    "lever.bound": {
+      "signals": {
+        "boundDeclared": "boolean",
+        "callIsOptional": "boolean",
+        "roleCountBelowBound": "boolean",
+        "runCountBelowBound": "boolean",
+        "hardCeilingReached": "boolean"
+      },
+      "choices": [
+        "no-bound",
+        "allow",
+        "refuse-warn",
+        "budget-cap"
+      ]
+    }
+  },
+  "rows": {
+    "lever.bound": [
+      {
+        "ruleId": "LB-0",
+        "when": {
+          "op": "equal",
+          "signal": "boundDeclared",
+          "value": false
+        },
+        "choice": "no-bound"
+      },
+      {
+        "ruleId": "LB-4",
+        "when": {
+          "op": "equal",
+          "signal": "hardCeilingReached",
+          "value": true
+        },
+        "choice": "budget-cap"
+      },
+      {
+        "ruleId": "LB-1",
+        "when": {
+          "op": "equal",
+          "signal": "callIsOptional",
+          "value": false
+        },
+        "choice": "allow"
+      },
+      {
+        "ruleId": "LB-2",
+        "when": {
+          "op": "and",
+          "of": [
+            {
+              "op": "equal",
+              "signal": "roleCountBelowBound",
+              "value": true
+            },
+            {
+              "op": "equal",
+              "signal": "runCountBelowBound",
+              "value": true
+            }
+          ]
+        },
+        "choice": "allow"
+      },
+      {
+        "ruleId": "LB-3",
+        "choice": "refuse-warn"
+      }
+    ]
+  }
+}

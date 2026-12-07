@@ -1,0 +1,122 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "specstride.events-155/1",
+  "title": "Event payloads proposed by spec 155 (CQ-155-16; data-model.md D3, D8)",
+  "description": "PROPOSAL of spec 155 (CQ-155-16). One $def per proposed event; each is emitted only behind its switch.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema"
+  ],
+  "properties": {
+    "schema": {
+      "const": "specstride.events-155/1"
+    }
+  },
+  "$defs": {
+    "phaseSkipped": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "phase",
+        "reason",
+        "prerequisite"
+      ],
+      "properties": {
+        "phase": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "reason": {
+          "const": "prerequisite-blocked"
+        },
+        "prerequisite": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "phaseFrozen": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "phase",
+        "attempt",
+        "k",
+        "ruleId"
+      ],
+      "properties": {
+        "phase": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "attempt": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "k": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "ruleId": {
+          "const": "FS-2"
+        }
+      }
+    },
+    "leverRefused": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "phase",
+        "attempt",
+        "role",
+        "ruleId"
+      ],
+      "properties": {
+        "phase": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "attempt": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "role": {
+          "enum": [
+            "diagnostician",
+            "critic"
+          ]
+        },
+        "ruleId": {
+          "enum": [
+            "DC-2",
+            "DC-3",
+            "LB-3"
+          ]
+        }
+      }
+    },
+    "baselineCaptured": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "phase",
+        "baseFingerprint",
+        "failing"
+      ],
+      "properties": {
+        "phase": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "baseFingerprint": {
+          "type": "string"
+        },
+        "failing": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

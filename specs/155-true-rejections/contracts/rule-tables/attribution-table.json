@@ -1,0 +1,75 @@
+{
+  "schema": "specstride.table/1",
+  "id": "report.attribution",
+  "version": "1.0.0",
+  "description": "The attribution of a run file to a feature (RA-0\u2026RA-4). A pure table of spec 155 (plan.md \"Rule-id sets\"; F155-FR-013; constraint 23): never by guess, never by hash alone. PROPOSAL until feature 155's tasks carry it into its package's data/ and pin its bytes.",
+  "points": {
+    "report.attribution": {
+      "signals": {
+        "linkedOrSoleFeature": "boolean",
+        "snapshotTasksPathMatches": "boolean",
+        "phaseTotalMatches": "boolean",
+        "manifestHashMatches": "boolean"
+      },
+      "choices": [
+        "attribute",
+        "skip-hash-alone",
+        "skip-unattributable"
+      ]
+    }
+  },
+  "rows": {
+    "report.attribution": [
+      {
+        "ruleId": "RA-1",
+        "when": {
+          "op": "equal",
+          "signal": "linkedOrSoleFeature",
+          "value": true
+        },
+        "choice": "attribute"
+      },
+      {
+        "ruleId": "RA-2",
+        "when": {
+          "op": "equal",
+          "signal": "snapshotTasksPathMatches",
+          "value": true
+        },
+        "choice": "attribute"
+      },
+      {
+        "ruleId": "RA-3",
+        "when": {
+          "op": "and",
+          "of": [
+            {
+              "op": "equal",
+              "signal": "phaseTotalMatches",
+              "value": true
+            },
+            {
+              "op": "equal",
+              "signal": "manifestHashMatches",
+              "value": true
+            }
+          ]
+        },
+        "choice": "attribute"
+      },
+      {
+        "ruleId": "RA-4",
+        "when": {
+          "op": "equal",
+          "signal": "manifestHashMatches",
+          "value": true
+        },
+        "choice": "skip-hash-alone"
+      },
+      {
+        "ruleId": "RA-0",
+        "choice": "skip-unattributable"
+      }
+    ]
+  }
+}

@@ -1,0 +1,97 @@
+{
+  "schema": "specstride.table/1",
+  "id": "report.rejection-class",
+  "version": "1.0.0",
+  "description": "The source class of one attempt (RC-0\u2026RC-5). A pure table of spec 155 (F155-FR-014; T1); no model classifies a rejection (F155-FR-005). PROPOSAL until feature 155's tasks carry it into its package's data/ and pin its bytes.",
+  "points": {
+    "report.rejection-class": {
+      "signals": {
+        "endedGateFailed": "boolean",
+        "verdict": "string",
+        "commitBlocked": "boolean",
+        "committed": "boolean"
+      },
+      "choices": [
+        "gate-death",
+        "critic-rejected",
+        "malformed",
+        "commit-blocked",
+        "approved",
+        "unclassified"
+      ]
+    }
+  },
+  "rows": {
+    "report.rejection-class": [
+      {
+        "ruleId": "RC-1",
+        "when": {
+          "op": "equal",
+          "signal": "endedGateFailed",
+          "value": true
+        },
+        "choice": "gate-death"
+      },
+      {
+        "ruleId": "RC-2",
+        "when": {
+          "op": "equal",
+          "signal": "verdict",
+          "value": "REJECTED"
+        },
+        "choice": "critic-rejected"
+      },
+      {
+        "ruleId": "RC-3",
+        "when": {
+          "op": "equal",
+          "signal": "verdict",
+          "value": "MALFORMED"
+        },
+        "choice": "malformed"
+      },
+      {
+        "ruleId": "RC-4",
+        "when": {
+          "op": "and",
+          "of": [
+            {
+              "op": "equal",
+              "signal": "verdict",
+              "value": "APPROVED"
+            },
+            {
+              "op": "equal",
+              "signal": "commitBlocked",
+              "value": true
+            }
+          ]
+        },
+        "choice": "commit-blocked"
+      },
+      {
+        "ruleId": "RC-5",
+        "when": {
+          "op": "and",
+          "of": [
+            {
+              "op": "equal",
+              "signal": "verdict",
+              "value": "APPROVED"
+            },
+            {
+              "op": "equal",
+              "signal": "committed",
+              "value": true
+            }
+          ]
+        },
+        "choice": "approved"
+      },
+      {
+        "ruleId": "RC-0",
+        "choice": "unclassified"
+      }
+    ]
+  }
+}

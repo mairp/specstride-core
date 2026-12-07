@@ -77,3 +77,51 @@ while grounding and validating. No status reports. Rows are those of
 - **A `[NEEDS CLARIFICATION]` marker and a `CQ` row are not the same thing.** A question no
   source answers becomes a ruling row (here CQ-155-24 for the diagnostician cap's default);
   the marker is for a question the sources can settle, and the limit of three holds.
+
+## Decisions (stage 4, the plan, 2026-12-08)
+
+Each row: Decision, Rationale, Alternatives considered. Anchors were read on `ca23ad19`.
+
+- **The canonical failing-test-id list is derived from the durable notice, not stored.**
+  Rationale: `features/<slug>/feedback/phase<N>.<k>.md` is already durable and is what the
+  proposer read; deriving from it makes F155-SC-003 and the resume rule of F155-FR-043 hold
+  without a new store (I). Alternatives: a field in the hashed verification record
+  (`run-feature.ts:6783-6792`) — changes bytes under `parity` and duplicates a derivable fact;
+  an in-memory list — forbidden by I.
+- **The stop is a new place in `afterARejection` (`core/src/gate/limits.ts:436`), between the
+  diagnostician (place 2, `:519`) and the oscillation halt (place 3, `:534`).** Rationale: the
+  amendment row of F101-FR-017 says "after the diagnostician step and before the archive", and
+  every halt of the order already lives there as a table outcome. Alternatives: a check in the
+  engine wrapper before `handleARejection` — it would run before the rejection is counted and
+  before the diagnostician, against the amendment row.
+- **The run goes on through `runLoop` (`core/src/engine/run-loop.ts:148-157`), which today halts
+  on the first halted phase.** Rationale: F155-FR-041 needs a phase-level end that is not a run
+  end; the phase outcome `blocked` exists (`closed-sets.json:3940-3951`). The dependency reader of
+  154 (`effectiveDependenciesOf`, `phase-queue/validation-queue.ts:74`) applies PQ-3: a phase with
+  no declaration depends on the one before it, so without declarations the run ends at once after
+  the stop. Alternatives: a stop that ends the run — it is the reject limit under another name.
+- **The baseline is captured once per base tree of a phase (raised as CQ-155-26).** Rationale:
+  the engine keeps the proposer's changes between attempts; a capture on the tree before attempt
+  k > 1 marks every persistent failure `baseline`, which by KY-1 empties the stop's key.
+  Alternatives: the previous attempt's verification record as the baseline — the same emptying;
+  a capture on the workspace before each attempt — one more gate run per attempt and the same
+  emptying.
+- **The slice check lives in the product's contract completion (`pipeline/src/contract/draft/complete.ts:343-375`)
+  and refuses through the existing path (`validate/rules.ts:929-945`, exit 20).** Rationale:
+  the blocker finding and exit 20 already exist there (F107-FR-017, -040). The Mixture of Loops
+  skill derives its own draft in Python (`bootstrap_contract.py`) and is outside this repository:
+  whether it calls the product or carries a copy is raised as CQ-155-25.
+- **The bound reuses feature 127's `calls` dimension at role scope (`policy/src/budget/ceilings.ts:93`)
+  and its launch lines (`announce.ts:116-123`).** Rationale: calls are a unit the tree records;
+  no usage record exists in either run (M5). Alternatives: tokens — a bound on nothing (CQ-155-14 B).
+- **Open rulings are read from one ruling record (`packages/contracts/data/rulings-155.json`, new).**
+  Rationale: no task may build an open row as decided; a switch whose row is null refuses `on`
+  and reads `off`, so the code for both branches can land without the decision. Alternatives:
+  the 154 pattern of building the recommended answer with the other as a branch — allowed there
+  because every 154 row was answered.
+- **Learning: `afterARejection` lives in core, not in the engine.** `run-feature.ts:355` imports
+  it as `handleARejection` from `core/src/gate/limits.ts`; a grep for `handleARejection` finds
+  only the import alias.
+- **Learning: the report's reader takes `--workdir` and a feature name** (`router/inspect-args.ts:72-97`);
+  `scripts/trial.mjs` takes `--switch`, `--fixtures`, `--seed`, `--out` today (`:86-89`); the
+  plan's `--case`, `--tier` and `--ruling` are options its tasks add.

@@ -1,0 +1,66 @@
+{
+  "schema": "specstride.table/1",
+  "id": "engine.phase-admission",
+  "version": "1.0.0",
+  "description": "Admission of a phase after a blocked one, and the run's end (PA-1, PA-2, PA-9). A pure table of spec 155 (F155-FR-041, -042; constraints 4, 5). PA-9's blocked reason is the open ruling CQ-155-03, read from the ruling record. PROPOSAL until feature 155's tasks carry it into its package's data/ and pin its bytes.",
+  "points": {
+    "engine.phase-admission": {
+      "signals": {
+        "anEffectiveDependencyBlockedOrSkipped": "boolean",
+        "runEnded": "boolean",
+        "aPhaseWasBlocked": "boolean"
+      },
+      "choices": [
+        "run",
+        "skip",
+        "halt-blocked-on-human",
+        "as-is"
+      ]
+    }
+  },
+  "rows": {
+    "engine.phase-admission": [
+      {
+        "ruleId": "PA-9",
+        "when": {
+          "op": "and",
+          "of": [
+            {
+              "op": "equal",
+              "signal": "runEnded",
+              "value": true
+            },
+            {
+              "op": "equal",
+              "signal": "aPhaseWasBlocked",
+              "value": true
+            }
+          ]
+        },
+        "choice": "halt-blocked-on-human"
+      },
+      {
+        "ruleId": "PA-8",
+        "when": {
+          "op": "equal",
+          "signal": "runEnded",
+          "value": true
+        },
+        "choice": "as-is"
+      },
+      {
+        "ruleId": "PA-1",
+        "when": {
+          "op": "equal",
+          "signal": "anEffectiveDependencyBlockedOrSkipped",
+          "value": true
+        },
+        "choice": "skip"
+      },
+      {
+        "ruleId": "PA-2",
+        "choice": "run"
+      }
+    ]
+  }
+}

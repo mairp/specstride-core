@@ -1,0 +1,227 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "specstride.report-rows-155/1",
+  "title": "The report's rows of feature 155 (F155-FR-013\u2026-017; data-model.md D1)",
+  "description": "PROPOSAL of spec 155 (CQ-155-16). The shape of the rows as printed by `specstride report`; never stored (F155-FR-018).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "feature",
+    "runFiles",
+    "classes"
+  ],
+  "properties": {
+    "schema": {
+      "const": "specstride.report-rows-155/1"
+    },
+    "feature": {
+      "type": "string"
+    },
+    "runFiles": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "read",
+        "skipped"
+      ],
+      "properties": {
+        "read": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "skipped": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "file",
+              "reason",
+              "ruleId"
+            ],
+            "properties": {
+              "file": {
+                "type": "string"
+              },
+              "reason": {
+                "enum": [
+                  "hash-alone",
+                  "unattributable"
+                ]
+              },
+              "ruleId": {
+                "enum": [
+                  "RA-0",
+                  "RA-4"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "classes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "scope",
+          "gateDeath",
+          "criticRejected",
+          "malformed",
+          "commitBlocked",
+          "approved",
+          "unclassified"
+        ],
+        "properties": {
+          "scope": {
+            "type": "string"
+          },
+          "gateDeath": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "criticRejected": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "malformed": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "commitBlocked": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "approved": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "unclassified": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "notices": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "phase",
+          "attempt",
+          "bytes",
+          "lines",
+          "digestPresent"
+        ],
+        "properties": {
+          "phase": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "attempt": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "bytes": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "lines": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "digestPresent": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "frozenRuns": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "phase",
+          "length",
+          "firstOrdinal",
+          "lastOrdinal",
+          "label"
+        ],
+        "properties": {
+          "phase": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "length": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "firstOrdinal": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "lastOrdinal": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "label": {
+            "const": "count"
+          }
+        }
+      }
+    },
+    "shares": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "value",
+          "label"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "value": {
+            "oneOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "numerator",
+                  "denominator"
+                ],
+                "properties": {
+                  "numerator": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "denominator": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              },
+              {
+                "const": "not derivable"
+              }
+            ]
+          },
+          "label": {
+            "const": "share"
+          }
+        }
+      }
+    }
+  }
+}

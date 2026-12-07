@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "specstride.lever-call/1",
+  "title": "Lever call record (F155-FR-023, -048, -049; data-model.md D3)",
+  "description": "PROPOSAL of spec 155 (CQ-155-16). One record per critic-class call of this feature; a quota wait and its re-call count 0 (F155-FR-066).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "role",
+    "phase",
+    "attempt",
+    "outcome",
+    "countsAgainst",
+    "ruleId"
+  ],
+  "properties": {
+    "schema": {
+      "const": "specstride.lever-call/1"
+    },
+    "role": {
+      "enum": [
+        "diagnostician",
+        "critic"
+      ]
+    },
+    "phase": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "attempt": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "outcome": {
+      "enum": [
+        "called",
+        "refused-cap",
+        "refused-bound",
+        "failed",
+        "quota-recall"
+      ]
+    },
+    "countsAgainst": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cap",
+        "bound"
+      ],
+      "properties": {
+        "cap": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "bound": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        }
+      }
+    },
+    "signatureSource": {
+      "enum": [
+        "test-ids",
+        "all-tasks"
+      ]
+    },
+    "signatureHash": {
+      "type": "string"
+    },
+    "ruleId": {
+      "enum": [
+        "DC-1",
+        "DC-2",
+        "DC-3",
+        "DC-4",
+        "LB-0",
+        "LB-1",
+        "LB-2",
+        "LB-3",
+        "LB-4"
+      ]
+    }
+  }
+}
