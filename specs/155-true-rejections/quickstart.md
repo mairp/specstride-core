@@ -7,7 +7,7 @@ the records they produce are in [data-model.md](data-model.md); the rules in
 [plan.md](plan.md) "Rule-id sets". The precedent is `specs/154-concurrency-and-parallelism/verified.md`
 and `scripts/trial.mjs`.
 
-**Prerequisites**: Node.js 22 or later; `scripts/trial.mjs` with the `--case`, `--tier` and `--ruling` options its tasks add (T204, T205; today it takes `--switch`, `--fixtures`, `--seed`, `--out`); the repository built (`npm run build`); nothing else
+**Prerequisites**: Node.js 22 or later; `scripts/trial.mjs` with the `--case`, `--tier` and `--ruling` options its tasks add (T126 to T128; today it takes `--switch`, `--fixtures`, `--seed`, `--out`); the repository built (`npm run build`); nothing else
 running the full suite on the host (the suite is never run beside a live run). Every switch of
 this feature is off by default and off under `parity`; the trial turns one on at a time through
 its environment alias.
