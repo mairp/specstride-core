@@ -1,0 +1,57 @@
+{"type":"strategy.selected","at":"2026-11-09T19:24:18.832Z","data":{"strategy":"micro","level":"L1","manifestHashes":["359350c7589f970bbdd8e9097463ac959a9acfec46bc05f47016d4fb49ffea39","359350c7589f970bbdd8e9097463ac959a9acfec46bc05f47016d4fb49ffea39","359350c7589f970bbdd8e9097463ac959a9acfec46bc05f47016d4fb49ffea39","359350c7589f970bbdd8e9097463ac959a9acfec46bc05f47016d4fb49ffea39","359350c7589f970bbdd8e9097463ac959a9acfec46bc05f47016d4fb49ffea39","359350c7589f970bbdd8e9097463ac959a9acfec46bc05f47016d4fb49ffea39","359350c7589f970bbdd8e9097463ac959a9acfec46bc05f47016d4fb49ffea39"]}}
+{"type":"integrity.noted","at":"2026-11-09T19:24:18.874Z","data":{"type":"integrity.noted","kind":"approval-invalid","phase":3,"failed":"missing","detail":"phase 3: missing"}}
+{"type":"phase.started","at":"2026-11-09T19:24:18.875Z","data":{"phase":3,"title":"User Story 1 - A blocked commit re-enters the loop (Priority: P1) 🎯 MVP","total":7,"shape":""}}
+{"type":"attempt.started","at":"2026-11-09T19:24:19.700Z","data":{"phase":3,"attempt":5,"strategy":"micro"}}
+{"type":"iter_start","at":"2026-11-09T19:24:19.703Z","data":{"iter":1,"max_iter":9007199254740991}}
+{"type":"checkpoint.accepted","at":"2026-11-09T19:56:58.774Z","data":{"unitId":"u1","taskIds":["T081"],"checkpointRef":"unit:u1:checkpoint"}}
+{"type":"check.started","at":"2026-11-09T19:56:58.775Z","data":{"checkId":"check","unitId":"u1","runner":"runtime"}}
+{"type":"check.ended","at":"2026-11-09T20:01:59.923Z","data":{"checkId":"check","result":"pass","unitId":"u1","durationMs":299950,"runner":"runtime"}}
+{"type":"route.decided","at":"2026-11-09T20:01:59.924Z","data":{"tableId":"specstride.router-rules","tableVersion":"1.0.0","point":"loop","ruleId":"loop.default","choice":"stay"}}
+{"type":"microloop.unit","at":"2026-11-09T20:01:59.924Z","data":{"unitId":"u1","check":"check","result":"kept"}}
+{"type":"evidence_written","at":"2026-11-09T20:01:59.929Z","data":{"file":"GATE3-EVIDENCE.md","iters":1}}
+{"type":"attempt.ended","at":"2026-11-09T20:08:33.980Z","data":{"phase":3,"attempt":5}}
+{"type":"diagnostician_trigger","at":"2026-11-09T20:08:34.101Z","data":{"phase":3,"attempt":5}}
+{"type":"diagnostician_start","at":"2026-11-09T20:08:34.111Z","data":{"phase":3,"attempt":5,"provider":"compass-gpt5-high"}}
+{"type":"diagnostician_done","at":"2026-11-09T20:09:58.568Z","data":{"phase":3,"attempt":5,"bytes":3507,"case":"real_gap"}}
+{"type":"attempt.started","at":"2026-11-09T20:10:00.611Z","data":{"phase":3,"attempt":6,"strategy":"micro"}}
+{"type":"accelerator_start","at":"2026-11-09T20:10:01.460Z","data":{"phase":3,"attempt":6,"backend":"dsh","criteria":"T072,T081,T161,T164"}}
+{"type":"iter_start","at":"2026-11-09T20:10:01.462Z","data":{"iter":1,"max_iter":9007199254740991}}
+{"type":"checkpoint.accepted","at":"2026-11-09T20:21:18.405Z","data":{"unitId":"u1","taskIds":["T072","T161","T164","T081"],"checkpointRef":"unit:u1:checkpoint"}}
+{"type":"check.started","at":"2026-11-09T20:21:18.405Z","data":{"checkId":"check","unitId":"u1","runner":"runtime"}}
+{"type":"check.ended","at":"2026-11-09T20:26:24.380Z","data":{"checkId":"check","result":"pass","unitId":"u1","durationMs":304289,"runner":"runtime"}}
+{"type":"route.decided","at":"2026-11-09T20:26:24.382Z","data":{"tableId":"specstride.router-rules","tableVersion":"1.0.0","point":"loop","ruleId":"loop.default","choice":"stay"}}
+{"type":"microloop.unit","at":"2026-11-09T20:26:24.382Z","data":{"unitId":"u1","check":"check","result":"kept"}}
+{"type":"evidence_written","at":"2026-11-09T20:26:24.385Z","data":{"file":"GATE3-EVIDENCE.md","iters":1}}
+{"type":"acceleration_note","at":"2026-11-09T20:26:24.583Z","data":{"phase":3,"attempt":6,"note":"/root/.specstride/workspaces/94f747a310013d36/features/152-commit-backpressure/recovery/phase3/acceleration.md"}}
+{"type":"recovery.unmet-report-fallback","at":"2026-11-09T20:31:27.760Z","data":{"phase":3,"attempt":6,"criteria":"T047,T048,T049,T050,T051,T052,T053,T054,T055,T056,T057,T058,T059,T173,T060,T061,T062,T063,T064,T065,T066,T067,T068,T069,T070,T071,T072,T073,T074,T075,T076,T077,T078,T079,T080,T160,T161,T162,T163,T164,T081","fallback":"all-tasks"}}
+{"type":"attempt.ended","at":"2026-11-09T20:31:27.763Z","data":{"phase":3,"attempt":6}}
+{"type":"diagnostician_trigger","at":"2026-11-09T20:31:27.905Z","data":{"phase":3,"attempt":6}}
+{"type":"diagnostician_start","at":"2026-11-09T20:31:27.916Z","data":{"phase":3,"attempt":6,"provider":"compass-gpt5-high"}}
+{"type":"diagnostician_done","at":"2026-11-09T20:33:01.608Z","data":{"phase":3,"attempt":6,"bytes":3719,"case":"grounding"}}
+{"type":"attempt.started","at":"2026-11-09T20:33:03.332Z","data":{"phase":3,"attempt":7,"strategy":"micro"}}
+{"type":"iter_start","at":"2026-11-09T20:33:03.334Z","data":{"iter":1,"max_iter":9007199254740991}}
+{"type":"checkpoint.accepted","at":"2026-11-09T20:41:24.828Z","data":{"unitId":"u1","taskIds":["T081"],"checkpointRef":"unit:u1:checkpoint"}}
+{"type":"check.started","at":"2026-11-09T20:41:24.828Z","data":{"checkId":"check","unitId":"u1","runner":"runtime"}}
+{"type":"check.ended","at":"2026-11-09T20:46:23.735Z","data":{"checkId":"check","result":"pass","unitId":"u1","durationMs":297788,"runner":"runtime"}}
+{"type":"route.decided","at":"2026-11-09T20:46:23.735Z","data":{"tableId":"specstride.router-rules","tableVersion":"1.0.0","point":"loop","ruleId":"loop.default","choice":"stay"}}
+{"type":"microloop.unit","at":"2026-11-09T20:46:23.735Z","data":{"unitId":"u1","check":"check","result":"kept"}}
+{"type":"evidence_written","at":"2026-11-09T20:46:23.738Z","data":{"file":"GATE3-EVIDENCE.md","iters":1}}
+{"type":"recovery.unmet-report-fallback","at":"2026-11-09T20:51:23.571Z","data":{"phase":3,"attempt":7,"criteria":"T047,T048,T049,T050,T051,T052,T053,T054,T055,T056,T057,T058,T059,T173,T060,T061,T062,T063,T064,T065,T066,T067,T068,T069,T070,T071,T072,T073,T074,T075,T076,T077,T078,T079,T080,T160,T161,T162,T163,T164,T081","fallback":"all-tasks"}}
+{"type":"attempt.ended","at":"2026-11-09T20:51:23.571Z","data":{"phase":3,"attempt":7}}
+{"type":"attempt.started","at":"2026-11-09T20:51:24.334Z","data":{"phase":3,"attempt":8,"strategy":"micro"}}
+{"type":"accelerator_start","at":"2026-11-09T20:51:25.009Z","data":{"phase":3,"attempt":8,"backend":"dsh","criteria":"T047,T048,T049,T050,T051,T052,T053,T054,T055,T056,T057,T058,T059,T060,T061,T062,T063,T064,T065,T066,T067,T068,T069,T070,T071,T072,T073,T074,T075,T076,T077,T078,T079,T080,T081,T160,T161,T162,T163,T164,T173"}}
+{"type":"iter_start","at":"2026-11-09T20:51:25.010Z","data":{"iter":1,"max_iter":9007199254740991}}
+{"type":"checkpoint.accepted","at":"2026-11-09T21:11:21.178Z","data":{"unitId":"u1","taskIds":["T047","T048","T049","T050","T051","T052","T053","T054","T055","T056","T057","T058","T059","T060","T061","T062","T063","T064","T065","T066","T067","T068","T069","T070","T071","T072","T073","T074","T075","T076","T077","T078","T079","T080","T081","T160","T161","T162","T163","T164","T173"],"checkpointRef":"unit:u1:checkpoint"}}
+{"type":"check.started","at":"2026-11-09T21:11:21.179Z","data":{"checkId":"check","unitId":"u1","runner":"runtime"}}
+{"type":"check.ended","at":"2026-11-09T21:16:25.077Z","data":{"checkId":"check","result":"pass","unitId":"u1","durationMs":302665,"runner":"runtime"}}
+{"type":"route.decided","at":"2026-11-09T21:16:25.077Z","data":{"tableId":"specstride.router-rules","tableVersion":"1.0.0","point":"loop","ruleId":"loop.single-unit","choice":"off:micro"}}
+{"type":"microloop.unit","at":"2026-11-09T21:16:25.077Z","data":{"unitId":"u1","check":"check","result":"kept","layerOff":"single-unit"}}
+{"type":"evidence_written","at":"2026-11-09T21:16:25.080Z","data":{"file":"GATE3-EVIDENCE.md","iters":1}}
+{"type":"acceleration_note","at":"2026-11-09T21:16:25.238Z","data":{"phase":3,"attempt":8,"note":"/root/.specstride/workspaces/94f747a310013d36/features/152-commit-backpressure/recovery/phase3/acceleration.md"}}
+{"type":"phase.ended","at":"2026-11-09T21:22:42.208Z","data":{"phase":3,"attempt":8,"title":"User Story 1 - A blocked commit re-enters the loop (Priority: P1) 🎯 MVP"}}
+{"type":"tasks.ticked","at":"2026-11-09T21:22:42.217Z","data":{"phase":3,"count":41}}
+{"type":"phase.started","at":"2026-11-09T21:22:43.309Z","data":{"phase":4,"title":"User Story 2 - A block that does not change halts for a human (Priority: P1)","total":7,"shape":""}}
+{"type":"attempt.started","at":"2026-11-09T21:22:44.288Z","data":{"phase":4,"attempt":1,"strategy":"micro"}}
+{"type":"iter_start","at":"2026-11-09T21:22:44.289Z","data":{"iter":1,"max_iter":9007199254740991}}
+{"type":"iter_done","at":"2026-11-09T21:35:48.651Z","data":{"iter":1,"evidence":"missing"}}
+{"type":"iter_start","at":"2026-11-09T21:35:50.654Z","data":{"iter":2,"max_iter":9007199254740991}}

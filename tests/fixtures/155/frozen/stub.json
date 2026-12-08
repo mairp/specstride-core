@@ -1,0 +1,13 @@
+{
+  "schema": "specstride.fixture-stub-155/1",
+  "fixture": "FX-155-FROZEN",
+  "gate": {
+    "files": [
+      "phase-gate.mjs"
+    ],
+    "test": "node phase-gate.mjs --fail-phases 1 --line \"not ok 1 - src/frozen/stuck.test.ts > never passes\"",
+    "note": "the gate reads the phase the stub proposer last worked on (`.stub/phase`); for phase 1 it prints the same `not ok` line and exits 1 on every run"
+  },
+  "critic": "approve",
+  "proposer": "tick-the-phase"
+}

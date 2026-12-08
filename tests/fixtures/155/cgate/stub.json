@@ -1,0 +1,42 @@
+{
+  "schema": "specstride.fixture-stub-155/1",
+  "fixture": "FX-155-CGATE",
+  "gate": {
+    "files": [],
+    "test": "node -e \"process.exit(0)\"",
+    "note": "the gate passes; the commit gate decides"
+  },
+  "critic": "approve",
+  "proposer": "tick-the-phase-and-write-parts",
+  "writes": [
+    {
+      "path": "test/fixtures/token.txt",
+      "parts": [
+        "sk",
+        "-",
+        "fixture",
+        "0000000000000000000000000000"
+      ]
+    },
+    {
+      "path": "src/cgate/token.ts",
+      "parts": [
+        "export const TOKEN = \"",
+        "sk",
+        "-",
+        "fixture",
+        "0000000000000000000000000000",
+        "\";\n"
+      ]
+    },
+    {
+      "path": "test/fixtures/registered.txt",
+      "parts": [
+        "registered-",
+        "secret-",
+        "of-the-stub"
+      ],
+      "registered": true
+    }
+  ]
+}

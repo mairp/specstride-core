@@ -1,0 +1,20 @@
+{"type":"strategy.selected","at":"2026-11-13T10:58:40.132Z","data":{"strategy":"micro","level":"L1","manifestHashes":["359350c7589f970bbdd8e9097463ac959a9acfec46bc05f47016d4fb49ffea39","359350c7589f970bbdd8e9097463ac959a9acfec46bc05f47016d4fb49ffea39","359350c7589f970bbdd8e9097463ac959a9acfec46bc05f47016d4fb49ffea39","359350c7589f970bbdd8e9097463ac959a9acfec46bc05f47016d4fb49ffea39","359350c7589f970bbdd8e9097463ac959a9acfec46bc05f47016d4fb49ffea39","359350c7589f970bbdd8e9097463ac959a9acfec46bc05f47016d4fb49ffea39","359350c7589f970bbdd8e9097463ac959a9acfec46bc05f47016d4fb49ffea39"]}}
+{"type":"integrity.noted","at":"2026-11-13T10:58:40.535Z","data":{"type":"integrity.noted","kind":"approval-invalid","phase":7,"failed":"missing","detail":"phase 7: missing"}}
+{"type":"phase.started","at":"2026-11-13T10:58:40.537Z","data":{"phase":7,"title":"Polish & Cross-Cutting Concerns","total":7,"shape":""}}
+{"type":"attempt.started","at":"2026-11-13T10:58:42.597Z","data":{"phase":7,"attempt":17,"strategy":"micro"}}
+{"type":"accelerator_start","at":"2026-11-13T10:58:45.468Z","data":{"phase":7,"attempt":17,"backend":"dsh","criteria":"T146,T147,T148,T151,T152,T153,T154,T155,T156,T157,T158"}}
+{"type":"iter_start","at":"2026-11-13T10:58:45.473Z","data":{"iter":1,"max_iter":9007199254740991}}
+{"type":"checkpoint.accepted","at":"2026-11-13T11:12:27.440Z","data":{"unitId":"u1","taskIds":["T146","T147","T148","T151","T152","T153","T154","T155","T156","T157","T158"],"checkpointRef":"unit:u1:checkpoint"}}
+{"type":"check.started","at":"2026-11-13T11:12:27.441Z","data":{"checkId":"check","unitId":"u1","runner":"runtime"}}
+{"type":"check.ended","at":"2026-11-13T11:21:19.027Z","data":{"checkId":"check","result":"fail","unitId":"u1","durationMs":528096,"runner":"runtime"}}
+{"type":"route.decided","at":"2026-11-13T11:21:19.030Z","data":{"tableId":"specstride.router-rules","tableVersion":"1.0.0","point":"loop","ruleId":"loop.default","choice":"stay"}}
+{"type":"microloop.unit","at":"2026-11-13T11:21:19.030Z","data":{"unitId":"u1","check":"check","result":"repair"}}
+{"type":"evidence_written","at":"2026-11-13T11:21:19.038Z","data":{"file":"GATE7-EVIDENCE.md","iters":1}}
+{"type":"acceleration_note","at":"2026-11-13T11:21:19.268Z","data":{"phase":7,"attempt":17,"note":"/root/.specstride/workspaces/94f747a310013d36/features/152-commit-backpressure/recovery/phase7/acceleration.md"}}
+{"type":"check.started","at":"2026-11-13T11:21:22.092Z","data":{"checkId":"check","unitId":"closing","runner":"runtime"}}
+{"type":"check.ended","at":"2026-11-13T11:30:05.545Z","data":{"checkId":"check","result":"fail","unitId":"closing","durationMs":518110,"runner":"runtime"}}
+{"type":"recovery.unmet-report-fallback","at":"2026-11-13T11:39:49.800Z","data":{"phase":7,"attempt":17,"criteria":"T146,T147,T148,T149,T150,T151,T152,T153,T154,T155,T156,T157,T158","fallback":"all-tasks"}}
+{"type":"attempt.ended","at":"2026-11-13T11:39:49.803Z","data":{"phase":7,"attempt":17}}
+{"type":"diagnostician_trigger","at":"2026-11-13T11:39:50.635Z","data":{"phase":7,"attempt":17}}
+{"type":"diagnostician_start","at":"2026-11-13T11:39:50.645Z","data":{"phase":7,"attempt":17,"provider":"compass-gpt5-high"}}
+{"type":"diagnostician_done","at":"2026-11-13T11:40:59.508Z","data":{"phase":7,"attempt":17,"bytes":4087,"case":"grounding"}}

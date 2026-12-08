@@ -1,0 +1,35 @@
+# Phase 5 — critic feedback (REJECTED)
+
+The following must be addressed before re-writing GATE5-EVIDENCE.md:
+
+T106: MET
+T107: MET
+T108: MET
+T109: MET
+T110: MET
+T111: MET
+T112: MET
+T113: MET
+T114: MET
+T115: MET
+T167: MET
+T170: MET
+T116: MET
+T117: MET
+T118: MET
+T119: MET
+T120: MET
+T168: MET
+T171: MET
+T121: MET
+T122: UNMET no diff evidence of closed set update
+T123: MET
+T124: MET
+T125: MET
+T126: MET
+T169: MET
+T172: MET
+T127: MET
+T128: MET
+VERDICT 73980b0d2fbe2618: REJECTED
+

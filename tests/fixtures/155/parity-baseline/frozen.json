@@ -1,0 +1,200 @@
+{
+ "note": "the recorded run of tests/fixtures/155/frozen/ with the feature absent, every switch off; eventFiles holds the raw lines of each events.jsonl, records the raw text of each file under the feature's control directory",
+ "profile": "default",
+ "exit": 2,
+ "control": ".specstride/workspaces/d74615b4aa119e60",
+ "eventFiles": [
+  {
+   "path": ".specstride/workspaces/d74615b4aa119e60/runs/run-c0eed887-ad4f-41cb-8c87-981356792515/events.jsonl",
+   "lines": [
+    "{\"type\":\"strategy.selected\",\"at\":\"2026-12-08T06:16:17.912Z\",\"data\":{\"strategy\":\"micro\",\"level\":\"L1\",\"manifestHashes\":[\"da5c7a907414587c1d27daa2ba94b137306b9d892246a8ee1d900d572c74f93d\",\"da5c7a907414587c1d27daa2ba94b137306b9d892246a8ee1d900d572c74f93d\"]}}",
+    "{\"type\":\"integrity.noted\",\"at\":\"2026-12-08T06:16:19.087Z\",\"data\":{\"type\":\"integrity.noted\",\"kind\":\"approval-invalid\",\"phase\":1,\"failed\":\"missing\",\"detail\":\"phase 1: missing\"}}",
+    "{\"type\":\"phase.started\",\"at\":\"2026-12-08T06:16:19.088Z\",\"data\":{\"phase\":1,\"title\":\"Frozen\",\"total\":2,\"shape\":\"\"}}",
+    "{\"type\":\"attempt.started\",\"at\":\"2026-12-08T06:16:19.163Z\",\"data\":{\"phase\":1,\"attempt\":1,\"strategy\":\"micro\"}}",
+    "{\"type\":\"iter_start\",\"at\":\"2026-12-08T06:16:19.167Z\",\"data\":{\"iter\":1,\"max_iter\":30}}",
+    "{\"type\":\"checkpoint.accepted\",\"at\":\"2026-12-08T06:16:19.316Z\",\"data\":{\"unitId\":\"u1\",\"taskIds\":[\"T001\"],\"checkpointRef\":\"unit:u1:checkpoint\"}}",
+    "{\"type\":\"check.started\",\"at\":\"2026-12-08T06:16:19.338Z\",\"data\":{\"checkId\":\"CMD-802614b3f1a3674a82e3\",\"unitId\":\"u1\",\"runner\":\"runtime\"}}",
+    "{\"type\":\"check.ended\",\"at\":\"2026-12-08T06:16:20.481Z\",\"data\":{\"checkId\":\"CMD-802614b3f1a3674a82e3\",\"result\":\"fail\",\"unitId\":\"u1\",\"durationMs\":1064,\"runner\":\"runtime\"}}",
+    "{\"type\":\"route.decided\",\"at\":\"2026-12-08T06:16:20.481Z\",\"data\":{\"tableId\":\"specstride.router-rules\",\"tableVersion\":\"1.0.0\",\"point\":\"loop\",\"ruleId\":\"loop.single-unit\",\"choice\":\"off:micro\"}}",
+    "{\"type\":\"microloop.unit\",\"at\":\"2026-12-08T06:16:20.482Z\",\"data\":{\"unitId\":\"u1\",\"check\":\"CMD-802614b3f1a3674a82e3\",\"result\":\"repair\",\"layerOff\":\"single-unit\"}}",
+    "{\"type\":\"evidence_written\",\"at\":\"2026-12-08T06:16:20.482Z\",\"data\":{\"file\":\"GATE1-EVIDENCE.md\",\"iters\":1}}",
+    "{\"type\":\"verification.started\",\"at\":\"2026-12-08T06:16:20.484Z\",\"data\":{\"phase\":1,\"attempt\":1,\"planRef\":\"verification-fb939a3272f98df8e5f8\"}}",
+    "{\"type\":\"check.started\",\"at\":\"2026-12-08T06:16:20.987Z\",\"data\":{\"checkId\":\"CMD-802614b3f1a3674a82e3\",\"commandRef\":null,\"runner\":\"runtime\",\"unitId\":null,\"batch\":null,\"slot\":null}}",
+    "{\"type\":\"check.ended\",\"at\":\"2026-12-08T06:16:20.988Z\",\"data\":{\"checkId\":\"CMD-802614b3f1a3674a82e3\",\"result\":\"failed\",\"durationMs\":454,\"unitId\":null,\"condition\":null,\"batch\":null,\"slot\":null,\"concurrent\":false,\"synthesized\":false}}",
+    "{\"type\":\"verification.ended\",\"at\":\"2026-12-08T06:16:20.996Z\",\"data\":{\"phase\":1,\"attempt\":1,\"result\":\"failed\",\"rc\":10,\"evidenceRef\":\"attempt:1:1:1:verification\",\"synthesized\":false}}",
+    "{\"type\":\"attempt.ended\",\"at\":\"2026-12-08T06:16:21.007Z\",\"data\":{\"phase\":1,\"attempt\":1,\"endCause\":\"verification-failed\",\"synthesized\":false}}",
+    "{\"type\":\"recovery.unmet-report-fallback\",\"at\":\"2026-12-08T06:16:21.009Z\",\"data\":{\"phase\":1,\"attempt\":1,\"criteria\":\"T001\",\"fallback\":\"all-tasks\"}}",
+    "{\"type\":\"recovery.diagnosis_started\",\"at\":\"2026-12-08T06:16:21.012Z\",\"data\":{\"phase\":1,\"attempt\":1,\"provider\":\"anthropic\"}}",
+    "{\"type\":\"diagnostician_trigger\",\"at\":\"2026-12-08T06:16:21.027Z\",\"data\":{\"phase\":1,\"attempt\":1}}",
+    "{\"type\":\"diagnostician_start\",\"at\":\"2026-12-08T06:16:21.031Z\",\"data\":{\"phase\":1,\"attempt\":1,\"provider\":\"anthropic\"}}",
+    "{\"type\":\"diagnostician_done\",\"at\":\"2026-12-08T06:16:21.108Z\",\"data\":{\"phase\":1,\"attempt\":1,\"bytes\":51,\"case\":\"grounding\"}}",
+    "{\"type\":\"recovery.diagnosis_done\",\"at\":\"2026-12-08T06:16:21.109Z\",\"data\":{\"phase\":1,\"attempt\":1,\"bytes\":51,\"case\":\"grounding\",\"synthesized\":false}}",
+    "{\"type\":\"attempt.started\",\"at\":\"2026-12-08T06:16:21.197Z\",\"data\":{\"phase\":1,\"attempt\":2,\"strategy\":\"micro\"}}",
+    "{\"type\":\"accelerator_start\",\"at\":\"2026-12-08T06:16:21.267Z\",\"data\":{\"phase\":1,\"attempt\":2,\"backend\":\"claude\",\"criteria\":\"T001\"}}",
+    "{\"type\":\"iter_start\",\"at\":\"2026-12-08T06:16:21.271Z\",\"data\":{\"iter\":1,\"max_iter\":30}}",
+    "{\"type\":\"checkpoint.accepted\",\"at\":\"2026-12-08T06:16:21.402Z\",\"data\":{\"unitId\":\"u1\",\"taskIds\":[\"T001\"],\"checkpointRef\":\"unit:u1:checkpoint\"}}",
+    "{\"type\":\"check.started\",\"at\":\"2026-12-08T06:16:21.423Z\",\"data\":{\"checkId\":\"CMD-802614b3f1a3674a82e3\",\"unitId\":\"u1\",\"runner\":\"runtime\"}}",
+    "{\"type\":\"check.ended\",\"at\":\"2026-12-08T06:16:21.901Z\",\"data\":{\"checkId\":\"CMD-802614b3f1a3674a82e3\",\"result\":\"fail\",\"unitId\":\"u1\",\"durationMs\":401,\"runner\":\"runtime\"}}",
+    "{\"type\":\"route.decided\",\"at\":\"2026-12-08T06:16:21.902Z\",\"data\":{\"tableId\":\"specstride.router-rules\",\"tableVersion\":\"1.0.0\",\"point\":\"loop\",\"ruleId\":\"loop.single-unit\",\"choice\":\"off:micro\"}}",
+    "{\"type\":\"microloop.unit\",\"at\":\"2026-12-08T06:16:21.902Z\",\"data\":{\"unitId\":\"u1\",\"check\":\"CMD-802614b3f1a3674a82e3\",\"result\":\"repair\",\"layerOff\":\"single-unit\"}}",
+    "{\"type\":\"evidence_written\",\"at\":\"2026-12-08T06:16:21.902Z\",\"data\":{\"file\":\"GATE1-EVIDENCE.md\",\"iters\":1}}",
+    "{\"type\":\"acceleration_note\",\"at\":\"2026-12-08T06:16:21.911Z\",\"data\":{\"phase\":1,\"attempt\":2,\"note\":\"/tmp/specstride-inert-155-FETIVO/home/.specstride/workspaces/d74615b4aa119e60/features/001-one/recovery/phase1/acceleration.md\"}}",
+    "{\"type\":\"verification.started\",\"at\":\"2026-12-08T06:16:21.911Z\",\"data\":{\"phase\":1,\"attempt\":2,\"planRef\":\"verification-fb939a3272f98df8e5f8\"}}",
+    "{\"type\":\"check.started\",\"at\":\"2026-12-08T06:16:22.399Z\",\"data\":{\"checkId\":\"CMD-802614b3f1a3674a82e3\",\"commandRef\":null,\"runner\":\"runtime\",\"unitId\":null,\"batch\":null,\"slot\":null}}",
+    "{\"type\":\"check.ended\",\"at\":\"2026-12-08T06:16:22.399Z\",\"data\":{\"checkId\":\"CMD-802614b3f1a3674a82e3\",\"result\":\"failed\",\"durationMs\":452,\"unitId\":null,\"condition\":null,\"batch\":null,\"slot\":null,\"concurrent\":false,\"synthesized\":false}}",
+    "{\"type\":\"verification.ended\",\"at\":\"2026-12-08T06:16:22.400Z\",\"data\":{\"phase\":1,\"attempt\":2,\"result\":\"failed\",\"rc\":10,\"evidenceRef\":\"attempt:1:1:2:verification\",\"synthesized\":false}}",
+    "{\"type\":\"attempt.ended\",\"at\":\"2026-12-08T06:16:22.402Z\",\"data\":{\"phase\":1,\"attempt\":2,\"endCause\":\"verification-failed\",\"synthesized\":false}}",
+    "{\"type\":\"recovery.unmet-report-fallback\",\"at\":\"2026-12-08T06:16:22.403Z\",\"data\":{\"phase\":1,\"attempt\":2,\"criteria\":\"T001\",\"fallback\":\"all-tasks\"}}",
+    "{\"type\":\"attempt.started\",\"at\":\"2026-12-08T06:16:22.454Z\",\"data\":{\"phase\":1,\"attempt\":3,\"strategy\":\"micro\"}}",
+    "{\"type\":\"iter_start\",\"at\":\"2026-12-08T06:16:22.455Z\",\"data\":{\"iter\":1,\"max_iter\":30}}",
+    "{\"type\":\"checkpoint.accepted\",\"at\":\"2026-12-08T06:16:22.622Z\",\"data\":{\"unitId\":\"u1\",\"taskIds\":[\"T001\"],\"checkpointRef\":\"unit:u1:checkpoint\"}}",
+    "{\"type\":\"check.started\",\"at\":\"2026-12-08T06:16:22.639Z\",\"data\":{\"checkId\":\"CMD-802614b3f1a3674a82e3\",\"unitId\":\"u1\",\"runner\":\"runtime\"}}",
+    "{\"type\":\"check.ended\",\"at\":\"2026-12-08T06:16:23.058Z\",\"data\":{\"checkId\":\"CMD-802614b3f1a3674a82e3\",\"result\":\"fail\",\"unitId\":\"u1\",\"durationMs\":390,\"runner\":\"runtime\"}}",
+    "{\"type\":\"route.decided\",\"at\":\"2026-12-08T06:16:23.059Z\",\"data\":{\"tableId\":\"specstride.router-rules\",\"tableVersion\":\"1.0.0\",\"point\":\"loop\",\"ruleId\":\"loop.single-unit\",\"choice\":\"off:micro\"}}",
+    "{\"type\":\"microloop.unit\",\"at\":\"2026-12-08T06:16:23.059Z\",\"data\":{\"unitId\":\"u1\",\"check\":\"CMD-802614b3f1a3674a82e3\",\"result\":\"repair\",\"layerOff\":\"single-unit\"}}",
+    "{\"type\":\"evidence_written\",\"at\":\"2026-12-08T06:16:23.060Z\",\"data\":{\"file\":\"GATE1-EVIDENCE.md\",\"iters\":1}}",
+    "{\"type\":\"verification.started\",\"at\":\"2026-12-08T06:16:23.061Z\",\"data\":{\"phase\":1,\"attempt\":3,\"planRef\":\"verification-fb939a3272f98df8e5f8\"}}",
+    "{\"type\":\"check.started\",\"at\":\"2026-12-08T06:16:23.640Z\",\"data\":{\"checkId\":\"CMD-802614b3f1a3674a82e3\",\"commandRef\":null,\"runner\":\"runtime\",\"unitId\":null,\"batch\":null,\"slot\":null}}",
+    "{\"type\":\"check.ended\",\"at\":\"2026-12-08T06:16:23.641Z\",\"data\":{\"checkId\":\"CMD-802614b3f1a3674a82e3\",\"result\":\"failed\",\"durationMs\":524,\"unitId\":null,\"condition\":null,\"batch\":null,\"slot\":null,\"concurrent\":false,\"synthesized\":false}}",
+    "{\"type\":\"verification.ended\",\"at\":\"2026-12-08T06:16:23.645Z\",\"data\":{\"phase\":1,\"attempt\":3,\"result\":\"failed\",\"rc\":10,\"evidenceRef\":\"attempt:1:1:3:verification\",\"synthesized\":false}}",
+    "{\"type\":\"attempt.ended\",\"at\":\"2026-12-08T06:16:23.646Z\",\"data\":{\"phase\":1,\"attempt\":3,\"endCause\":\"verification-failed\",\"synthesized\":false}}",
+    "{\"type\":\"recovery.unmet-report-fallback\",\"at\":\"2026-12-08T06:16:23.646Z\",\"data\":{\"phase\":1,\"attempt\":3,\"criteria\":\"T001\",\"fallback\":\"all-tasks\"}}"
+   ]
+  }
+ ],
+ "records": [
+  {
+   "path": ".specstride/workspaces/d74615b4aa119e60/features/001-one/feedback/phase1.1.md",
+   "text": "# Phase 1 deterministic verification gate rejected\n\nThe fixed-argv verification gate failed (exit 10). The failing command\nbelow is the ONLY thing that can clear this gate. Fix the CODE it points\nat. Re-writing gate:<N>:evidence, regenerating proofs, or\nrestating that the work is done will NOT change this result.\n\n## What actually failed\n\n### CMD-802614b3f1a3674a82e3 — exit 1\n\n`/usr/lib/node_modules/npm/bin/npm-cli.js --prefix /tmp/specstride-inert-155-FETIVO/work run test`  (cwd: /tmp/specstride-inert-155-FETIVO/work)\n\nstdout (last 80 lines):\n\n```\n\n> test\n> node phase-gate.mjs --fail-phases 1 --line \"not ok 1 - src/frozen/stuck.test.ts > never passes\"\n\nTAP version 13\nnot ok 1 - src/frozen/stuck.test.ts > never passes\n1..1\n```\n\n\n## References\n\n- Canonical verification plan: `run:run-c0eed887-ad4f-41cb-8c87-981356792515:verification:plan`\n- Verification evidence: `attempt:1:1:1:verification`\n\nThe phase cannot be approved solely from the proposer or critic claim.\n"
+  },
+  {
+   "path": ".specstride/workspaces/d74615b4aa119e60/features/001-one/feedback/phase1.2.md",
+   "text": "# Phase 1 deterministic verification gate rejected\n\nThe fixed-argv verification gate failed (exit 10). The failing command\nbelow is the ONLY thing that can clear this gate. Fix the CODE it points\nat. Re-writing gate:<N>:evidence, regenerating proofs, or\nrestating that the work is done will NOT change this result.\n\n## What actually failed\n\n### CMD-802614b3f1a3674a82e3 — exit 1\n\n`/usr/lib/node_modules/npm/bin/npm-cli.js --prefix /tmp/specstride-inert-155-FETIVO/work run test`  (cwd: /tmp/specstride-inert-155-FETIVO/work)\n\nstdout (last 80 lines):\n\n```\n\n> test\n> node phase-gate.mjs --fail-phases 1 --line \"not ok 1 - src/frozen/stuck.test.ts > never passes\"\n\nTAP version 13\nnot ok 1 - src/frozen/stuck.test.ts > never passes\n1..1\n```\n\n\n## References\n\n- Canonical verification plan: `run:run-c0eed887-ad4f-41cb-8c87-981356792515:verification:plan`\n- Verification evidence: `attempt:1:1:2:verification`\n\nThe phase cannot be approved solely from the proposer or critic claim.\n"
+  },
+  {
+   "path": ".specstride/workspaces/d74615b4aa119e60/features/001-one/feedback/phase1.3.md",
+   "text": "# Phase 1 deterministic verification gate rejected\n\nThe fixed-argv verification gate failed (exit 10). The failing command\nbelow is the ONLY thing that can clear this gate. Fix the CODE it points\nat. Re-writing gate:<N>:evidence, regenerating proofs, or\nrestating that the work is done will NOT change this result.\n\n## What actually failed\n\n### CMD-802614b3f1a3674a82e3 — exit 1\n\n`/usr/lib/node_modules/npm/bin/npm-cli.js --prefix /tmp/specstride-inert-155-FETIVO/work run test`  (cwd: /tmp/specstride-inert-155-FETIVO/work)\n\nstdout (last 80 lines):\n\n```\n\n> test\n> node phase-gate.mjs --fail-phases 1 --line \"not ok 1 - src/frozen/stuck.test.ts > never passes\"\n\nTAP version 13\nnot ok 1 - src/frozen/stuck.test.ts > never passes\n1..1\n```\n\n\n## References\n\n- Canonical verification plan: `run:run-c0eed887-ad4f-41cb-8c87-981356792515:verification:plan`\n- Verification evidence: `attempt:1:1:3:verification`\n\nThe phase cannot be approved solely from the proposer or critic claim.\n"
+  },
+  {
+   "path": ".specstride/workspaces/d74615b4aa119e60/features/001-one/gate/phase1.1.binding.json",
+   "text": "{\n  \"schema\": \"specstride.gate-command-binding/1\",\n  \"phase\": \"phase-1\",\n  \"commands\": [\n    {\n      \"id\": \"CMD-802614b3f1a3674a82e3\",\n      \"argv\": [\n        \"/usr/lib/node_modules/npm/bin/npm-cli.js\",\n        \"--prefix\",\n        \"/tmp/specstride-inert-155-FETIVO/work\",\n        \"run\",\n        \"test\"\n      ]\n    }\n  ],\n  \"runner\": \"runtime\",\n  \"treeFingerprint\": \"788b00036f06d14908c6ad55ee40421f2e78025e\",\n  \"resolvedByRule\": \"F105-gate-selectCommands\",\n  \"outcomes\": [\n    {\n      \"id\": \"CMD-802614b3f1a3674a82e3\",\n      \"exitCode\": 1,\n      \"signal\": null\n    }\n  ]\n}"
+  },
+  {
+   "path": ".specstride/workspaces/d74615b4aa119e60/features/001-one/gate/phase1.2.binding.json",
+   "text": "{\n  \"schema\": \"specstride.gate-command-binding/1\",\n  \"phase\": \"phase-1\",\n  \"commands\": [\n    {\n      \"id\": \"CMD-802614b3f1a3674a82e3\",\n      \"argv\": [\n        \"/usr/lib/node_modules/npm/bin/npm-cli.js\",\n        \"--prefix\",\n        \"/tmp/specstride-inert-155-FETIVO/work\",\n        \"run\",\n        \"test\"\n      ]\n    }\n  ],\n  \"runner\": \"runtime\",\n  \"treeFingerprint\": \"788b00036f06d14908c6ad55ee40421f2e78025e\",\n  \"resolvedByRule\": \"F105-gate-selectCommands\",\n  \"outcomes\": [\n    {\n      \"id\": \"CMD-802614b3f1a3674a82e3\",\n      \"exitCode\": 1,\n      \"signal\": null\n    }\n  ]\n}"
+  },
+  {
+   "path": ".specstride/workspaces/d74615b4aa119e60/features/001-one/gate/phase1.3.binding.json",
+   "text": "{\n  \"schema\": \"specstride.gate-command-binding/1\",\n  \"phase\": \"phase-1\",\n  \"commands\": [\n    {\n      \"id\": \"CMD-802614b3f1a3674a82e3\",\n      \"argv\": [\n        \"/usr/lib/node_modules/npm/bin/npm-cli.js\",\n        \"--prefix\",\n        \"/tmp/specstride-inert-155-FETIVO/work\",\n        \"run\",\n        \"test\"\n      ]\n    }\n  ],\n  \"runner\": \"runtime\",\n  \"treeFingerprint\": \"788b00036f06d14908c6ad55ee40421f2e78025e\",\n  \"resolvedByRule\": \"F105-gate-selectCommands\",\n  \"outcomes\": [\n    {\n      \"id\": \"CMD-802614b3f1a3674a82e3\",\n      \"exitCode\": 1,\n      \"signal\": null\n    }\n  ]\n}"
+  },
+  {
+   "path": ".specstride/workspaces/d74615b4aa119e60/features/001-one/handoff.md",
+   "text": "# Handoff\nphase: 1\nphase attempt: 3\ntree fingerprint: 788b00036f06d14908c6ad55ee40421f2e78025e\nWhere this handoff and the working tree disagree, THE TREE WINS.\n\n## Counters\n- passIndex: 0\n- yieldIndex: 0\n- errorCount: 0\n- capCount: 0\n- noProgressCount: 0\n- shortPassCount: 0\n- rejectCount: 0\n- phaseAttemptOrdinal: 2\n- malformedStreak: 0\n\n## Ledger, last lines\n- (none)\n\n## Remaining units of work (the plan less the ledger)\n- T001 — Make `src/frozen/stuck.ts` pass\n\n## Feedback files\n- attempt:1:1:1:feedback\n- attempt:1:2:1:feedback\n"
+  },
+  {
+   "path": ".specstride/workspaces/d74615b4aa119e60/features/001-one/ledger.json",
+   "text": "{\"1\":{\"rejectCount\":0,\"phaseAttemptOrdinal\":3,\"malformedStreak\":0}}"
+  },
+  {
+   "path": ".specstride/workspaces/d74615b4aa119e60/features/001-one/loop.json",
+   "text": "{\n  \"runId\": \"run-c0eed887-ad4f-41cb-8c87-981356792515\",\n  \"strategy\": \"micro\",\n  \"level\": \"L1\",\n  \"manifestHashes\": {\n    \"1\": \"da5c7a907414587c1d27daa2ba94b137306b9d892246a8ee1d900d572c74f93d\",\n    \"2\": \"da5c7a907414587c1d27daa2ba94b137306b9d892246a8ee1d900d572c74f93d\"\n  },\n  \"source\": \"default\",\n  \"replayedOnResume\": false\n}"
+  },
+  {
+   "path": ".specstride/workspaces/d74615b4aa119e60/features/001-one/manifests/phase1.json",
+   "text": "{\n  \"schema\": \"specstride.check-manifest/1\",\n  \"phase\": 1,\n  \"commands\": [\n    {\n      \"id\": \"CMD-802614b3f1a3674a82e3\",\n      \"argv\": [\n        \"/usr/lib/node_modules/npm/bin/npm-cli.js\",\n        \"--prefix\",\n        \"/tmp/specstride-inert-155-FETIVO/work\",\n        \"run\",\n        \"test\"\n      ],\n      \"cwd\": \"/tmp/specstride-inert-155-FETIVO/work\",\n      \"timeoutSec\": 1800\n    }\n  ],\n  \"recordHash\": \"da5c7a907414587c1d27daa2ba94b137306b9d892246a8ee1d900d572c74f93d\",\n  \"pins\": [\n    {\n      \"path\": \"/usr/lib/node_modules/npm/bin/npm-cli.js\",\n      \"hash\": \"8e5f6f3429f8cdbe693cdc29904e9d5a7b127a494bd15c804bd54c7403bfcbe7\",\n      \"resolvedVia\": \"/usr/lib/node_modules/npm/bin\"\n    }\n  ]\n}"
+  },
+  {
+   "path": ".specstride/workspaces/d74615b4aa119e60/features/001-one/manifests/phase2.json",
+   "text": "{\n  \"schema\": \"specstride.check-manifest/1\",\n  \"phase\": 2,\n  \"commands\": [\n    {\n      \"id\": \"CMD-802614b3f1a3674a82e3\",\n      \"argv\": [\n        \"/usr/lib/node_modules/npm/bin/npm-cli.js\",\n        \"--prefix\",\n        \"/tmp/specstride-inert-155-FETIVO/work\",\n        \"run\",\n        \"test\"\n      ],\n      \"cwd\": \"/tmp/specstride-inert-155-FETIVO/work\",\n      \"timeoutSec\": 1800\n    }\n  ],\n  \"recordHash\": \"da5c7a907414587c1d27daa2ba94b137306b9d892246a8ee1d900d572c74f93d\",\n  \"pins\": [\n    {\n      \"path\": \"/usr/lib/node_modules/npm/bin/npm-cli.js\",\n      \"hash\": \"8e5f6f3429f8cdbe693cdc29904e9d5a7b127a494bd15c804bd54c7403bfcbe7\",\n      \"resolvedVia\": \"/usr/lib/node_modules/npm/bin\"\n    }\n  ]\n}"
+  },
+  {
+   "path": ".specstride/workspaces/d74615b4aa119e60/features/001-one/micro/phase1.json",
+   "text": "{\n  \"schema\": \"specstride.micro-attempt/1\",\n  \"runId\": \"run-c0eed887-ad4f-41cb-8c87-981356792515\",\n  \"attempt\": 3,\n  \"treeAtStart\": \"788b00036f06d14908c6ad55ee40421f2e78025e\",\n  \"cyclesSpent\": 1,\n  \"repairsByTask\": {\n    \"T001\": 1\n  },\n  \"unresolvedUnits\": 0,\n  \"uncheckedStreak\": 0,\n  \"unitCount\": 1,\n  \"units\": [\n    {\n      \"unitId\": \"u1\",\n      \"tasks\": [\n        \"T001\"\n      ],\n      \"outcome\": \"repair\",\n      \"results\": [\n        {\n          \"id\": \"CMD-802614b3f1a3674a82e3\",\n          \"exit\": 1,\n          \"conditions\": [],\n          \"treeAfter\": \"788b00036f06d14908c6ad55ee40421f2e78025e\"\n        }\n      ]\n    }\n  ],\n  \"lastCheckpointFingerprint\": \"788b00036f06d14908c6ad55ee40421f2e78025e\",\n  \"lastPassedTreeFingerprint\": null,\n  \"off\": true,\n  \"offCause\": \"single-unit\"\n}"
+  },
+  {
+   "path": ".specstride/workspaces/d74615b4aa119e60/features/001-one/micro/phase1.selection.1.json",
+   "text": "{\n  \"schema\": \"specstride.workspace-selection/1\",\n  \"phase\": 1,\n  \"attempt\": 3,\n  \"rule\": \"WS-3\",\n  \"choice\": \"full\",\n  \"graphHashAtPhaseEntry\": null,\n  \"graphHashAtSelection\": null,\n  \"changedWorkspaces\": [],\n  \"dependentWorkspaces\": [],\n  \"selectedCommandIds\": [\n    \"CMD-802614b3f1a3674a82e3\"\n  ]\n}"
+  },
+  {
+   "path": ".specstride/workspaces/d74615b4aa119e60/features/001-one/recovery/phase1/acceleration.md",
+   "text": "# Phase 1 — accelerator pass (attempt 2)\n\ncriteria: T001\n\n## The files the pass changed\n\n(no file of the tree changed)\n"
+  },
+  {
+   "path": ".specstride/workspaces/d74615b4aa119e60/features/001-one/recovery/phase1/accelerator-prompt.txt",
+   "text": "<<<SPECSTRIDE-OUTSIDE-00000000000000000000000000000002>>>\n# Phase 1 — diagnostician hint (attempt 1)\n\n> This is not a critic verdict and approves nothing.\n> It is one reading of why the last attempt was rejected.\n> The verdict of the phase comes from the critic alone.\n\nCASE: GROUNDING\nName the failing test of the phase.\n\n<<<END SPECSTRIDE-OUTSIDE-00000000000000000000000000000002>>>\n\n## Phase 1: Frozen\n- [ ] T001 Make `src/frozen/stuck.ts` pass\n\n<<<SPECSTRIDE-OUTSIDE-00000000000000000000000000000002>>>\n# Phase 1 deterministic verification gate rejected\n\nThe fixed-argv verification gate failed (exit 10). The failing command\nbelow is the ONLY thing that can clear this gate. Fix the CODE it points\nat. Re-writing gate:<N>:evidence, regenerating proofs, or\nrestating that the work is done will NOT change this result.\n\n## What actually failed\n\n### CMD-802614b3f1a3674a82e3 — exit 1\n\n`/usr/lib/node_modules/npm/bin/npm-cli.js --prefix /tmp/specstride-inert-155-FETIVO/work run test`  (cwd: /tmp/specstride-inert-155-FETIVO/work)\n\nstdout (last 80 lines):\n\n```\n\n> test\n> node phase-gate.mjs --fail-phases 1 --line \"not ok 1 - src/frozen/stuck.test.ts > never passes\"\n\nTAP version 13\nnot ok 1 - src/frozen/stuck.test.ts > never passes\n1..1\n```\n\n\n## References\n\n- Canonical verification plan: `run:run-c0eed887-ad4f-41cb-8c87-981356792515:verification:plan`\n- Verification evidence: `attempt:1:1:1:verification`\n\nThe phase cannot be approved solely from the proposer or critic claim.\n\n<<<END SPECSTRIDE-OUTSIDE-00000000000000000000000000000002>>>\n\nChange as little as the unmet criteria need. Touch no file that no unmet criterion names, and add no task of your own.\n\nWrite .specstride/features/001-one/evidence/GATE1-EVIDENCE.md: for each unmet task, what you did, the files with line ranges, and the test output you saw. Cite only what you verified. A note of your own for the engine goes to .specstride/features/001-one/accelerator-own-note.md; the engine takes it in and removes it. Do not tick tasks.md and do not commit.\n\nTake the newest archived phase evidence of this phase, /tmp/specstride-inert-155-FETIVO/home/.specstride/workspaces/d74615b4aa119e60/features/001-one/recovery/phase1/attempt1-evidence.md, copy it, and splice your change into it.\n\nThis is attempt 2 of 3\n\n- T001: observe it independently\n"
+  },
+  {
+   "path": ".specstride/workspaces/d74615b4aa119e60/features/001-one/recovery/phase1/accelerator-snapshot.json",
+   "text": "{\n  \"schema\": \"specstride.accelerator-snapshot/1\",\n  \"attemptId\": \"e1-a2\",\n  \"phase\": 1,\n  \"ordinal\": 2,\n  \"before\": {\n    \"changed\": [],\n    \"newFiles\": []\n  },\n  \"after\": {\n    \"changed\": [],\n    \"newFiles\": []\n  },\n  \"changedByPass\": []\n}"
+  },
+  {
+   "path": ".specstride/workspaces/d74615b4aa119e60/features/001-one/recovery/phase1/attempt1-evidence.md",
+   "text": "Phase 1 done\n"
+  },
+  {
+   "path": ".specstride/workspaces/d74615b4aa119e60/features/001-one/recovery/phase1/attempt2-evidence.md",
+   "text": "Phase 1 done\n"
+  },
+  {
+   "path": ".specstride/workspaces/d74615b4aa119e60/features/001-one/recovery/phase1/diagnosis.json",
+   "text": "{\n  \"phase\": 1,\n  \"ordinal\": 1,\n  \"signature\": \"T001\",\n  \"treeFingerprint\": \"788b00036f06d14908c6ad55ee40421f2e78025e\",\n  \"at\": \"2026-12-08T06:16:21.146Z\"\n}"
+  },
+  {
+   "path": ".specstride/workspaces/d74615b4aa119e60/features/001-one/recovery/phase1/hint.md",
+   "text": "# Phase 1 — diagnostician hint (attempt 1)\n\n> This is not a critic verdict and approves nothing.\n> It is one reading of why the last attempt was rejected.\n> The verdict of the phase comes from the critic alone.\n\nCASE: GROUNDING\nName the failing test of the phase.\n"
+  },
+  {
+   "path": ".specstride/workspaces/d74615b4aa119e60/features/001-one/recovery/phase1/markers.json",
+   "text": "{\n  \"schema\": \"specstride.recovery-markers/1\",\n  \"phase\": 1,\n  \"diagnosed\": \"T001\",\n  \"accelerated\": \"T001\"\n}"
+  },
+  {
+   "path": ".specstride/workspaces/d74615b4aa119e60/features/001-one/runs/run-c0eed887-ad4f-41cb-8c87-981356792515/phases/1/attempts/e1-a1/gate/verification.json",
+   "text": "{\n  \"buildArtifacts\": [],\n  \"commands\": [\n    {\n      \"args\": [\n        \"--prefix\",\n        \"/tmp/specstride-inert-155-FETIVO/work\",\n        \"run\",\n        \"test\"\n      ],\n      \"commandId\": \"CMD-802614b3f1a3674a82e3\",\n      \"cwd\": \"/tmp/specstride-inert-155-FETIVO/work\",\n      \"declaredId\": null,\n      \"durationMs\": 454,\n      \"env\": {},\n      \"executable\": \"/usr/lib/node_modules/npm/bin/npm-cli.js\",\n      \"exitCode\": 1,\n      \"passed\": false,\n      \"signal\": null,\n      \"source\": \"\",\n      \"stderr\": \"\",\n      \"stdout\": \"\"\n    }\n  ],\n  \"gateId\": \"GATE-phase-1\",\n  \"passed\": false,\n  \"phase\": 1,\n  \"planHash\": \"7e0f1e56b86eebab5b0ed87136acfdbfb4b8444edea9beafcbc4053c0ba6d38e\",\n  \"planId\": \"verification-fb939a3272f98df8e5f8\",\n  \"sourceRevision\": \"\",\n  \"summary\": \"Verification gate GATE-phase-1 failed: CMD-802614b3f1a3674a82e3\"\n}\n"
+  },
+  {
+   "path": ".specstride/workspaces/d74615b4aa119e60/features/001-one/runs/run-c0eed887-ad4f-41cb-8c87-981356792515/phases/1/attempts/e1-a2/gate/verification.json",
+   "text": "{\n  \"buildArtifacts\": [],\n  \"commands\": [\n    {\n      \"args\": [\n        \"--prefix\",\n        \"/tmp/specstride-inert-155-FETIVO/work\",\n        \"run\",\n        \"test\"\n      ],\n      \"commandId\": \"CMD-802614b3f1a3674a82e3\",\n      \"cwd\": \"/tmp/specstride-inert-155-FETIVO/work\",\n      \"declaredId\": null,\n      \"durationMs\": 452,\n      \"env\": {},\n      \"executable\": \"/usr/lib/node_modules/npm/bin/npm-cli.js\",\n      \"exitCode\": 1,\n      \"passed\": false,\n      \"signal\": null,\n      \"source\": \"\",\n      \"stderr\": \"\",\n      \"stdout\": \"\"\n    }\n  ],\n  \"gateId\": \"GATE-phase-1\",\n  \"passed\": false,\n  \"phase\": 1,\n  \"planHash\": \"7e0f1e56b86eebab5b0ed87136acfdbfb4b8444edea9beafcbc4053c0ba6d38e\",\n  \"planId\": \"verification-fb939a3272f98df8e5f8\",\n  \"sourceRevision\": \"\",\n  \"summary\": \"Verification gate GATE-phase-1 failed: CMD-802614b3f1a3674a82e3\"\n}\n"
+  },
+  {
+   "path": ".specstride/workspaces/d74615b4aa119e60/features/001-one/runs/run-c0eed887-ad4f-41cb-8c87-981356792515/phases/1/attempts/e1-a3/gate/verification.json",
+   "text": "{\n  \"buildArtifacts\": [],\n  \"commands\": [\n    {\n      \"args\": [\n        \"--prefix\",\n        \"/tmp/specstride-inert-155-FETIVO/work\",\n        \"run\",\n        \"test\"\n      ],\n      \"commandId\": \"CMD-802614b3f1a3674a82e3\",\n      \"cwd\": \"/tmp/specstride-inert-155-FETIVO/work\",\n      \"declaredId\": null,\n      \"durationMs\": 524,\n      \"env\": {},\n      \"executable\": \"/usr/lib/node_modules/npm/bin/npm-cli.js\",\n      \"exitCode\": 1,\n      \"passed\": false,\n      \"signal\": null,\n      \"source\": \"\",\n      \"stderr\": \"\",\n      \"stdout\": \"\"\n    }\n  ],\n  \"gateId\": \"GATE-phase-1\",\n  \"passed\": false,\n  \"phase\": 1,\n  \"planHash\": \"7e0f1e56b86eebab5b0ed87136acfdbfb4b8444edea9beafcbc4053c0ba6d38e\",\n  \"planId\": \"verification-fb939a3272f98df8e5f8\",\n  \"sourceRevision\": \"\",\n  \"summary\": \"Verification gate GATE-phase-1 failed: CMD-802614b3f1a3674a82e3\"\n}\n"
+  },
+  {
+   "path": ".specstride/workspaces/d74615b4aa119e60/features/001-one/runs/run-c0eed887-ad4f-41cb-8c87-981356792515/verification/verification-plan.json",
+   "text": "{\n  \"ambiguities\": [],\n  \"assumptions\": [\n    \"The verification plan is a derived companion artifact; it does not mutate the authoritative specification.\"\n  ],\n  \"commands\": [\n    {\n      \"args\": [\n        \"--prefix\",\n        \"/tmp/specstride-inert-155-FETIVO/work\",\n        \"run\",\n        \"test\"\n      ],\n      \"cwd\": \"/tmp/specstride-inert-155-FETIVO/work\",\n      \"executable\": \"/usr/lib/node_modules/npm/bin/npm-cli.js\",\n      \"id\": \"CMD-802614b3f1a3674a82e3\",\n      \"kind\": \"test\",\n      \"label\": \"Run project tests\",\n      \"timeoutSec\": 1800\n    }\n  ],\n  \"contentHash\": \"7e0f1e56b86eebab5b0ed87136acfdbfb4b8444edea9beafcbc4053c0ba6d38e\",\n  \"gates\": [\n    {\n      \"cumulative\": false,\n      \"id\": \"GATE-phase-1\",\n      \"obligationRefs\": [\n        \"VO-9c4aff7a59e614e5d799\"\n      ],\n      \"phase\": 1,\n      \"required\": true,\n      \"scope\": \"phase\",\n      \"suiteRefs\": [\n        \"SUITE-phase-1\"\n      ]\n    },\n    {\n      \"cumulative\": true,\n      \"id\": \"GATE-phase-2\",\n      \"obligationRefs\": [\n        \"VO-9c4aff7a59e614e5d799\",\n        \"VO-2c8ea2ee905826294f78\"\n      ],\n      \"phase\": 2,\n      \"required\": true,\n      \"scope\": \"phase\",\n      \"suiteRefs\": [\n        \"SUITE-phase-1\",\n        \"SUITE-phase-2\"\n      ]\n    },\n    {\n      \"cumulative\": true,\n      \"id\": \"GATE-release\",\n      \"obligationRefs\": [\n        \"VO-9c4aff7a59e614e5d799\",\n        \"VO-2c8ea2ee905826294f78\"\n      ],\n      \"required\": true,\n      \"scope\": \"release\",\n      \"suiteRefs\": [\n        \"SUITE-release\"\n      ]\n    }\n  ],\n  \"id\": \"verification-fb939a3272f98df8e5f8\",\n  \"kind\": \"verification-plan\",\n  \"obligations\": [\n    {\n      \"acceptanceRefs\": [\n        \"phase-1-criterion-1\"\n      ],\n      \"action\": \"Frozen\",\n      \"automationStatus\": \"planned\",\n      \"id\": \"VO-9c4aff7a59e614e5d799\",\n      \"kind\": \"positive\",\n      \"level\": \"contract\",\n      \"negativeCases\": [],\n      \"oracle\": [\n        \"T001 Make `src/frozen/stuck.ts` pass\"\n      ],\n      \"phase\": 1,\n      \"requirementRefs\": [],\n      \"setup\": [],\n      \"title\": \"T001 Make `src/frozen/stuck.ts` pass\",\n      \"witnesses\": [\n        \"Observe independently that this criterion is true: T001 Make `src/frozen/stuck.ts` pass\"\n      ],\n      \"workItemRefs\": []\n    },\n    {\n      \"acceptanceRefs\": [\n        \"phase-2-criterion-1\"\n      ],\n      \"action\": \"Independent\",\n      \"automationStatus\": \"planned\",\n      \"id\": \"VO-2c8ea2ee905826294f78\",\n      \"kind\": \"effect-witness\",\n      \"level\": \"integration\",\n      \"negativeCases\": [\n        \"Reject a successful-looking response when no independently readable durable effect exists.\"\n      ],\n      \"oracle\": [\n        \"T002 Write `src/free/free.ts`\"\n      ],\n      \"phase\": 2,\n      \"requirementRefs\": [],\n      \"setup\": [],\n      \"title\": \"T002 Write `src/free/free.ts`\",\n      \"witnesses\": [\n        \"Observe the resulting state through an independent read path; the mutation response is not proof.\",\n        \"Record a durable identity, lifecycle state, or content hash that could not exist before the action.\"\n      ],\n      \"workItemRefs\": []\n    }\n  ],\n  \"project\": {\n    \"fingerprint\": \"6563de2c0e9a7248881f18ee4e101303d7b8b2f7f7ae03316492e7dd2a86dd0b\",\n    \"frameworks\": [\n      \"node\"\n    ],\n    \"workdir\": \"/tmp/specstride-inert-155-FETIVO/work\"\n  },\n  \"source\": {\n    \"bundleId\": \"0HJYCA6NBQ2WKWZV80D5G1EGZE\",\n    \"contentHash\": \"8afc2345fe1f65ad55e4f2b077899ed1fa5d66ad474f93ac082540ba6e2d3b5f\",\n    \"projection\": \"tasks-v2\",\n    \"specPath\": \"/tmp/specstride-inert-155-FETIVO/work/specs/001-one/spec.md\"\n  },\n  \"suites\": [\n    {\n      \"commandRefs\": [\n        \"CMD-802614b3f1a3674a82e3\"\n      ],\n      \"id\": \"SUITE-phase-1\",\n      \"name\": \"Phase 1 focused and cumulative verification\",\n      \"obligationRefs\": [\n        \"VO-9c4aff7a59e614e5d799\"\n      ],\n      \"phase\": 1,\n      \"scope\": \"phase\"\n    },\n    {\n      \"commandRefs\": [\n        \"CMD-802614b3f1a3674a82e3\"\n      ],\n      \"id\": \"SUITE-phase-2\",\n      \"name\": \"Phase 2 focused and cumulative verification\",\n      \"obligationRefs\": [\n        \"VO-2c8ea2ee905826294f78\"\n      ],\n      \"phase\": 2,\n      \"scope\": \"phase\"\n    },\n    {\n      \"commandRefs\": [\n        \"CMD-802614b3f1a3674a82e3\"\n      ],\n      \"id\": \"SUITE-release\",\n      \"name\": \"Complete release verification\",\n      \"obligationRefs\": [\n        \"VO-9c4aff7a59e614e5d799\",\n        \"VO-2c8ea2ee905826294f78\"\n      ],\n      \"scope\": \"release\"\n    }\n  ],\n  \"unsupportedCapabilities\": [],\n  \"version\": 1\n}\n"
+  },
+  {
+   "path": ".specstride/workspaces/d74615b4aa119e60/features/001-one/runs/run-c0eed887-ad4f-41cb-8c87-981356792515/verification/verification-plan.md",
+   "text": "<!-- specstride-verification-plan content-hash: 7e0f1e56b86eebab5b0ed87136acfdbfb4b8444edea9beafcbc4053c0ba6d38e -->\n# Verification and Test Automation Plan\n\n## Provenance\n\n- Plan ID: `verification-fb939a3272f98df8e5f8`\n- Plan content hash: `7e0f1e56b86eebab5b0ed87136acfdbfb4b8444edea9beafcbc4053c0ba6d38e`\n- Source bundle ID: `0HJYCA6NBQ2WKWZV80D5G1EGZE`\n- Source semantic hash: `8afc2345fe1f65ad55e4f2b077899ed1fa5d66ad474f93ac082540ba6e2d3b5f`\n- Source specification: `/tmp/specstride-inert-155-FETIVO/work/specs/001-one/spec.md`\n- Absolute workdir: `/tmp/specstride-inert-155-FETIVO/work`\n- Project fingerprint: `6563de2c0e9a7248881f18ee4e101303d7b8b2f7f7ae03316492e7dd2a86dd0b`\n\n## Coverage obligations\n\n| ID | Outcome | Level | Kind | Automation | Phase |\n| --- | --- | --- | --- | --- | --- |\n| VO-9c4aff7a59e614e5d799 | T001 Make `src/frozen/stuck.ts` pass | contract | positive | planned | 1 |\n| VO-2c8ea2ee905826294f78 | T002 Write `src/free/free.ts` | integration | effect-witness | planned | 2 |\n\n## Phase gates\n\n### Phase 1\n\n- Gate ID: `GATE-phase-1`\n- Required: yes\n- Cumulative: no\n- Obligations: `VO-9c4aff7a59e614e5d799`\n\n### Phase 2\n\n- Gate ID: `GATE-phase-2`\n- Required: yes\n- Cumulative: yes\n- Obligations: `VO-9c4aff7a59e614e5d799`, `VO-2c8ea2ee905826294f78`\n\n## Effect-witness policy\n\nA mutation response is never sufficient evidence. Observe resulting state through an independent read path.\n\n## Automated commands\n\n### Run project tests\n\n- Command ID: `CMD-802614b3f1a3674a82e3`\n- Absolute working directory: `/tmp/specstride-inert-155-FETIVO/work`\n\n```bash\n/usr/lib/node_modules/npm/bin/npm-cli.js --prefix /tmp/specstride-inert-155-FETIVO/work run test\n```\n\n## Ambiguities and blockers\n\n- None.\n"
+  },
+  {
+   "path": ".specstride/workspaces/d74615b4aa119e60/features/001-one/task-list.json",
+   "text": "{\n  \"schema\": \"specstride.task-list/1\",\n  \"runId\": \"run-c0eed887-ad4f-41cb-8c87-981356792515\",\n  \"phases\": {\n    \"1\": [\n      \"T001\"\n    ],\n    \"2\": [\n      \"T002\"\n    ]\n  }\n}"
+  },
+  {
+   "path": ".specstride/workspaces/d74615b4aa119e60/features/001-one/unit:u1:checkpoint",
+   "text": "{\"schema\":\"specstride.checkpoint/1\",\"tasks\":[\"T001\"]}"
+  },
+  {
+   "path": ".specstride/workspaces/d74615b4aa119e60/features/001-one/verification/phase1.1.json",
+   "text": "{\"exit_code\":10,\"mode\":\"required\",\"roster\":[{\"name\":\"CMD-802614b3f1a3674a82e3\",\"status\":\"failed\"}],\"hash\":\"f56d5d173d89d2d07b44e063144a67aba8ead48d21b805e6a5195c3bb41580fe\"}"
+  },
+  {
+   "path": ".specstride/workspaces/d74615b4aa119e60/features/001-one/verification/phase1.2.json",
+   "text": "{\"exit_code\":10,\"mode\":\"required\",\"roster\":[{\"name\":\"CMD-802614b3f1a3674a82e3\",\"status\":\"failed\"}],\"hash\":\"f56d5d173d89d2d07b44e063144a67aba8ead48d21b805e6a5195c3bb41580fe\"}"
+  },
+  {
+   "path": ".specstride/workspaces/d74615b4aa119e60/features/001-one/verification/phase1.3.json",
+   "text": "{\"exit_code\":10,\"mode\":\"required\",\"roster\":[{\"name\":\"CMD-802614b3f1a3674a82e3\",\"status\":\"failed\"}],\"hash\":\"f56d5d173d89d2d07b44e063144a67aba8ead48d21b805e6a5195c3bb41580fe\"}"
+  }
+ ],
+ "prompts": [
+  "proposer",
+  "diagnostician",
+  "proposer",
+  "proposer"
+ ],
+ "commits": [
+  "init"
+ ]
+}

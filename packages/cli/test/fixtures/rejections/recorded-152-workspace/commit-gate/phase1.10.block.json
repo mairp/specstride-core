@@ -1,0 +1,37 @@
+{
+  "schema": "specstride.commit-gate-block/1",
+  "feature": "152-commit-backpressure",
+  "phase": 1,
+  "ordinal": 10,
+  "runId": "run-32b6b330-45e4-43d5-90f5-0d72b6e2f678",
+  "engineStartId": "e1",
+  "verdictId": "v-1-10",
+  "hits": [
+    {
+      "rule": "cg-sk-prefix",
+      "file": "testautomation/152-commit-backpressure/TEST_PLAN.md",
+      "line": 34
+    },
+    {
+      "rule": "cg-sk-prefix",
+      "file": "testautomation/152-commit-backpressure/generated/verification.generated.json",
+      "line": 232
+    },
+    {
+      "rule": "cg-sk-prefix",
+      "file": "testautomation/152-commit-backpressure/generated/verification.generated.json",
+      "line": 235
+    },
+    {
+      "rule": "cg-sk-prefix",
+      "file": "specs/152-commit-backpressure/tasks.md",
+      "line": 119
+    }
+  ],
+  "hitsOmitted": 0,
+  "signature": "b6c27da20cb5cf0c09162a02063f6df783e5fc84bbe05da6dcf7a6d807770c03",
+  "ruleDataHash": "6227c1fe7d163eecc0699552ca52f9926e493c598b892dc4dfca9a166d8b8cf8",
+  "nonce": "97699d748ea168c6",
+  "at": "2026-11-12T00:30:38.916Z",
+  "path": "pre-scan"
+}

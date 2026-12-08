@@ -1,0 +1,37 @@
+{
+  "schema": "specstride.commit-gate-block/1",
+  "feature": "152-commit-backpressure",
+  "phase": 6,
+  "ordinal": 3,
+  "runId": "run-35aca555-337d-4120-aa1c-f6b344378d91",
+  "engineStartId": "e1",
+  "verdictId": "v-6-3",
+  "hits": [
+    {
+      "rule": "cg-github-prefix",
+      "file": "packages/core/test/ct-152-19-152.test.ts",
+      "line": 35
+    },
+    {
+      "rule": "cg-sk-prefix",
+      "file": "packages/core/test/ct-152-19-152.test.ts",
+      "line": 53
+    },
+    {
+      "rule": "cg-url-embedded-credentials",
+      "file": "packages/core/test/ct-152-19-152.test.ts",
+      "line": 60
+    },
+    {
+      "rule": "cg-bearer",
+      "file": "tests/parity/126/streams/claude-tool-target-is-redacted-before-live-output/stream.json",
+      "line": 1
+    }
+  ],
+  "hitsOmitted": 0,
+  "signature": "5b798313ddb48f925a49997be4bf67608cc7f703de066ecd41d50a62d0c2c885",
+  "ruleDataHash": "6227c1fe7d163eecc0699552ca52f9926e493c598b892dc4dfca9a166d8b8cf8",
+  "nonce": "d750254cc1858c61",
+  "at": "2026-11-12T23:37:03.196Z",
+  "path": "pre-scan"
+}

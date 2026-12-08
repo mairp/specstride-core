@@ -1,0 +1,8 @@
+{"type":"strategy.selected","at":"2026-11-09T05:55:50.921Z","data":{"strategy":"micro","level":"L1","manifestHashes":["359350c7589f970bbdd8e9097463ac959a9acfec46bc05f47016d4fb49ffea39","359350c7589f970bbdd8e9097463ac959a9acfec46bc05f47016d4fb49ffea39","359350c7589f970bbdd8e9097463ac959a9acfec46bc05f47016d4fb49ffea39","359350c7589f970bbdd8e9097463ac959a9acfec46bc05f47016d4fb49ffea39","359350c7589f970bbdd8e9097463ac959a9acfec46bc05f47016d4fb49ffea39","359350c7589f970bbdd8e9097463ac959a9acfec46bc05f47016d4fb49ffea39","359350c7589f970bbdd8e9097463ac959a9acfec46bc05f47016d4fb49ffea39"]}}
+{"type":"integrity.noted","at":"2026-11-09T05:55:50.933Z","data":{"type":"integrity.noted","kind":"approval-invalid","phase":1,"failed":"missing","detail":"phase 1: missing"}}
+{"type":"phase.started","at":"2026-11-09T05:55:50.933Z","data":{"phase":1,"title":"Setup (Shared Infrastructure)","total":7,"shape":""}}
+{"type":"attempt.started","at":"2026-11-09T05:55:51.735Z","data":{"phase":1,"attempt":2,"strategy":"micro"}}
+{"type":"iter_start","at":"2026-11-09T05:55:51.737Z","data":{"iter":1,"max_iter":30}}
+{"type":"iter_no_progress","at":"2026-11-09T06:40:52.597Z","data":{"iter":1,"consec":1}}
+{"type":"iter_done","at":"2026-11-09T06:40:52.597Z","data":{"iter":1,"evidence":"missing"}}
+{"type":"iter_start","at":"2026-11-09T06:40:54.598Z","data":{"iter":2,"max_iter":30}}

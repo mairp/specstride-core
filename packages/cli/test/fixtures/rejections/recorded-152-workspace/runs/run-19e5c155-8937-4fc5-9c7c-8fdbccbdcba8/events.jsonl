@@ -1,0 +1,6 @@
+{"type":"strategy.selected","at":"2026-11-10T15:24:48.792Z","data":{"strategy":"micro","level":"L1","manifestHashes":["359350c7589f970bbdd8e9097463ac959a9acfec46bc05f47016d4fb49ffea39","359350c7589f970bbdd8e9097463ac959a9acfec46bc05f47016d4fb49ffea39","359350c7589f970bbdd8e9097463ac959a9acfec46bc05f47016d4fb49ffea39","359350c7589f970bbdd8e9097463ac959a9acfec46bc05f47016d4fb49ffea39","359350c7589f970bbdd8e9097463ac959a9acfec46bc05f47016d4fb49ffea39","359350c7589f970bbdd8e9097463ac959a9acfec46bc05f47016d4fb49ffea39","359350c7589f970bbdd8e9097463ac959a9acfec46bc05f47016d4fb49ffea39"]}}
+{"type":"integrity.noted","at":"2026-11-10T15:24:48.836Z","data":{"type":"integrity.noted","kind":"approval-invalid","phase":1,"failed":"tree","detail":"phase 1: the commit 6ddedbe7eb174c5667e81c46a895feb74e41530f of the approval is gone from the history of the workspace"}}
+{"type":"phase.started","at":"2026-11-10T15:24:48.837Z","data":{"phase":1,"title":"Setup (Shared Infrastructure)","total":7,"shape":""}}
+{"type":"attempt.started","at":"2026-11-10T15:24:50.572Z","data":{"phase":1,"attempt":4,"strategy":"micro"}}
+{"type":"accelerator_start","at":"2026-11-10T15:24:51.566Z","data":{"phase":1,"attempt":4,"backend":"dsh","criteria":"T001,T002,T003,T004,T005,T006,T007,T008"}}
+{"type":"iter_start","at":"2026-11-10T15:24:51.570Z","data":{"iter":1,"max_iter":9007199254740991}}

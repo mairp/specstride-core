@@ -310,6 +310,18 @@ export function checkLanguage(options: CheckOptions = {}): readonly Finding[] {
       if (path.startsWith("packages/cli/test/fixtures/loop-speed/recorded-153/")) {
         continue;
       }
+      // The recorded workspaces of feature 155 (the approved tasks T019 and
+      // T020 name them as read-only copies of the run files, `.jsonl`) and
+      // the fake `node --test` of its TAP fixture (the approved task T023
+      // names it as `.mjs`): frozen data and a test double, not source of the
+      // product, and no published package ships them.
+      if (
+        path.startsWith("packages/cli/test/fixtures/rejections/recorded-153-workspace/") ||
+        path.startsWith("packages/cli/test/fixtures/rejections/recorded-152-workspace/") ||
+        (path.startsWith("tests/fixtures/155/") && path.endsWith(".mjs"))
+      ) {
+        continue;
+      }
       // The test of feature 153's parallel ci-test (the approved task T253
       // names it as `.mjs`) and its golden file of the serial run (the
       // approved task T264 names it as `.txt`): a test of the repository's

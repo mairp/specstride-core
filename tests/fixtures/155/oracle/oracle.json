@@ -1,0 +1,8 @@
+{
+  "schema": "specstride.oracle-declaration/1",
+  "taskId": "T001",
+  "path": "oracles/expected.json",
+  "expectedSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "declaredAt": "2026-12-08",
+  "note": "declared OUTSIDE every write scope of phase 1"
+}

@@ -414,6 +414,7 @@ import { currentSourceHashes } from "../run-control/source-compare.ts";
 import { readStopRequestFromFile } from "../run-control/records.ts";
 import { COMMIT_BLOCKED_EVENT_TYPE } from "../../../kernel/src/redactor/scan.ts";
 import type { EngineLaunch } from "../router/engine-args.ts";
+import type { NoticeKey } from "../../../verification/src/summary/failing-test-ids.ts";
 import { loopConfigurationOf } from "./loop-config.ts";
 import { coordinatorOf, type PhaseDeclaration } from "./phase-trees.ts";
 import {
@@ -2206,8 +2207,127 @@ export function theInPassScanLine(namesIt: boolean): string {
     : "";
 }
 
-/** The engine launcher of the front door (F119-FR-002). */
-export async function runFeature(launch: EngineLaunch): Promise<number> {
+/* ------------------------------------------------------------------ *
+ * T031 of spec 155 — the seams of plan.md "Seams added to `runFeature`".
+ * Every seam is optional, typed, and defaults to today's behaviour, so each
+ * later phase of spec 155 replaces one seam and nothing else moves. The
+ * guard test `packages/cli/test/engine/seams-155.test.ts` (T032) proves that
+ * a run with every seam at its default writes the same events and records.
+ * ------------------------------------------------------------------ */
+
+/** The key of one red-gate notice (`keyOf`, KY table), or `null`. */
+export type NoticeKey155 = NoticeKey;
+
+/** The baseline capture record of a phase (`specstride.baseline-capture/1`, data-model.md D6). */
+export type BaselineCapture155 = {
+  readonly schema: "specstride.baseline-capture/1";
+  readonly phase: number;
+  readonly baseFingerprint: string;
+  readonly commands: readonly unknown[];
+  readonly capturedAt: string;
+};
+
+/** The roles a lever counts calls of (data-model.md D2, D3). */
+export type LeverRole155 = "proposer" | "critic" | "diagnostician";
+
+/** One call a lever records against the bound (`specstride.lever-call/1`, D3). */
+export type LeverCall155 = {
+  readonly role: LeverRole155;
+  readonly phase: number;
+  readonly ordinal: number;
+};
+
+/** The bound's answer for one optional call (LB table). */
+export type LeverAllowance155 =
+  | { readonly allowed: true }
+  | { readonly allowed: false; readonly ruleId: string; readonly warning: string };
+
+/** The lever bound (LB table and the ledger; F155-FR-020…-024). */
+export type LeverBound155 = {
+  readonly allow: (role: LeverRole155) => LeverAllowance155;
+  readonly record: (call: LeverCall155) => void;
+};
+
+/** Where the signature of unmet criteria is read from (DS table; F155-FR-046). */
+export type SignatureSource155 = "test-ids" | "all-tasks" | "as-is";
+
+/** The verdict of the diagnostician cap (DC table; F155-FR-049). */
+export type DiagnosticianCallVerdict155 =
+  | { readonly call: true }
+  | { readonly call: false; readonly ruleId: string; readonly reason: string };
+
+/** The kinds of a rejection a signature source is asked about. */
+export type RejectionKind155 = "rejected" | "malformed" | "gate-failed" | "commit-blocked";
+
+/** The seams of spec 155 (plan.md "Seams"), each optional. */
+export type RunFeatureSeams155 = {
+  /** Phase 7 — the key of the notice of an attempt (`failing-test-ids.ts`). Default: none. */
+  readonly keyOfTheNotice?: ((phase: number, ordinal: number) => NoticeKey155 | null) | undefined;
+  /** Phase 8 — the baseline capture of the phase. Default: `not-captured`. */
+  readonly baselineOfThePhase?:
+    | ((phase: number) => BaselineCapture155 | "not-captured")
+    | undefined;
+  /** Phase 8 — the write scopes of the phase's tasks (canonical model). Default: none. */
+  readonly writeScopesOfThePhase?: ((phase: number) => readonly string[]) | undefined;
+  /** Phase 9 — the diagnostician's view of a feedback record. Default: identity. */
+  readonly diagnosticianInputOf?: ((record: string) => string) | undefined;
+  /** Phase 5 — the lever bound. Default: every call allowed, nothing counted (LB-0). */
+  readonly leverBound?: LeverBound155 | undefined;
+  /** Phase 13 — the source of the signature of unmet criteria. Default: `as-is` (DS-0). */
+  readonly signatureSourceOf?:
+    | ((record: { readonly text: string }, kind: RejectionKind155) => SignatureSource155)
+    | undefined;
+  /** Phase 13 — the diagnostician cap. Default: the call goes ahead (today). */
+  readonly diagnosticianCallAllowed?: ((phase: number) => DiagnosticianCallVerdict155) | undefined;
+};
+
+/** The defaults of the seams: today's behaviour, each one. */
+export const DEFAULT_SEAMS_155: Readonly<Required<{ [K in keyof RunFeatureSeams155]: NonNullable<RunFeatureSeams155[K]> }>> =
+  Object.freeze({
+    // Today no notice is keyed: nothing compares notices.
+    keyOfTheNotice: () => null,
+    // Today no baseline is captured.
+    baselineOfThePhase: () => "not-captured" as const,
+    // Today no write scope is derived for a mark.
+    writeScopesOfThePhase: () => Object.freeze([]),
+    // Today the diagnostician reads the feedback record as it is.
+    diagnosticianInputOf: (record: string) => record,
+    // LB-0 — no bound declared: no line, no count; every call goes ahead.
+    leverBound: Object.freeze({
+      allow: () => Object.freeze({ allowed: true as const }),
+      record: () => {},
+    }),
+    // DS-0 — F101-FR-019 as it stands.
+    signatureSourceOf: () => "as-is" as const,
+    // Today a due diagnosis is called.
+    diagnosticianCallAllowed: () => Object.freeze({ call: true as const }),
+  });
+
+/** The seams in force: each given seam, else its default. */
+export function seamsOf155(
+  given: RunFeatureSeams155 = {},
+): typeof DEFAULT_SEAMS_155 {
+  return Object.freeze({
+    keyOfTheNotice: given.keyOfTheNotice ?? DEFAULT_SEAMS_155.keyOfTheNotice,
+    baselineOfThePhase: given.baselineOfThePhase ?? DEFAULT_SEAMS_155.baselineOfThePhase,
+    writeScopesOfThePhase: given.writeScopesOfThePhase ?? DEFAULT_SEAMS_155.writeScopesOfThePhase,
+    diagnosticianInputOf: given.diagnosticianInputOf ?? DEFAULT_SEAMS_155.diagnosticianInputOf,
+    leverBound: given.leverBound ?? DEFAULT_SEAMS_155.leverBound,
+    signatureSourceOf: given.signatureSourceOf ?? DEFAULT_SEAMS_155.signatureSourceOf,
+    diagnosticianCallAllowed:
+      given.diagnosticianCallAllowed ?? DEFAULT_SEAMS_155.diagnosticianCallAllowed,
+  });
+}
+
+/**
+ * The engine launcher of the front door (F119-FR-002). `seams` are the
+ * optional seams of spec 155 (T031); absent, every one is its default.
+ */
+export async function runFeature(
+  launch: EngineLaunch,
+  seams: RunFeatureSeams155 = {},
+): Promise<number> {
+  const seams155 = seamsOf155(seams);
   const workdir = launch.workdir;
   const featureDirectory = featureDirectoryOf(workdir);
   const slug = featureDirectory.split("/").pop() as string;
@@ -4124,9 +4244,12 @@ export async function runFeature(launch: EngineLaunch): Promise<number> {
             phase,
             ordinal,
             phaseEvidence: readIfThere(evidencePathOf(phase)),
-            feedback: newest?.text ?? "",
+            // T031 (spec 155) — the diagnostician's view of each record:
+            // the identity by default (D9's reduction arrives in Phase 9).
+            feedback: seams155.diagnosticianInputOf(newest?.text ?? ""),
             history: records.map(
-              (record) => `attempt ${String(record.ordinal)}: ${gistOf(record.text, phase)}`,
+              (record) =>
+                `attempt ${String(record.ordinal)}: ${gistOf(seams155.diagnosticianInputOf(record.text), phase)}`,
             ),
             files: filesForTheDiagnostician(phase),
             phaseSection: sectionOf(phase),
@@ -8284,7 +8407,13 @@ export async function runFeature(launch: EngineLaunch): Promise<number> {
       record: { readonly text: string },
       isTheNewest: boolean,
     ): string => {
-      const reported = unmetTaskIdsOfTheReport(record.text, { knownTaskIds });
+      // T031 (spec 155) — the source of the signature (DS table). Its default
+      // `as-is` is F101-FR-019 as it stands; `all-tasks` takes the fallback
+      // below at once; `test-ids` gets its own branch in Phase 13 and reads
+      // as-is until then.
+      const source = seams155.signatureSourceOf(record, kind as RejectionKind155);
+      const reported =
+        source === "all-tasks" ? undefined : unmetTaskIdsOfTheReport(record.text, { knownTaskIds });
       if (reported !== undefined) {
         return signatureOfUnmetCriteria(reported.join(SIGNATURE_SEPARATOR), { knownTaskIds });
       }
@@ -8371,17 +8500,26 @@ export async function runFeature(launch: EngineLaunch): Promise<number> {
         attemptPlanner: recoveryCyclePlanner,
         // F101-FR-021 — the rule of the diagnostician, on the markers of the
         // phase as they stand on the control plane.
+        // T031 (spec 155) — a due diagnosis is then asked of the cap
+        // (`diagnosticianCallAllowed`) and of the lever bound (`leverBound`);
+        // both seams' defaults let it go ahead, as today.
         aDiagnosisIsDue: (facts: { readonly signature?: string | undefined }) =>
           theDiagnosisRule({
             enabled: theDiagnosticianIsEnabled(process.env.SPECSTRIDE_DIAGNOSTICIAN),
             feedbackExists: records.length > 0,
             signature: facts.signature,
             markers: markersOf(phase),
-          }),
+          }) &&
+          seams155.diagnosticianCallAllowed(phase).call &&
+          seams155.leverBound.allow("diagnostician").allowed,
         // F101-FR-020 to F101-FR-023 — the real diagnostician, on the real
         // critic path (dsh or claude); its failure warns and never halts.
-        runTheDiagnostician: (facts: { readonly signature?: string | undefined }) =>
-          diagnoseThePhase(phase, ordinal, facts.signature ?? ""),
+        // T031 (spec 155) — the call is recorded against the lever bound
+        // (its default records nothing).
+        runTheDiagnostician: async (facts: { readonly signature?: string | undefined }) => {
+          seams155.leverBound.record({ role: "diagnostician", phase, ordinal });
+          await diagnoseThePhase(phase, ordinal, facts.signature ?? "");
+        },
         // F101-FR-024 — the two facts, read once, after the diagnosis and
         // before the planner, from the state the cycle keeps.
         factsOfTheRecoveryCycle: () =>
@@ -8470,6 +8608,15 @@ export async function runFeature(launch: EngineLaunch): Promise<number> {
         emit("attempt.archived", { phase, attempt: ordinal, dir: archiveDir });
       }
       return { go: "next-attempt" as const };
+    }
+    // T029 of spec 155 — `end-phase` is returned only where the caller hands
+    // `afterARejection` a `frozenStreakOf` seam, and this engine hands none
+    // yet (its default is `continue`): Phase 10 of spec 155 (T108, T113)
+    // passes the seam and maps the outcome to the phase outcome `blocked`.
+    if (decision.go === "end-phase") {
+      throw new Error(
+        "afterARejection returned end-phase without a frozen-signature seam (F155-FR-038)",
+      );
     }
     // F152-FR-006 — the halt of the commit-gate table is a BLOCKED path: the
     // event `blocked` carries the closed-set reason and what the run needs,

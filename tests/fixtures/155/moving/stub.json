@@ -1,0 +1,13 @@
+{
+  "schema": "specstride.fixture-stub-155/1",
+  "fixture": "FX-155-MOVING",
+  "gate": {
+    "files": [
+      "moving-gate.mjs"
+    ],
+    "test": "node moving-gate.mjs",
+    "note": "the stub proposer's pass 1 fails `not ok 1 - src/moving/a.test.ts > a`; passes 2 and later fail `not ok 1 - src/moving/b.test.ts > b`; always exit 1"
+  },
+  "critic": "approve",
+  "proposer": "tick-the-phase"
+}

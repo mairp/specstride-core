@@ -410,6 +410,20 @@ export type PhaseOutcome =
       readonly stopReason: string;
       /** The blocked reason and its `needs`, where the halt is a blocked path. */
       readonly blocked?: { readonly reason: string; readonly needs: string } | undefined;
+    }
+  | {
+      /**
+       * T030 of spec 155 (F155-FR-038, -041) — the phase ENDED, not approved,
+       * blocked on a human (the existing member `blocked` of closed set 273,
+       * "Outcomes of a phase"). With the run loop's `phaseAdmission` seam
+       * absent it ends the run exactly as `halted` does, with the same exit
+       * code and stop reason (`run-loop.ts`).
+       */
+      readonly outcome: "blocked";
+      readonly ordinal: number;
+      readonly exitCode: number;
+      readonly stopReason: string;
+      readonly blocked?: { readonly reason: string; readonly needs: string } | undefined;
     };
 
 /**

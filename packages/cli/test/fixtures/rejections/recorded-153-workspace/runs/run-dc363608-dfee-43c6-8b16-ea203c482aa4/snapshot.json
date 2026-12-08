@@ -1,0 +1,23 @@
+{
+  "schema": "specstride.snapshot/1",
+  "runId": "run-dc363608-dfee-43c6-8b16-ea203c482aa4",
+  "createdAt": "2026-11-25T22:48:53.899Z",
+  "profile": null,
+  "keys": {},
+  "sourceHashes": {
+    "spec": {
+      "path": "spec.md",
+      "contentHash": "666d13483ffa78386ce68e394faf989f21e6fa45da3cd9bfeefbb2525f771c24"
+    },
+    "plan": {
+      "path": "plan.md",
+      "contentHash": "e8fe3745a82224ca831c3263c0a378572b8754367ef8e9acddec47656b7c746a"
+    },
+    "tasks": {
+      "path": "specs/154-concurrency-and-parallelism/tasks.md",
+      "contentHash": "001cbfbc4f747339466acf11656e2b34dea5da5cc10c2b37acea3c53e6087e29",
+      "hashIgnoringCheckboxes": "a095f74441d5744d5d9589ff86be105c51d4a72e09265677684b4ba45fec4d9f"
+    }
+  },
+  "commitGateRulesHash": "6227c1fe7d163eecc0699552ca52f9926e493c598b892dc4dfca9a166d8b8cf8"
+}

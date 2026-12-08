@@ -1,0 +1,9 @@
+{"type":"strategy.selected","at":"2026-11-13T17:14:49.092Z","data":{"strategy":"micro","level":"L1","manifestHashes":["359350c7589f970bbdd8e9097463ac959a9acfec46bc05f47016d4fb49ffea39","359350c7589f970bbdd8e9097463ac959a9acfec46bc05f47016d4fb49ffea39","359350c7589f970bbdd8e9097463ac959a9acfec46bc05f47016d4fb49ffea39","359350c7589f970bbdd8e9097463ac959a9acfec46bc05f47016d4fb49ffea39","359350c7589f970bbdd8e9097463ac959a9acfec46bc05f47016d4fb49ffea39","359350c7589f970bbdd8e9097463ac959a9acfec46bc05f47016d4fb49ffea39","359350c7589f970bbdd8e9097463ac959a9acfec46bc05f47016d4fb49ffea39"]}}
+{"type":"integrity.noted","at":"2026-11-13T17:14:49.363Z","data":{"type":"integrity.noted","kind":"approval-invalid","phase":7,"failed":"missing","detail":"phase 7: missing"}}
+{"type":"phase.started","at":"2026-11-13T17:14:49.365Z","data":{"phase":7,"title":"Polish & Cross-Cutting Concerns","total":7,"shape":""}}
+{"type":"attempt.started","at":"2026-11-13T17:14:53.421Z","data":{"phase":7,"attempt":21,"strategy":"micro"}}
+{"type":"iter_start","at":"2026-11-13T17:14:53.429Z","data":{"iter":1,"max_iter":9007199254740991}}
+{"type":"iter_done","at":"2026-11-13T17:59:56.111Z","data":{"iter":1,"evidence":"missing"}}
+{"type":"iter_start","at":"2026-11-13T17:59:58.116Z","data":{"iter":2,"max_iter":9007199254740991}}
+{"type":"iter_done","at":"2026-11-13T18:45:02.533Z","data":{"iter":2,"evidence":"missing"}}
+{"type":"iter_start","at":"2026-11-13T18:45:04.539Z","data":{"iter":3,"max_iter":9007199254740991}}

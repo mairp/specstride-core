@@ -1,0 +1,32 @@
+{
+  "buildArtifacts": [],
+  "commands": [
+    {
+      "args": [
+        "--prefix",
+        "/root/specstride-core",
+        "run",
+        "test"
+      ],
+      "commandId": "CMD-0a46bd84956d3694c285",
+      "cwd": "/root/specstride-core",
+      "declaredId": null,
+      "durationMs": 448632,
+      "env": {},
+      "executable": "/usr/lib/node_modules/npm/bin/npm-cli.js",
+      "exitCode": 1,
+      "passed": false,
+      "signal": null,
+      "source": "",
+      "stderr": "",
+      "stdout": ""
+    }
+  ],
+  "gateId": "GATE-phase-29",
+  "passed": false,
+  "phase": 29,
+  "planHash": "339544992a44bf6fa0c4c8762dd29c8b8f6e30479803b9ad533dcd2270e67f7a",
+  "planId": "verification-600822ff041bdce2b331",
+  "sourceRevision": "",
+  "summary": "Verification gate GATE-phase-29 failed: CMD-0a46bd84956d3694c285"
+}

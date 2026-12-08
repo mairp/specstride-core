@@ -1,0 +1,13 @@
+{
+  "schema": "specstride.fixture-stub-155/1",
+  "fixture": "FX-155-DEPS",
+  "gate": {
+    "files": [
+      "phase-gate.mjs"
+    ],
+    "test": "node phase-gate.mjs --fail-phases 1 --line \"not ok 1 - src/one/stuck.test.ts > never passes\"",
+    "note": "phase 1's gate fails with the same `not ok` line on every run; phases 2 and 3 pass"
+  },
+  "critic": "approve",
+  "proposer": "tick-the-phase"
+}

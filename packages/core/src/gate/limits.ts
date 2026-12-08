@@ -296,7 +296,71 @@ export type AfterARejectionOutcome =
             readonly ruleId: string;
           }
         | undefined;
+    }
+  | {
+      /**
+       * T029 (F155-FR-037, -038) — the phase ENDS, not approved, while the
+       * run goes on: the frozen-signature seam (`frozenStreakOf`) said
+       * `end-phase`. The rejection is already counted (the counts are
+       * written first); no planner `next` is called and no outer count is
+       * spent. Reached only where a caller hands in the seam: its default
+       * never ends a phase.
+       */
+      readonly go: "end-phase";
+      readonly counts: Counts;
+      readonly stepsRun: readonly StepAfterARejection[];
+      readonly diagnosis: DiagnosisAtPlaceTwo;
+      readonly rejection: RejectionRecord;
+      /** The verdict of the seam that ended the phase, with its rule id. */
+      readonly streak: FrozenStreakEnd;
     };
+
+/** T029 — the outcome where no `frozenStreakOf` seam is handed in: never `end-phase`. */
+export type AfterARejectionOutcomeWithoutTheSeam = Exclude<
+  AfterARejectionOutcome,
+  { readonly go: "end-phase" }
+>;
+
+/** F155-FR-037 — what the frozen-signature seam is told about one rejection. */
+export type FrozenStreakFacts = {
+  readonly phase: number;
+  /** The ordinal of the phase attempt just rejected. */
+  readonly ordinal: number;
+  readonly kind: KindOfARejection;
+  /** The counts as they now stand in the ledger (this rejection counted). */
+  readonly counts: Counts;
+};
+
+/** F155-FR-037, -038 — the seam's verdict that ends the phase (FS-2). */
+export type FrozenStreakEnd = {
+  readonly choice: "end-phase";
+  /** The rule id of the FS table that fired. */
+  readonly ruleId: string;
+  /** The key of the K equal notices. */
+  readonly key: string;
+  readonly k: number;
+  readonly firstOrdinal: number;
+  readonly lastOrdinal: number;
+};
+
+/** F155-FR-037 — the verdict of the frozen-signature seam. */
+export type FrozenStreakVerdict = { readonly choice: "continue" } | FrozenStreakEnd;
+
+/**
+ * T029 — the default of the seam `frozenStreakOf`: continue. With it (and
+ * with the seam absent) the order after a rejection is exactly as before.
+ */
+export const FROZEN_STREAK_CONTINUE: FrozenStreakVerdict = Object.freeze({
+  choice: "continue" as const,
+});
+
+/** The verdict of the seam where one is given, else its default `continue`. */
+export function frozenStreakVerdictOf(
+  deps: Pick<AfterARejectionDependencies, "frozenStreakOf">,
+  facts: FrozenStreakFacts,
+): FrozenStreakVerdict {
+  return deps.frozenStreakOf?.(facts) ?? FROZEN_STREAK_CONTINUE;
+}
 
 /** The as-is event and line every rejection writes (F101-FR-014). */
 export type RejectionRecord = {
@@ -408,6 +472,15 @@ export type AfterARejectionDependencies = {
         readonly anAcceleratedPhaseAttemptIsDue: boolean;
       })
     | undefined;
+  /**
+   * T029 (F155-FR-037, -038) — the frozen-signature seam: asked after the
+   * diagnostician (place 2) and before the oscillation halt (place 3)
+   * whether the last K gate deaths of the phase carry one key. Optional; its
+   * default is `{ choice: "continue" }` (`FROZEN_STREAK_CONTINUE`), which
+   * leaves the order exactly as before. Phase 10 of spec 155 hands in the
+   * FS table over the durable notices.
+   */
+  readonly frozenStreakOf?: ((facts: FrozenStreakFacts) => FrozenStreakVerdict) | undefined;
 };
 
 /** What the rule of the diagnostician is told about this rejection. */
@@ -433,6 +506,21 @@ export type DiagnosisFacts = {
  * them. Then the five steps of the order run, and the function returns at the
  * first one that halts.
  */
+export async function afterARejection(
+  inputs: AfterARejectionInputs,
+  deps: AfterARejectionDependencies & {
+    readonly frozenStreakOf: (facts: FrozenStreakFacts) => FrozenStreakVerdict;
+  },
+): Promise<AfterARejectionOutcome>;
+/**
+ * T029 — without the seam `frozenStreakOf` (its default `continue`) the
+ * order never ends a phase, so the outcome is one of the two of today: a
+ * caller that narrows `next-attempt` against `halt` stays exhaustive.
+ */
+export async function afterARejection(
+  inputs: AfterARejectionInputs,
+  deps: AfterARejectionDependencies,
+): Promise<AfterARejectionOutcomeWithoutTheSeam>;
 export async function afterARejection(
   inputs: AfterARejectionInputs,
   deps: AfterARejectionDependencies,
@@ -530,6 +618,27 @@ export async function afterARejection(
       : { signature: inputs.signatures[inputs.signatures.length - 1] }),
   });
   const diagnosis = await runTheDiagnosticianAtPlaceTwo(facts, deps);
+
+  /* --- T029: the frozen-signature seam (F155-FR-037, -038) ----------- */
+  // After the diagnostician and before the oscillation halt (plan.md
+  // "Where it is evaluated"). With the seam absent its default is
+  // `continue`, and the order below runs exactly as before.
+  const streak = frozenStreakVerdictOf(deps, {
+    phase: inputs.phase,
+    ordinal: inputs.ordinal,
+    kind: inputs.kind,
+    counts,
+  });
+  if (streak.choice === "end-phase") {
+    return Object.freeze({
+      go: "end-phase" as const,
+      counts,
+      stepsRun: Object.freeze([...stepsRun]),
+      diagnosis,
+      rejection,
+      streak,
+    });
+  }
 
   /* --- place 3: the oscillation halt (F101-FR-016) ------------------- */
   stepsRun.push(ORDER_AFTER_A_REJECTION[2]);
