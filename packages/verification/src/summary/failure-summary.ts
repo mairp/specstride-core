@@ -313,17 +313,86 @@ export function tailHeading(stream: "stdout" | "stderr", lines: number): string 
 }
 
 /**
+ * The marks of one failed command (spec 155, data-model.md D4; F155-FR-032,
+ * -033), as the caller derived them over the BM and OS tables: the ids
+ * marked `baseline` (BM-2), the ids marked out of scope (OS-1) and the ids
+ * whose scope is not derivable (OS-3). An id may be in more than one list.
+ * The `flaky` mark is not here: it is the `flaky:` line of the command
+ * (F155-FR-031), stated where the check result carries the condition.
+ */
+export type CommandMarks = {
+  readonly baseline: readonly string[];
+  readonly outOfScope: readonly string[];
+  readonly scopeNotDerivable: readonly string[];
+};
+
+/**
+ * The marks of a notice: per failed command (by `commandId`), and whether a
+ * baseline capture exists for the phase. Where none exists, the notice says
+ * `baseline: not captured` once (BM-1; F155-FR-032) — never "not baseline".
+ */
+export type FailureMarks = {
+  readonly baselineCaptured: boolean;
+  readonly commands: Readonly<Record<string, CommandMarks | undefined>>;
+};
+
+/** The text form of BM-1, once per notice (data-model.md D4). */
+export const BASELINE_NOT_CAPTURED_LINE = "baseline: not captured" as const;
+
+/** The heading word of each mark list, as the notice prints it. */
+const MARKS_HEADINGS = Object.freeze([
+  ["baseline", "baseline"],
+  ["outOfScope", "out-of-scope"],
+  ["scopeNotDerivable", "scope not derivable"],
+] as const);
+
+/** The text of `baseline: not captured`, where no capture exists; else nothing. */
+export function baselineNotCapturedLineOf(marks: FailureMarks | undefined): string | undefined {
+  return marks !== undefined && !marks.baselineCaptured ? BASELINE_NOT_CAPTURED_LINE : undefined;
+}
+
+/**
+ * The lines of the marks of one command (D4's text form), after its marker
+ * lines: `marks: baseline <id>, …`, `marks: out-of-scope <id>, …`,
+ * `marks: scope not derivable <id>, …` — one line per mark that has ids, in
+ * that order, each id as the runner printed it. No line where the caller gave
+ * no marks (the switch `loop.digest.marks` is off) or the command has none.
+ */
+export function marksLinesOf(
+  marks: FailureMarks | undefined,
+  command: SummaryCommand,
+): readonly string[] {
+  if (marks === undefined) return Object.freeze([]);
+  const of = marks.commands[String(command.commandId ?? "?")];
+  if (of === undefined) return Object.freeze([]);
+  const out: string[] = [];
+  for (const [field, heading] of MARKS_HEADINGS) {
+    const ids = of[field];
+    if (ids.length > 0) out.push(`marks: ${heading} ${ids.join(", ")}`);
+  }
+  return Object.freeze(out);
+}
+
+/**
  * Render a result record as the failure summary. The record's fields are
  * already safe: they were written through the one ingress (F105-FR-054).
+ *
+ * `marks` (spec 155, T090; F155-FR-032, -033) is the marks of the notice as
+ * the caller derived them, under the switch `loop.digest.marks`; absent, no
+ * mark line stands and the summary is the as-is one. The marks are MARKS:
+ * they change no line but their own — every command, its heading, its marker
+ * lines and its tails render exactly as without them (F155-FR-034).
  */
 export function renderFailureSummary(
   record: SummaryRecord | undefined,
   lines: TailLines = resolveTailLines(),
   vocabulary: MarkerVocabulary = "v1",
+  marks?: FailureMarks | undefined,
 ): string {
   const failed = failedCommands(record);
   if (failed.length === 0) return `${NO_FAILED_COMMAND_NOTE.join("\n")}\n`;
   const out: string[] = [];
+  let notCapturedSaid = false;
   for (const command of failed) {
     out.push(commandHeading(command));
     out.push("");
@@ -344,6 +413,17 @@ export function renderFailureSummary(
       if (markers.length > MAX_MARKERS) out.push(`- … ${markers.length - MAX_MARKERS} more`);
       out.push("");
     }
+    // F155-FR-032, -033 (spec 155, T090) — the marks' text form (data-model
+    // D4), after the marker lines, outside every fence; `baseline: not
+    // captured` once per notice, under the first command's marks.
+    const markLines = marksLinesOf(marks, command);
+    for (const line of markLines) out.push(line);
+    const notCaptured = notCapturedSaid ? undefined : baselineNotCapturedLineOf(marks);
+    if (notCaptured !== undefined) {
+      out.push(notCaptured);
+      notCapturedSaid = true;
+    }
+    if (markLines.length > 0 || notCaptured !== undefined) out.push("");
     for (const [stream, text, count] of [
       ["stdout", stringOf(command.stdout), lines.tailLines],
       ["stderr", stringOf(command.stderr), lines.tailErrLines],

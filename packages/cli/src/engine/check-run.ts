@@ -16,6 +16,7 @@
  * callers keep their shape while the execution moves behind the runner.
  */
 import type { ManifestEntry } from "@specstride/contracts/ep/check-runner";
+import type { EnvironmentOptions } from "../../../check-runner/src/command/environment.ts";
 import { pinACommand, PinRefusedError } from "../../../check-runner/src/registry/runner.ts";
 import { runCommand, type CommandRun } from "../../../check-runner/src/command/kind-command.ts";
 import { cannotStartResult } from "../../../check-runner/src/result/errors.ts";
@@ -28,6 +29,12 @@ export type EngineCommand = {
   readonly cwd: string;
   readonly timeLimitMs: number;
   readonly phase: number;
+  /**
+   * What the caller says about the environment it wants computed (T087 of
+   * spec 155: the baseline capture gives the launch's search path, as the
+   * gate does); absent, the runner computes it from its own environment.
+   */
+  readonly environment?: EnvironmentOptions | undefined;
 };
 
 /**
@@ -55,6 +62,7 @@ export function engineCommandRunOf(command: EngineCommand, profile: string): Com
     workingDirectory: command.cwd,
     timeLimitMs: command.timeLimitMs,
     profile,
+    ...(command.environment === undefined ? {} : { environmentOptions: command.environment }),
   });
 }
 

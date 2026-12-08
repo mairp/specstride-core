@@ -299,6 +299,12 @@ import { runDshCriticAsync } from "../../../adapter-dsh/src/critic/index.ts";
 import { runDshProposerAsync } from "../../../adapter-dsh/src/proposer/index.ts";
 import { createIngress } from "../../../observability/src/ingress/ingress.ts";
 import { checkOutputPortOf, redGateFeedbackOf, type FailedGateCommand } from "./gate-feedback.ts";
+import {
+  captureTheBaseline,
+  readBaselineCapture,
+  type BaselineCaptureOutcome,
+  type BaselineCaptureRecord,
+} from "./baseline-capture.ts";
 import { GRAMMARS } from "../../../spec-formats/src/adapters/index.ts";
 import { tickFile, tickText } from "../../../spec-formats/src/tick.ts";
 import { buildCriticArgv, buildProposerArgv } from "../../../adapter-claude/src/invoke-proposer.ts";
@@ -2230,13 +2236,7 @@ export function theInPassScanLine(namesIt: boolean): string {
 export type NoticeKey155 = NoticeKey;
 
 /** The baseline capture record of a phase (`specstride.baseline-capture/1`, data-model.md D6). */
-export type BaselineCapture155 = {
-  readonly schema: "specstride.baseline-capture/1";
-  readonly phase: number;
-  readonly baseFingerprint: string;
-  readonly commands: readonly unknown[];
-  readonly capturedAt: string;
-};
+export type BaselineCapture155 = BaselineCaptureRecord;
 
 /** The roles a lever counts calls of (data-model.md D2, D3). */
 export type LeverRole155 = "proposer" | "critic" | "diagnostician";
@@ -2290,6 +2290,21 @@ export type RunFeatureSeams155 = {
   readonly diagnosticianCallAllowed?: ((phase: number) => DiagnosticianCallVerdict155) | undefined;
 };
 
+/**
+ * Phase 8 — the directory of the trial harness's copy of the ruling record
+ * (`rulings-155.json`; T015: "a copy under a temporary root is read in its
+ * place"), which the reading of the 13 switches consults in place of the
+ * shipped record. Not a behavioural seam: it has no default and `seamsOf155`
+ * keeps it out of `DEFAULT_SEAMS_155`. Absent, the shipped record stands
+ * (`packages/contracts/data/rulings-155.json`).
+ */
+export type RulingsRootSeam155 = {
+  readonly rulingsRoot?: string | undefined;
+};
+
+/** The second argument of `runFeature`: the behavioural seams and the harness's ruling copy. */
+export type RunFeatureSeams = RunFeatureSeams155 & RulingsRootSeam155;
+
 /** The defaults of the seams: today's behaviour, each one. */
 export const DEFAULT_SEAMS_155: Readonly<
   Required<{ [K in keyof RunFeatureSeams155]: NonNullable<RunFeatureSeams155[K]> }>
@@ -2333,7 +2348,7 @@ export function seamsOf155(given: RunFeatureSeams155 = {}): typeof DEFAULT_SEAMS
  */
 export async function runFeature(
   launch: EngineLaunch,
-  seams: RunFeatureSeams155 = {},
+  seams: RunFeatureSeams = {},
 ): Promise<number> {
   // T062, T063 (spec 155) — the lever bound is wired AFTER the configuration
   // (`rejectionsConfigurationOf` below reads the real merge of feature 110)
@@ -2638,6 +2653,8 @@ export async function runFeature(
       home: homedir(),
       workdir,
       environment: process.env,
+      // The harness's ruling copy (T015), where it gives one; else the shipped record.
+      ...(seams.rulingsRoot === undefined ? {} : { rulingsRoot: seams.rulingsRoot }),
     });
   } catch (error) {
     // Nothing held: every switch reads off by default (F155-FR-001).
@@ -3098,6 +3115,82 @@ export async function runFeature(
     planOfTheRun.manifests.flatMap(
       (manifest) => manifest.entries,
     ) as unknown as readonly ManifestEntry[];
+
+  /* --- T089 (spec 155) — THE MARKS: baseline capture and out of scope ----- */
+
+  // F155-FR-032 — under `loop.digest.marks` the runtime captures the failing
+  // set of the phase's declared gate commands on the phase's BASE TREE, once
+  // per base fingerprint (CQ-155-26 A; `captureTheBaseline`, T087), at the
+  // start of the phase's first attempt of the run; every later attempt of the
+  // phase reads that record, since the base of a phase does not move between
+  // its attempts (plan.md DQ-1). A capture that fails writes nothing and the
+  // read gives `not-captured` (F155-FR-007): the run goes on, the notice says
+  // so. The capture selects nothing and decides nothing (F155-FR-034): the
+  // gate of the attempt runs its full declared set on the workspace as before.
+  const marksOn = rejections155.switches["loop.digest.marks"].on;
+  /** The capture record of a phase, or `not-captured` — the seam's reading. */
+  const baselineOfThePhaseEngine = (phase: number): BaselineCapture155 | "not-captured" =>
+    readBaselineCapture(controlRoot, slug, phase);
+  /**
+   * F155-FR-033 — the write scopes of the phase's tasks, read through the
+   * canonical model the launch parsed the tasks with (`SpecPhase.writeScope`,
+   * the `scope:` line of the phase), never from the proposer's claim.
+   */
+  const writeScopesOfThePhaseEngine = (phase: number): readonly string[] =>
+    Object.freeze(phases.find((held) => held.number === phase)?.writeScope ?? []);
+  /** The phases whose first attempt of THIS run has started (one capture each). */
+  const phasesCapturedThisRun = new Set<number>();
+  const captureTheBaselineOfThePhase = async (phase: number): Promise<void> => {
+    if (phasesCapturedThisRun.has(phase)) return;
+    phasesCapturedThisRun.add(phase);
+    let outcome: BaselineCaptureOutcome;
+    try {
+      outcome = await captureTheBaseline(phase, {
+        feature: slug,
+        workdir,
+        controlRoot,
+        runId,
+        commands: gateCommandsOfThePhase(runPlan, phase),
+        profile: parityProfile ? "parity" : "default",
+        searchPath: searchPathAtLaunch,
+        existing: baselineOfThePhaseEngine(phase),
+      });
+    } catch (error) {
+      outcome = {
+        captured: "not-captured",
+        reason: error instanceof Error ? error.message : String(error),
+      };
+    }
+    if (parityProfile) return;
+    say(
+      outcome.captured === "captured"
+        ? `[${slug}] baseline captured: phase ${String(phase)}, ${String(outcome.record.commands.reduce((n, c) => n + c.failingTestIds.length, 0))} failing test(s) on the base tree (${relative(workdir, outcome.path)})`
+        : `[${slug}] baseline: not captured (phase ${String(phase)}: ${outcome.reason})`,
+    );
+  };
+  /** The failing set of a capture record, as one sorted list without repeats. */
+  const failingSetOf = (
+    capture: BaselineCapture155 | "not-captured",
+  ): readonly string[] | "not-captured" => {
+    if (capture === "not-captured") return "not-captured";
+    return Object.freeze(
+      [
+        ...new Set(
+          capture.commands.flatMap((command) => command.failingTestIds as readonly string[]),
+        ),
+      ].sort(),
+    );
+  };
+  // A seam handed in wins (the trial harness and the seam guard, T032); else,
+  // where the marks are on, the engine's own capture and write scopes. With
+  // the marks off the defaults stand: `not-captured`, no scope, nothing read.
+  if (marksOn && seams.baselineOfThePhase === undefined) {
+    seams155 = seamsOf155({
+      ...seams,
+      baselineOfThePhase: baselineOfThePhaseEngine,
+      writeScopesOfThePhase: writeScopesOfThePhaseEngine,
+    });
+  }
   if (recordedLoop === undefined || recordedLoop.strategy === "micro") {
     for (const phase of phases.map((held) => held.number)) {
       const { hash } = writeCheckManifest({
@@ -6288,6 +6381,10 @@ export async function runFeature(
     let acceleratedAfterBracket: string | undefined;
     let loopResult: Awaited<ReturnType<typeof runThePassLoopWith>> | undefined;
 
+    // T089 (spec 155) — the baseline capture at the start of a phase's first
+    // attempt, for each new base fingerprint (F155-FR-032; CQ-155-26 A).
+    if (marksOn) await captureTheBaselineOfThePhase(phase);
+
     if (kindOfThisAttempt === "accelerated") {
       // The tree check of the recovery cycle: the narrowed prompt is only
       // honest on the tree the diagnosis saw. Where the tree changed since —
@@ -7877,6 +7974,17 @@ export async function runFeature(
             // the `not ok ` lines of `node --test` as markers (vocabulary
             // `v2`, F155-FR-028); off and under `parity`, the as-is `v1`.
             markerVocabulary: rejections155.switches["loop.digest.markerNotOk"].on ? "v2" : "v1",
+            // F155-FR-032, -033 (T091) — the marks under `loop.digest.marks`:
+            // the phase's baseline capture (BM) and its write scopes (OS),
+            // through the seams in force; absent, no mark stands.
+            ...(marksOn
+              ? {
+                  marks: {
+                    baseline: failingSetOf(seams155.baselineOfThePhase(phase)),
+                    writeScopes: seams155.writeScopesOfThePhase(phase),
+                  },
+                }
+              : {}),
           }),
         writeFeedback: (text) => {
           write(
