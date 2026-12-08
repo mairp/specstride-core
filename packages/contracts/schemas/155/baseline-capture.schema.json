@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "specstride.baseline-capture/1",
+  "title": "Baseline capture record (F155-FR-032; data-model.md D6)",
+  "description": "PROPOSAL of spec 155 (CQ-155-16). The failing set of the phase's declared gate commands on the phase's base tree, captured by the runtime; it selects nothing (F155-FR-034).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "phase",
+    "baseFingerprint",
+    "commands",
+    "capturedAt"
+  ],
+  "properties": {
+    "schema": {
+      "const": "specstride.baseline-capture/1"
+    },
+    "phase": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "baseFingerprint": {
+      "type": "string"
+    },
+    "commands": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "commandId",
+          "exitCode",
+          "failingTestIds"
+        ],
+        "properties": {
+          "commandId": {
+            "type": "string"
+          },
+          "exitCode": {
+            "type": "integer"
+          },
+          "failingTestIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "capturedAt": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

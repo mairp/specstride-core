@@ -1,0 +1,99 @@
+{
+  "schema": "specstride.table/1",
+  "id": "launch.slice-check",
+  "version": "1.0.0",
+  "description": "The slice check at launch (SX-0\u2026SX-6). A pure table of spec 155 (F155-FR-056\u2026-062; constraints 15, 16): only the two deterministic checks and the declared-oracle check refuse; prose warns; an undeclared oracle is unchecked. Finding ids are the open part of CQ-155-07. PROPOSAL until feature 155's tasks carry it into its package's data/ and pin its bytes.",
+  "points": {
+    "launch.slice-check": {
+      "signals": {
+        "modelReadable": "boolean",
+        "declaredExpectedNonZeroAgainstGateZero": "boolean",
+        "proseAsksForFailingTests": "boolean",
+        "namedPathAbsent": "boolean",
+        "oracleDeclared": "boolean",
+        "oracleInsideAWriteScope": "boolean"
+      },
+      "choices": [
+        "unchecked-model",
+        "blocker-red-suite",
+        "blocker-artifact-missing",
+        "blocker-oracle-editable",
+        "warning-red-suite-prose",
+        "unchecked-oracle",
+        "pass"
+      ]
+    }
+  },
+  "rows": {
+    "launch.slice-check": [
+      {
+        "ruleId": "SX-6",
+        "when": {
+          "op": "equal",
+          "signal": "modelReadable",
+          "value": false
+        },
+        "choice": "unchecked-model"
+      },
+      {
+        "ruleId": "SX-1",
+        "when": {
+          "op": "equal",
+          "signal": "declaredExpectedNonZeroAgainstGateZero",
+          "value": true
+        },
+        "choice": "blocker-red-suite"
+      },
+      {
+        "ruleId": "SX-3",
+        "when": {
+          "op": "equal",
+          "signal": "namedPathAbsent",
+          "value": true
+        },
+        "choice": "blocker-artifact-missing"
+      },
+      {
+        "ruleId": "SX-4",
+        "when": {
+          "op": "and",
+          "of": [
+            {
+              "op": "equal",
+              "signal": "oracleDeclared",
+              "value": true
+            },
+            {
+              "op": "equal",
+              "signal": "oracleInsideAWriteScope",
+              "value": true
+            }
+          ]
+        },
+        "choice": "blocker-oracle-editable"
+      },
+      {
+        "ruleId": "SX-2",
+        "when": {
+          "op": "equal",
+          "signal": "proseAsksForFailingTests",
+          "value": true
+        },
+        "choice": "warning-red-suite-prose"
+      },
+      {
+        "ruleId": "SX-5",
+        "when": {
+          "op": "equal",
+          "signal": "oracleDeclared",
+          "value": false
+        },
+        "choice": "unchecked-oracle"
+      },
+      {
+        "ruleId": "SX-0",
+        "choice": "pass"
+      }
+    ]
+  }
+}

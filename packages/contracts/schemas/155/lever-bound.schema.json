@@ -1,0 +1,113 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "specstride.lever-bound/1",
+  "title": "Lever bound (F155-FR-020\u2026-024; data-model.md D2)",
+  "description": "PROPOSAL of spec 155 (CQ-155-16). Calls and cost per attempt and per run; never tokens (F155-FR-022, -072).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "perAttempt",
+    "levers",
+    "multiplier",
+    "runBound",
+    "ruleId"
+  ],
+  "properties": {
+    "schema": {
+      "const": "specstride.lever-bound/1"
+    },
+    "perAttempt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "proposer",
+        "critic",
+        "diagnostician"
+      ],
+      "properties": {
+        "proposer": {
+          "const": 1
+        },
+        "critic": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "diagnostician": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "levers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "key",
+          "role",
+          "callsPerAttempt",
+          "costUsdPerCall"
+        ],
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "role": {
+            "enum": [
+              "diagnostician",
+              "critic"
+            ]
+          },
+          "callsPerAttempt": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "costUsdPerCall": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "multiplier": {
+      "type": "number",
+      "minimum": 1
+    },
+    "runBound": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "calls",
+        "costUsd"
+      ],
+      "properties": {
+        "calls": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "costUsd": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0
+        }
+      }
+    },
+    "ruleId": {
+      "enum": [
+        "LB-0",
+        "LB-1",
+        "LB-2",
+        "LB-3",
+        "LB-4"
+      ]
+    }
+  }
+}

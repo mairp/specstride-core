@@ -100,6 +100,22 @@ loop.speculate	on, off	off	off	N off (snap p)	154	154	confirmed	F E P U	153
 loop.speculate.depth	whole number, at least 1	1	not used	N lo (snap t)	154	154	confirmed	F E P U	153
 loop.speculate.window	whole number, at least 1	20	not used	N lo (snap t)	154	154	confirmed	F E P U	153
 loop.speculate.minRate	percent, 1 to 100	50	not used	N lo (snap t)	154	154	confirmed	F E P U	153
+loop.rejections.reportRows	on, off	off	off	N off (snap p)	155	155	confirmed	F E P U	154
+budget.lever.bound	on, off	off	off	N off (snap p)	155	155	confirmed	F E P U	155
+budget.lever.bound.diagnosticianCalls	whole number	1	not used	N lo (snap t)	155	155	confirmed	C F E P U	155
+loop.digest.markerNotOk	on, off	off	off	N off (snap p)	155	155	confirmed	F E P U	156
+loop.digest.marks	on, off	off	off	N off (snap p)	155	155	confirmed	F E P U	157
+loop.stop.frozenSignature	on, off	off	off	N off (snap p)	155	155	confirmed	F E P U	158
+loop.stop.frozenSignature.k	whole number, at least 1	3	not used	N lo (snap t)	155	155	confirmed	C F E P U	158
+loop.diagnostician.signatureSource	on, off	off	off	N off (snap p)	155	155	confirmed	F E P U	159
+loop.diagnostician.idsOnly	on, off	off	off	N off (snap p)	155	155	confirmed	F E P U	160
+loop.diagnostician.cap	on, off	off	off	N off (snap p)	155	155	confirmed	F E P U	161
+loop.diagnostician.cap.calls	whole number	unset	not used	N lo (snap t)	155	155	confirmed	C F E P U	161
+loop.feedback.handoffOutput	on, off	off	off	N off (snap p)	155	155	confirmed	F E P U	162
+loop.feedback.groundingDocs	on, off	off	off	N off (snap p)	155	155	confirmed	F E P U	163
+loop.feedback.oracle	on, off	off	off	N off (snap p)	155	155	confirmed	F E P U	164
+launch.sliceCheck	on, off	off	off	N off (snap p)	155	155	confirmed	F E P U	165
+commitGate.fixtureExemption	on, off	off	off	N off (snap p)	155	155	confirmed	F E P U	166
 loop.parallel.workers	whole number, 1 to the value of loop.parallel.workersMax	2	not used	N lo (snap t)	142	142	confirmed	F E P U	21
 loop.parallel.workersMax	whole number, at least 1	4	not used	W; P may lower (snap p)	142	100 (ruling P5)	confirmed	F E U; P lowers	130
 loop.parallel.quota_headroom	percent, 1 to 100	70	not used	N lo (snap t)	142	142	confirmed	F E P U	22

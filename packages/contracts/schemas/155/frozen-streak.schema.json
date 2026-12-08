@@ -1,0 +1,117 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "specstride.frozen-streak/1",
+  "title": "Frozen-streak trail (F155-FR-038\u2026-040, -043; data-model.md D7)",
+  "description": "PROPOSAL of spec 155 (CQ-155-16). Written once when FS-2 fires; the streak itself is derived from durable notices, never stored.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "phase",
+    "key",
+    "k",
+    "firstOrdinal",
+    "lastOrdinal",
+    "decisions",
+    "trail",
+    "outcome",
+    "stopReason",
+    "ruleId"
+  ],
+  "properties": {
+    "schema": {
+      "const": "specstride.frozen-streak/1"
+    },
+    "phase": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "key": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "failingTestIds",
+            "exitCodes"
+          ],
+          "properties": {
+            "failingTestIds": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "exitCodes": {
+              "type": "array",
+              "items": {
+                "type": "integer"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "bareNoticeHash"
+          ],
+          "properties": {
+            "bareNoticeHash": {
+              "type": "string"
+            }
+          }
+        }
+      ]
+    },
+    "k": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "firstOrdinal": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "lastOrdinal": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "marks": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "enum": [
+            "baseline",
+            "flaky",
+            "out-of-scope",
+            "scope-not-derivable"
+          ]
+        }
+      }
+    },
+    "decisions": {
+      "const": [
+        "amend",
+        "split",
+        "refuse"
+      ]
+    },
+    "trail": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "outcome": {
+      "const": "blocked"
+    },
+    "stopReason": {
+      "type": "string",
+      "description": "The member ruled by CQ-155-02 (A: frozen_signature), or under a refusal max_rejects with the cause here."
+    },
+    "ruleId": {
+      "const": "FS-2"
+    }
+  }
+}
