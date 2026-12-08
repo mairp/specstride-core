@@ -373,3 +373,34 @@ export function budgetLevelOf(reading: CeilingReading): BudgetLevel {
   }
   return level;
 }
+
+/* ------------------------------------------------------------------ *
+ * 6. The `calls` ceiling of a role — the lever bound of spec 155 (T061).
+ * ------------------------------------------------------------------ */
+
+/**
+ * T061 — `roleCallsCeilingOf(ceilings, role)`, the `calls` ceiling in force
+ * for a role, for the lever bound of spec 155 (F155-FR-020): every lever that
+ * adds a model call is counted under the ceilings at role scope and at run
+ * scope. §Q.3 gives the scope `role` the dimensions `tokens`, `costUsd`,
+ * `calls` (`DIMENSIONS_BY_SCOPE`, :93) and the scope `run` all five. This is
+ * the one number the bound asks of `calls`: the tightest ACTIVE limit among
+ * the role-scope ceiling of the role (`budget.role.<role>.calls`) and the
+ * run-scope ceiling (`budget.run.calls`); `null` where neither is active (a
+ * ceiling of 0, absent or not finite is OFF, F127-FR-024). A ceiling of
+ * another dimension, of another role, or of the soft budget is not read.
+ */
+export function roleCallsCeilingOf(ceilings: readonly Ceiling[], role: string): number | null {
+  let limit: number | null = null;
+  for (const ceiling of ceilings) {
+    if (ceiling.dimension !== "calls") continue;
+    if (ceiling.scope === "role" && ceiling.role !== role) continue;
+    if (!isActive(ceiling.limit)) continue;
+    const value = ceiling.limit as number;
+    limit = limit === null ? value : Math.min(limit, value);
+  }
+  return limit;
+}
+
+/** True where `calls` is one of the caps of spend: its trip takes the `budget-cap` path (F127-FR-034). */
+export const CALLS_IS_A_CAP_OF_SPEND: boolean = CAPS_OF_SPEND.includes("calls");

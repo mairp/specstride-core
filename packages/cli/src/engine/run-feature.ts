@@ -149,7 +149,14 @@ import { addedLinesAgainstHead, isAddedLine } from "./commit-lines.ts";
 import { approvalCommitStanding } from "./approval-commit.ts";
 import { restoreMissingState, snapshotWorkspaceState, stateRestoredNote } from "./state-guard.ts";
 import { isParallelConfigurationError, launchTheParallelLayer } from "./parallel-launch.ts";
-import { proposerNameOf } from "./loop-config.ts";
+import {
+  leverBoundLaunchOf,
+  proposerNameOf,
+  rejectionsConfigurationOf,
+  rejectionsConfigurationOfResolved,
+  type RejectionsConfiguration155,
+} from "./loop-config.ts";
+import { resolveConfiguration } from "@specstride/config";
 import { theParallelHomeOfARun } from "./parallel-group.ts";
 import {
   parallelLoopLineField,
@@ -223,6 +230,10 @@ import {
 import { mapResult, noEvidenceLine } from "../../../core/src/pass-loop/result-map.ts";
 import { setAsideBlockRecords } from "../../../core/src/post-approval/commit-gate.ts";
 import { announcementOf } from "../../../core/src/pass-loop/announce.ts";
+import { boundLineOf, leverBoundOf } from "../../../core/src/lever/bound.ts";
+import { roleCallsCeilingOf } from "@specstride/policy/budget";
+import leverCallSchema from "@specstride/contracts/schemas/155/lever-call.schema.json" with { type: "json" };
+import { Ajv2020 } from "ajv/dist/2020.js";
 import { proposerAttemptBanner } from "../../../core/src/pass-loop/announce.ts";
 import { ceilingLine } from "../../../core/src/pass-supervision/events.ts";
 import type { Announcement } from "../../../core/src/pass-loop/announce.ts";
@@ -2265,8 +2276,7 @@ export type RunFeatureSeams155 = {
   readonly keyOfTheNotice?: ((phase: number, ordinal: number) => NoticeKey155 | null) | undefined;
   /** Phase 8 — the baseline capture of the phase. Default: `not-captured`. */
   readonly baselineOfThePhase?:
-    | ((phase: number) => BaselineCapture155 | "not-captured")
-    | undefined;
+    ((phase: number) => BaselineCapture155 | "not-captured") | undefined;
   /** Phase 8 — the write scopes of the phase's tasks (canonical model). Default: none. */
   readonly writeScopesOfThePhase?: ((phase: number) => readonly string[]) | undefined;
   /** Phase 9 — the diagnostician's view of a feedback record. Default: identity. */
@@ -2275,38 +2285,36 @@ export type RunFeatureSeams155 = {
   readonly leverBound?: LeverBound155 | undefined;
   /** Phase 13 — the source of the signature of unmet criteria. Default: `as-is` (DS-0). */
   readonly signatureSourceOf?:
-    | ((record: { readonly text: string }, kind: RejectionKind155) => SignatureSource155)
-    | undefined;
+    ((record: { readonly text: string }, kind: RejectionKind155) => SignatureSource155) | undefined;
   /** Phase 13 — the diagnostician cap. Default: the call goes ahead (today). */
   readonly diagnosticianCallAllowed?: ((phase: number) => DiagnosticianCallVerdict155) | undefined;
 };
 
 /** The defaults of the seams: today's behaviour, each one. */
-export const DEFAULT_SEAMS_155: Readonly<Required<{ [K in keyof RunFeatureSeams155]: NonNullable<RunFeatureSeams155[K]> }>> =
-  Object.freeze({
-    // Today no notice is keyed: nothing compares notices.
-    keyOfTheNotice: () => null,
-    // Today no baseline is captured.
-    baselineOfThePhase: () => "not-captured" as const,
-    // Today no write scope is derived for a mark.
-    writeScopesOfThePhase: () => Object.freeze([]),
-    // Today the diagnostician reads the feedback record as it is.
-    diagnosticianInputOf: (record: string) => record,
-    // LB-0 — no bound declared: no line, no count; every call goes ahead.
-    leverBound: Object.freeze({
-      allow: () => Object.freeze({ allowed: true as const }),
-      record: () => {},
-    }),
-    // DS-0 — F101-FR-019 as it stands.
-    signatureSourceOf: () => "as-is" as const,
-    // Today a due diagnosis is called.
-    diagnosticianCallAllowed: () => Object.freeze({ call: true as const }),
-  });
+export const DEFAULT_SEAMS_155: Readonly<
+  Required<{ [K in keyof RunFeatureSeams155]: NonNullable<RunFeatureSeams155[K]> }>
+> = Object.freeze({
+  // Today no notice is keyed: nothing compares notices.
+  keyOfTheNotice: () => null,
+  // Today no baseline is captured.
+  baselineOfThePhase: () => "not-captured" as const,
+  // Today no write scope is derived for a mark.
+  writeScopesOfThePhase: () => Object.freeze([]),
+  // Today the diagnostician reads the feedback record as it is.
+  diagnosticianInputOf: (record: string) => record,
+  // LB-0 — no bound declared: no line, no count; every call goes ahead.
+  leverBound: Object.freeze({
+    allow: () => Object.freeze({ allowed: true as const }),
+    record: () => {},
+  }),
+  // DS-0 — F101-FR-019 as it stands.
+  signatureSourceOf: () => "as-is" as const,
+  // Today a due diagnosis is called.
+  diagnosticianCallAllowed: () => Object.freeze({ call: true as const }),
+});
 
 /** The seams in force: each given seam, else its default. */
-export function seamsOf155(
-  given: RunFeatureSeams155 = {},
-): typeof DEFAULT_SEAMS_155 {
+export function seamsOf155(given: RunFeatureSeams155 = {}): typeof DEFAULT_SEAMS_155 {
   return Object.freeze({
     keyOfTheNotice: given.keyOfTheNotice ?? DEFAULT_SEAMS_155.keyOfTheNotice,
     baselineOfThePhase: given.baselineOfThePhase ?? DEFAULT_SEAMS_155.baselineOfThePhase,
@@ -2327,7 +2335,11 @@ export async function runFeature(
   launch: EngineLaunch,
   seams: RunFeatureSeams155 = {},
 ): Promise<number> {
-  const seams155 = seamsOf155(seams);
+  // T062, T063 (spec 155) — the lever bound is wired AFTER the configuration
+  // (`rejectionsConfigurationOf` below reads the real merge of feature 110)
+  // and after `emit`, `say` and `inControl` exist; the seam in force is
+  // decided there. Until then the seams are the given ones.
+  let seams155 = seamsOf155(seams);
   const workdir = launch.workdir;
   const featureDirectory = featureDirectoryOf(workdir);
   const slug = featureDirectory.split("/").pop() as string;
@@ -2614,6 +2626,184 @@ export async function runFeature(
       /* a failed write is counted and ignored by the projection (F144-FR-008) */
     }
   };
+
+  /* --- T062, T063 (spec 155) — the lever bound (F155-FR-020…-024) ------- */
+
+  // The configuration of spec 155 of this run, through the REAL merge. A
+  // configuration that cannot be read leaves the bound off with one line on
+  // the output stream, and the run goes on (F155-FR-007).
+  let rejections155: RejectionsConfiguration155;
+  try {
+    rejections155 = rejectionsConfigurationOf({
+      home: homedir(),
+      workdir,
+      environment: process.env,
+    });
+  } catch (error) {
+    // Nothing held: every switch reads off by default (F155-FR-001).
+    rejections155 = rejectionsConfigurationOfResolved(
+      resolveConfiguration({ environment: {} }),
+      {},
+    );
+    if (!parityProfile) {
+      say(
+        `[${slug}] configuration: the spec-155 configuration could not be read (${(error as Error).message}); every switch of spec 155 reads off`,
+      );
+    }
+  }
+  if (!parityProfile) for (const line of rejections155.warnings) say(`[${slug}] ${line}`);
+  const leverBoundLaunch = leverBoundLaunchOf(rejections155, loopConfig);
+
+  // The ledger of the kind `lever` (proposed, CQ-155-16): one record
+  // `specstride.lever-call/1` per critic-class call of this feature, under the
+  // feature's control directory, so the counts survive a relaunch and a
+  // resume reads them. Every record is validated at the boundary — before it
+  // is written and again as it is read — and a record that does not validate is
+  // never written and never counted (F155-FR-008, F155-FR-007).
+  const leverLedgerDir = inControl(join("features", slug, "lever"));
+  const validateLeverCall = new Ajv2020({ strict: true, allErrors: true }).compile(leverCallSchema);
+  type LeverCallRecord = {
+    readonly role: "diagnostician" | "critic";
+    readonly phase: number;
+    readonly attempt: number;
+    readonly outcome: "called" | "refused-cap" | "refused-bound" | "failed" | "quota-recall";
+    readonly countsAgainst: { readonly cap: number | null; readonly bound: number | null };
+    readonly ruleId: string;
+  };
+  const leverLedger = {
+    /** Every valid record of the ledger, in write order. */
+    records: (): LeverCallRecord[] => {
+      if (!existsSync(leverLedgerDir)) return [];
+      const out: LeverCallRecord[] = [];
+      for (const name of readdirSync(leverLedgerDir).sort()) {
+        if (!name.endsWith(".json")) continue;
+        try {
+          const parsed: unknown = JSON.parse(readFileSync(join(leverLedgerDir, name), "utf8"));
+          if (validateLeverCall(parsed)) out.push(parsed as LeverCallRecord);
+        } catch {
+          // a record that cannot be read counts nothing (F155-FR-007)
+        }
+      }
+      return out;
+    },
+    /** Append one record; an invalid one is refused at the boundary and written nowhere. */
+    append: (record: Record<string, unknown>): number | null => {
+      if (!validateLeverCall(record)) {
+        if (!parityProfile) {
+          say(
+            `[${slug}] lever bound: a call record does not validate against specstride.lever-call/1 and is not written`,
+          );
+        }
+        return null;
+      }
+      mkdirSync(leverLedgerDir, { recursive: true });
+      const seq = readdirSync(leverLedgerDir).filter((n) => n.endsWith(".json")).length + 1;
+      writeFileSync(
+        join(leverLedgerDir, `${String(seq).padStart(6, "0")}.json`),
+        `${JSON.stringify(record)}\n`,
+      );
+      return seq;
+    },
+  };
+  /** The counts of the ledger kind `lever`: the calls that were MADE, by role, in all, and per attempt. */
+  const leverCountsOf = (): {
+    readonly total: number;
+    readonly byRole: Readonly<Record<string, number>>;
+    readonly byAttempt: Readonly<Record<string, number>>;
+  } => {
+    const byRole: Record<string, number> = {};
+    const byAttempt: Record<string, number> = {};
+    let total = 0;
+    for (const record of leverLedger.records()) {
+      if (record.outcome !== "called") continue;
+      total += 1;
+      byRole[record.role] = (byRole[record.role] ?? 0) + 1;
+      const key = `${String(record.phase)}.${String(record.attempt)}`;
+      byAttempt[key] = (byAttempt[key] ?? 0) + 1;
+    }
+    return { total, byRole, byAttempt };
+  };
+  // The phase and attempt the next optional call belongs to, set at the top of
+  // the rejection order the diagnostician is asked in.
+  let leverAttempt: { readonly phase: number; readonly ordinal: number } = { phase: 0, ordinal: 0 };
+  // The hard-cap stop the bound decided (LB-4), handed to the rejection order.
+  let leverHalt: { readonly ruleId: "LB-4"; readonly needs: string } | null = null;
+  const engineLeverBound: LeverBound155 = Object.freeze({
+    allow: (role) => {
+      const counts = leverCountsOf();
+      const attemptKey = `${String(leverAttempt.phase)}.${String(leverAttempt.ordinal)}`;
+      const usedOfTheAttempt = counts.byAttempt[attemptKey] ?? 0;
+      const usedOfTheRole = counts.byRole[role] ?? 0;
+      const bound = leverBoundLaunch.record.perAttempt[role];
+      const hard = roleCallsCeilingOf(rejections155.callCeilings, role);
+      const decision = leverBoundOf({
+        boundDeclared: true,
+        callIsOptional: role === "diagnostician",
+        roleCountBelowBound:
+          usedOfTheAttempt < bound && usedOfTheRole < (hard ?? Number.POSITIVE_INFINITY),
+        runCountBelowBound: counts.total < leverBoundLaunch.record.runBound.calls,
+        hardCeilingReached: hard !== null && counts.total >= hard,
+      });
+      if (decision.choice === "no-bound" || decision.choice === "allow") {
+        return Object.freeze({ allowed: true as const });
+      }
+      if (decision.choice === "budget-cap") {
+        const needs = `the calls ceiling (${hard === null ? "none" : String(hard)}) is reached with ${String(counts.total)} calls; raise it and run resume (F155-FR-020)`;
+        leverHalt = { ruleId: "LB-4", needs };
+        leverLedger.append({
+          schema: "specstride.lever-call/1",
+          role,
+          phase: leverAttempt.phase,
+          attempt: leverAttempt.ordinal,
+          outcome: "refused-bound",
+          countsAgainst: { cap: hard, bound: usedOfTheAttempt },
+          ruleId: "LB-4",
+        });
+        return Object.freeze({ allowed: false, ruleId: "LB-4", warning: needs });
+      }
+      // LB-3 — the narrowing: the optional call is refused, a warning is
+      // written, nothing pauses and the run goes on (F155-FR-023).
+      const warning =
+        `lever bound LB-3: the optional ${role} call of phase ${String(leverAttempt.phase)} ` +
+        `attempt ${String(leverAttempt.ordinal)} is refused (bound ${String(bound)} per attempt, ` +
+        `${String(usedOfTheAttempt)} made); the run goes on`;
+      leverLedger.append({
+        schema: "specstride.lever-call/1",
+        role,
+        phase: leverAttempt.phase,
+        attempt: leverAttempt.ordinal,
+        outcome: "refused-bound",
+        countsAgainst: { cap: hard, bound: usedOfTheAttempt },
+        ruleId: "LB-3",
+      });
+      if (!parityProfile) say(`[${slug}] ${warning}`);
+      return Object.freeze({ allowed: false, ruleId: "LB-3", warning });
+    },
+    record: (call) => {
+      leverLedger.append({
+        schema: "specstride.lever-call/1",
+        role: call.role,
+        phase: call.phase,
+        attempt: call.ordinal,
+        outcome: "called",
+        countsAgainst: { cap: null, bound: leverBoundLaunch.record.perAttempt[call.role] },
+        ruleId: "LB-2",
+      });
+    },
+  });
+  // A seam handed in wins (the trial harness and the seam guard); else the
+  // engine's own bound where the switch reads on; else today's default (LB-0).
+  seams155 = seamsOf155({
+    ...seams,
+    ...(seams.leverBound !== undefined
+      ? {}
+      : leverBoundLaunch.on
+        ? { leverBound: engineLeverBound }
+        : {}),
+  });
+  // T063 (F155-FR-021, -024) — the line of the bound at launch, beside the
+  // configuration's lines; under `parity` and with the switch off, no line.
+  if (leverBoundLaunch.on && !parityProfile) say(boundLineOf(leverBoundLaunch.record));
 
   // T145 (feature 154, US7; F154-FR-061…-067) — the coordinator of the
   // SPECULATIVE unit, wired AFTER `emit` and `events` exist (the admission
@@ -8350,6 +8540,10 @@ export async function runFeature(
   };
 
   const afterARejection = async (phase: number, ordinal: number, outcome: string) => {
+    // T062 (spec 155) — the optional call of this order belongs to this
+    // attempt; the lever bound counts it there, and a hard-cap stop it decides
+    // (LB-4) ends the run through the `budget-cap` path below.
+    leverAttempt = { phase, ordinal };
     const kind =
       outcome === "malformed"
         ? "malformed"
@@ -8559,6 +8753,27 @@ export async function runFeature(
         },
       } as never,
     );
+    // T067 (spec 155) — LB-4: a hard `calls` ceiling is reached after the
+    // optional calls were refused; the run ends through the EXISTING
+    // `budget-cap` path (annex E §E.2: `blocked` with the reason and the need,
+    // the row's exit and stop reason), and stays resumable: the lever ledger
+    // is on the control plane, so raising the ceiling and running `resume`
+    // continues with the same counts (F155-FR-020). The stop wins over the
+    // planner's `next-attempt`: no further attempt starts past the ceiling.
+    if (leverHalt !== null) {
+      const row = blockedReasonRow("budget-cap");
+      if (row === undefined) {
+        throw new Error("`budget-cap` is no blocked reason of annex E §E.2 (F155-FR-020)");
+      }
+      emit("blocked", { reason: "budget-cap", needs: leverHalt.needs, ruleId: leverHalt.ruleId });
+      say(`[${slug}] blocked: budget-cap: ${leverHalt.needs}`);
+      return {
+        go: "halt" as const,
+        exitCode: row.engineExit,
+        stopReason: row.stopReason,
+        blocked: { reason: "budget-cap" as const, needs: leverHalt.needs },
+      };
+    }
     if (decision.go === "next-attempt") {
       // The kind the planner gave: the next phase attempt runs in it.
       kindOfTheNextAttempt.set(phase, decision.kindOfTheNextPhaseAttempt);

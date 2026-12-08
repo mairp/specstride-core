@@ -36,6 +36,8 @@ import {
   SPECULATE_WINDOW_DEFAULT,
 } from "../../../core/src/speculation/speculation-rule.ts";
 import { REQUEST_DEFAULTS } from "../../../core/src/pass-loop/request.ts";
+import { leverBoundRecordOf, type LeverBoundRecord } from "../../../core/src/lever/bound.ts";
+import type { Ceiling } from "@specstride/policy/budget";
 import {
   rulingOf,
   type RulingRoot155,
@@ -869,9 +871,87 @@ export type RejectionsConfiguration155 = {
   readonly frozenSignatureK: NarrowedValue155;
   readonly diagnosticianCap: NarrowedValue155;
   readonly leverBoundDiagnosticianCalls: NarrowedValue155;
+  /**
+   * The `calls` ceilings in force at role scope and at run scope (T062;
+   * F155-FR-020): `budget.role.<role>.calls` and `budget.run.calls`, as the
+   * ceilings of feature 127 hold them. An off ceiling is kept with its limit:
+   * the evaluation reads it as off (F127-FR-024).
+   */
+  readonly callCeilings: readonly Ceiling[];
   /** The configuration warnings, one line each (F155-FR-011, -010). */
   readonly warnings: readonly string[];
 };
+
+/** The lever bound of a launch (T062, T063; F155-FR-020…-024). */
+export type LeverBoundLaunch155 = {
+  /** The switch `budget.lever.bound` reads on. */
+  readonly on: boolean;
+  /** The `specstride.lever-bound/1` record the launch and the dry run print. */
+  readonly record: LeverBoundRecord;
+  /** The diagnostician calls a rejected attempt may make (the narrowed value in force). */
+  readonly diagnosticianCalls: number;
+};
+
+/** The roles of the critic class the bound counts. */
+export const LEVER_ROLES_155 = Object.freeze(["diagnostician", "critic"] as const);
+
+/**
+ * The lever bound of a launch (T062, T063): off, or the record of the declared
+ * bound. The default layer's counts are the serial loop's; the one lever this
+ * engine can switch on today is the pin that raises the diagnostician's calls
+ * per rejected attempt (`budget.lever.bound.diagnosticianCalls` above its
+ * default), declared as the count of its calls so the announced multiplier
+ * equals it (F155-FR-024). The run bound in calls is the run-scope `calls`
+ * ceiling where it is active, else the declared count of the run: the
+ * per-attempt calls times the attempts the loop may start (`loop.maxIter`).
+ * A cost the tree does not record is `null` (F155-FR-022).
+ */
+export function leverBoundLaunchOf(
+  config: RejectionsConfiguration155,
+  loop: { readonly maxIter: number },
+): LeverBoundLaunch155 {
+  const on = config.switches["budget.lever.bound"].on;
+  const diagnosticianCalls = config.leverBoundDiagnosticianCalls.value ?? 0;
+  if (!on)
+    return {
+      on: false,
+      record: leverBoundRecordOf({ diagnosticianCalls, levers: [], runCalls: 0, runCostUsd: null }),
+      diagnosticianCalls,
+    };
+  const levers =
+    diagnosticianCalls > 1
+      ? [
+          {
+            key: LEVER_BOUND_DIAGNOSTICIAN_CALLS_KEY,
+            role: "diagnostician" as const,
+            callsPerAttempt: diagnosticianCalls,
+            costUsdPerCall: null,
+          },
+        ]
+      : [];
+  const active = (dimension: "calls" | "costUsd", scope: "role" | "run"): number | null => {
+    let limit: number | null = null;
+    for (const ceiling of config.callCeilings) {
+      if (ceiling.dimension !== dimension || ceiling.scope !== scope) continue;
+      if (
+        typeof ceiling.limit !== "number" ||
+        !Number.isFinite(ceiling.limit) ||
+        ceiling.limit === 0
+      )
+        continue;
+      limit = limit === null ? ceiling.limit : Math.min(limit, ceiling.limit);
+    }
+    return limit;
+  };
+  const perAttempt = 1 + 1 + diagnosticianCalls;
+  const record = leverBoundRecordOf({
+    diagnosticianCalls,
+    levers,
+    runCalls: active("calls", "run") ?? perAttempt * Math.max(1, loop.maxIter),
+    runCostUsd: active("costUsd", "run"),
+  });
+  return { on, record, diagnosticianCalls };
+}
 
 /**
  * The reading of the 13 switches (T016): each OFF by default, OFF under the
@@ -1019,7 +1099,9 @@ export function rejectionsConfigurationOfResolved(
   const diagnosticianCap = narrowedValueOf(
     resolved,
     DIAGNOSTICIAN_CAP_CALLS_KEY,
-    capDefault === undefined ? { value: null, from: "none" } : { value: capDefault, from: "ruling" },
+    capDefault === undefined
+      ? { value: null, from: "none" }
+      : { value: capDefault, from: "ruling" },
     0,
     warnings,
   );
@@ -1036,8 +1118,42 @@ export function rejectionsConfigurationOfResolved(
     frozenSignatureK,
     diagnosticianCap,
     leverBoundDiagnosticianCalls,
+    callCeilings: callCeilingsOf(resolved),
     warnings: Object.freeze(warnings),
   });
+}
+
+/**
+ * The `calls` ceilings of the bound (T062; F155-FR-020) from the one real
+ * merge: `budget.role.<role>.calls` for each role of the critic class, and
+ * `budget.run.calls`. A value that is not a whole number is kept as `null`
+ * (off): the evaluation of the ceilings never guesses (F127-FR-024).
+ */
+function callCeilingsOf(resolved: ResolvedConfiguration): readonly Ceiling[] {
+  const whole = (key: string): number | null => {
+    const merged = resolved.values.get(key);
+    if (merged === undefined) return null;
+    const number = wholeAtLeast(merged.value, 0);
+    return number === undefined ? null : number;
+  };
+  const runCalls = whole("budget.run.calls");
+  const runCost = resolved.values.get("budget.run.costUsd");
+  const runCostNumber =
+    runCost === undefined
+      ? null
+      : typeof runCost.value === "number" && Number.isFinite(runCost.value) && runCost.value > 0
+        ? runCost.value
+        : null;
+  return Object.freeze([
+    ...LEVER_ROLES_155.map((role) => ({
+      scope: "role" as const,
+      role,
+      dimension: "calls" as const,
+      limit: whole(`budget.role.${role}.calls`),
+    })),
+    { scope: "run" as const, dimension: "calls" as const, limit: runCalls },
+    { scope: "run" as const, dimension: "costUsd" as const, limit: runCostNumber },
+  ]);
 }
 
 /**

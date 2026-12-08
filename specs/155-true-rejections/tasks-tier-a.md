@@ -240,18 +240,18 @@ Generated from the citations of this file. Every requirement and success criteri
 **Switch**: `budget.lever.bound` (off).
 **Independent test**: on FX-155-BOUND the dry run prints the bound; at the minimum cap no diagnostician call is made beyond it and nothing pauses (F155-SC-013).
 
-- [ ] T057 [US2] Write `packages/core/test/lever-bound-155.test.ts`: the failing test of `leverBoundOf(facts)`: LB-0 to LB-4 (F155-FR-019, -020, -023).
-- [ ] T058 [US2] Write `packages/core/src/lever/bound.ts` `leverBoundOf(facts)` over `LEVER_BOUND_TABLE` (F155-FR-020, -023); done when T057 passes.
-- [ ] T059 [US2] In `packages/core/src/lever/bound.ts` add `leverBoundRecordOf(config)`: the default layer's per-attempt counts (1 proposer pass, ≤1 critic completion, ≤1 diagnostician call) and the multiplier against the serial loop, as `specstride.lever-bound/1` (F155-FR-021, -022, -024); extend T057; done when it passes.
-- [ ] T060 [US2] In `packages/core/src/lever/bound.ts` add `boundLineOf(record)`: one terse line in calls and in cost, no token field (F155-FR-021, -022, -072); extend T057 with a test that the line holds no `token`; done when it passes.
-- [ ] T061 [US2] In `packages/policy/src/budget/ceilings.ts` add `roleCallsCeilingOf(ceilings, role)` reading the `calls` dimension at role scope (`:93`) and run scope; write `packages/policy/test/budget/role-calls-155.test.ts` (F155-FR-020); done when it passes.
-- [ ] T062 [US2] In `packages/cli/src/engine/run-feature.ts` implement the `leverBound` seam: `allow(role)` reads the counts of the ledger kind `lever` (proposed, CQ-155-16) and `roleCallsCeilingOf`, and `record(call)` writes a `specstride.lever-call/1` record validated at the boundary (F155-FR-020, -023, -008).
-- [ ] T063 [US2] In `packages/cli/src/engine/run-feature.ts` print `boundLineOf` at launch beside the ceiling lines of `packages/policy/src/budget/announce.ts` `ceilingLines:123` when `budget.lever.bound` is on (F155-FR-021, -024).
-- [ ] T064 [US2] In `packages/pipeline/src/contract/launch/dry-run.ts` print the same line from the same record (F155-FR-021).
-- [ ] T065 [US2] Write `packages/cli/test/engine/bound-line-155.test.ts` on FX-155-BOUND: the launch and the dry run print identical lines; with a lever on, the multiplier equals the declared count of its calls; with the switch off neither prints (F155-FR-021, -024, F155-SC-013).
-- [ ] T066 [US2] Write `packages/cli/test/engine/bound-narrow-155.test.ts`: LB-3 refuses an optional call, writes a warning, enters no pause and the run goes on (F155-FR-023, F155-SC-013).
-- [ ] T067 [US2] Write `packages/cli/test/engine/bound-cap-155.test.ts`: LB-4 at a hard ceiling with every optional call refused ends through the existing `budget-cap` path and the run is resumable (F155-FR-020).
-- [ ] T068 [US2] Write `packages/cli/test/engine/bound-project-155.test.ts` on FX-155-BOUND: a project file that raises the bound is not used and one that lowers it is (F155-FR-010, -022).
+- [x] T057 [US2] Write `packages/core/test/lever-bound-155.test.ts`: the failing test of `leverBoundOf(facts)`: LB-0 to LB-4 (F155-FR-019, -020, -023).
+- [x] T058 [US2] Write `packages/core/src/lever/bound.ts` `leverBoundOf(facts)` over `LEVER_BOUND_TABLE` (F155-FR-020, -023); done when T057 passes.
+- [x] T059 [US2] In `packages/core/src/lever/bound.ts` add `leverBoundRecordOf(config)`: the default layer's per-attempt counts (1 proposer pass, ≤1 critic completion, ≤1 diagnostician call) and the multiplier against the serial loop, as `specstride.lever-bound/1` (F155-FR-021, -022, -024); extend T057; done when it passes.
+- [x] T060 [US2] In `packages/core/src/lever/bound.ts` add `boundLineOf(record)`: one terse line in calls and in cost, no token field (F155-FR-021, -022, -072); extend T057 with a test that the line holds no `token`; done when it passes.
+- [x] T061 [US2] In `packages/policy/src/budget/ceilings.ts` add `roleCallsCeilingOf(ceilings, role)` reading the `calls` dimension at role scope (`:93`) and run scope; write `packages/policy/test/budget/role-calls-155.test.ts` (F155-FR-020); done when it passes.
+- [x] T062 [US2] In `packages/cli/src/engine/run-feature.ts` implement the `leverBound` seam: `allow(role)` reads the counts of the ledger kind `lever` (proposed, CQ-155-16) and `roleCallsCeilingOf`, and `record(call)` writes a `specstride.lever-call/1` record validated at the boundary (F155-FR-020, -023, -008).
+- [x] T063 [US2] In `packages/cli/src/engine/run-feature.ts` print `boundLineOf` at launch beside the ceiling lines of `packages/policy/src/budget/announce.ts` `ceilingLines:123` when `budget.lever.bound` is on (F155-FR-021, -024).
+- [x] T064 [US2] In `packages/pipeline/src/contract/launch/dry-run.ts` print the same line from the same record (F155-FR-021).
+- [x] T065 [US2] Write `packages/cli/test/engine/bound-line-155.test.ts` on FX-155-BOUND: the launch and the dry run print identical lines; with a lever on, the multiplier equals the declared count of its calls; with the switch off neither prints (F155-FR-021, -024, F155-SC-013).
+- [x] T066 [US2] Write `packages/cli/test/engine/bound-narrow-155.test.ts`: LB-3 refuses an optional call, writes a warning, enters no pause and the run goes on (F155-FR-023, F155-SC-013).
+- [x] T067 [US2] Write `packages/cli/test/engine/bound-cap-155.test.ts`: LB-4 at a hard ceiling with every optional call refused ends through the existing `budget-cap` path and the run is resumable (F155-FR-020).
+- [x] T068 [US2] Write `packages/cli/test/engine/bound-project-155.test.ts` on FX-155-BOUND: a project file that raises the bound is not used and one that lowers it is (F155-FR-010, -022).
 
 **Checkpoint**: Phase 5. T057, T061, T065 to T068 green; quickstart.md step 2 prints the line.
 

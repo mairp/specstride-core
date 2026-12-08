@@ -238,7 +238,27 @@ export type DryRunInput = {
   readonly ceilings?: SupervisionCeilings | undefined;
   /** The launch checks; the preflight preconditions of the stages by default. */
   readonly launchChecks?: readonly LaunchCheck[] | undefined;
+  /**
+   * The lever bound of spec 155 (T064; F155-FR-021, -024): the SAME
+   * `specstride.lever-bound/1` record the launch announces, with the one
+   * line the launch prints (`boundLineOf` of the record). Printed only where
+   * `on` (the switch `budget.lever.bound` reads on); absent under `parity`.
+   */
+  readonly leverBound?: LeverBoundAnnouncement | undefined;
 };
+
+/** The lever bound a dry run prints: the record of the launch and its line. */
+export type LeverBoundAnnouncement = {
+  /** The switch reads on. */
+  readonly on: boolean;
+  /** The record `specstride.lever-bound/1` the launch announces. */
+  readonly record: { readonly schema: string };
+  /** The line of the record, as the launch prints it. */
+  readonly line: string;
+};
+
+/** The schema id of the lever bound record of spec 155 (`lever-bound.schema.json`). */
+export const LEVER_BOUND_SCHEMA_ID = "specstride.lever-bound/1";
 
 /** The refusal lines of a dry run without a promoted launch contract (exit 20). */
 function noContractLines(): readonly string[] {
@@ -353,6 +373,15 @@ export async function dryRun(input: DryRunInput): Promise<DryRunOutcome> {
         ? `launch-check ${evaluation.id} would refuse: ${evaluation.detail}`
         : `launch-check ${evaluation.id} ${evaluation.detail}`,
     );
+  }
+
+  // T064 (spec 155; F155-FR-021) — the bound line of the dry run: the SAME
+  // line, from the SAME record, as the launch prints (`boundLineOf`). With
+  // the switch off no line is printed; a record that is not the
+  // `specstride.lever-bound/1` record prints nothing (never a guessed line).
+  if (input.leverBound !== undefined && input.leverBound.on) {
+    const bound = input.leverBound.record;
+    if (bound.schema === LEVER_BOUND_SCHEMA_ID) lines.push(input.leverBound.line);
   }
 
   // The read-only plan of the pipeline entry (F123-FR-005), with the

@@ -78,7 +78,33 @@ if (role === "diagnostician") {
   console.log(JSON.stringify({ type: "result", result: "CASE: GROUNDING\\nName the failing test of the phase." }));
 } else if (critic) {
   const nonce = /VERDICT ([0-9a-f]+): APPROVED/.exec(prompt)[1];
-  console.log(JSON.stringify({ type: "result", result: "Judged.\\nVERDICT " + nonce + ": APPROVED" }));
+  if (process.env.STUB_CRITIC_REJECTS === "alternate-unmet") {
+    // Phase 5 of spec 155 (T067): the critic REJECTS, and each call names
+    // another task UNMET in the status-line form, so the signature of unmet
+    // criteria changes from call to call and the diagnostician is due again.
+    const ids = [...fs.readFileSync("specs/001-one/tasks.md", "utf8").matchAll(/^- \\[[ x]\\] (T\\d+)/gm)].map((m) => m[1]);
+    const count = path.join(process.env.HOME, "critic-calls.txt");
+    const n = fs.existsSync(count) ? Number(fs.readFileSync(count, "utf8")) : 0;
+    fs.writeFileSync(count, String(n + 1));
+    // The task named UNMET is one the phase has NOT diagnosed yet (the
+    // markers of the control plane), so the signature of unmet criteria
+    // differs from the diagnosed one and the diagnostician is due; where every
+    // task was diagnosed, the calls alternate.
+    let unmet = ids[n % ids.length];
+    try {
+      const cp = path.join(process.env.HOME, ".specstride", "workspaces");
+      for (const ws of fs.readdirSync(cp)) {
+        const file = path.join(cp, ws, "features", "001-one", "recovery", "phase1", "markers.json");
+        if (!fs.existsSync(file)) continue;
+        const diagnosed = String(JSON.parse(fs.readFileSync(file, "utf8")).diagnosed ?? "").split(",");
+        unmet = ids.find((id) => !diagnosed.includes(id)) ?? unmet;
+      }
+    } catch {}
+    const status = ids.map((id) => id + ": " + (id === unmet ? "UNMET" : "MET")).join("\\n");
+    console.log(JSON.stringify({ type: "result", result: "Judged.\\n" + status + "\\nVERDICT " + nonce + ": REJECTED" }));
+  } else {
+    console.log(JSON.stringify({ type: "result", result: "Judged.\\nVERDICT " + nonce + ": APPROVED" }));
+  }
 } else {
   // The evidence path: the proposer's "Write your evidence to …", the
   // accelerated prompt of feature 154's stub ("write …:"), or the as-is
@@ -136,8 +162,14 @@ export type Fixture155 = {
   readonly work: string;
   readonly home: string;
   readonly control: string;
-  /** Run the engine once; `seams` is the second argument of `runFeature`, where given. */
-  readonly run: (seams?: Parameters<typeof runFeature>[1]) => Promise<number>;
+  /**
+   * Run the engine once; `seams` is the second argument of `runFeature`, where
+   * given; `argv` is the engine call's argv (`["--reset-counts"]` of a resume).
+   */
+  readonly run: (
+    seams?: Parameters<typeof runFeature>[1],
+    argv?: readonly string[],
+  ) => Promise<number>;
   /** The raw `events.jsonl` files of the run, by path relative to `HOME`, sorted. */
   readonly eventFiles: () => readonly { readonly path: string; readonly text: string }[];
   readonly events: () => readonly RunEvent[];
@@ -153,6 +185,11 @@ export type Fixture155 = {
   readonly prompts: () => readonly { role: string; prompt: string; session: string }[];
   /** The commits of the working tree, oldest first (`git log --format=%s`). */
   readonly commits: () => readonly string[];
+  /**
+   * Everything the run wrote on standard output, when `captureOutput` was
+   * asked; the empty string otherwise (phase 5 of spec 155, T065 to T068).
+   */
+  readonly output: () => string;
   readonly restore: () => void;
 };
 
@@ -174,11 +211,16 @@ function filesUnder(dir: string, base: string): readonly string[] {
 }
 
 /** The user configuration file of a fixture, as YAML (one quoted dotted key per line). */
-function userConfigurationOf(config: Record<string, unknown>, extra: Record<string, unknown>): string {
+function userConfigurationOf(
+  config: Record<string, unknown>,
+  extra: Record<string, unknown>,
+): string {
   const lines = ["schema: 1"];
   for (const [key, value] of Object.entries({ ...config, ...extra })) {
     if (key === "schema") continue;
-    lines.push(key === "profile" ? `profile: ${String(value)}` : `"${key}": ${JSON.stringify(value)}`);
+    lines.push(
+      key === "profile" ? `profile: ${String(value)}` : `"${key}": ${JSON.stringify(value)}`,
+    );
   }
   return `${lines.join("\n")}\n`;
 }
@@ -186,11 +228,28 @@ function userConfigurationOf(config: Record<string, unknown>, extra: Record<stri
 /**
  * One fixture of spec 155 in a working directory of its own. `everySwitchOn`
  * asks every switch of spec 155 on in the user configuration; `profile` sets
- * `SPECSTRIDE_PROFILE` for the run.
+ * `SPECSTRIDE_PROFILE` for the run; `extraConfig` adds keys to the user
+ * configuration (phase 5: the bound and the `calls` ceilings);
+ * `captureOutput` keeps the run's standard output (the launch lines).
  */
 export function fixture155(
   name: string,
-  options: { readonly everySwitchOn?: boolean; readonly profile?: "parity" } = {},
+  options: {
+    readonly everySwitchOn?: boolean;
+    readonly profile?: "parity";
+    readonly extraConfig?: Readonly<Record<string, unknown>>;
+    readonly captureOutput?: boolean;
+    /**
+     * The stub critic rejects, each call naming another task of the phase
+     * UNMET (the status-line form), so the diagnostician is due again on the
+     * next rejection (phase 5, T067).
+     */
+    readonly criticRejectsAlternately?: boolean;
+    /** Text written over the fixture's `tasks.md` before the run (more tasks). */
+    readonly tasks?: string;
+    /** The fake gate passes every phase (the critic is then the one that judges). */
+    readonly gatePasses?: boolean;
+  } = {},
 ): Fixture155 {
   const source = join(FIXTURES_155, name);
   const stub = JSON.parse(readFileSync(join(source, "stub.json"), "utf8")) as StubConfiguration;
@@ -208,10 +267,22 @@ export function fixture155(
   writeFileSync(join(bin, "claude"), stubClaude());
   chmodSync(join(bin, "claude"), 0o755);
   copyFileSync(join(source, "tasks.md"), join(work, "specs", "001-one", "tasks.md"));
+  if (options.tasks !== undefined) {
+    writeFileSync(join(work, "specs", "001-one", "tasks.md"), options.tasks);
+  }
   for (const file of stub.gate.files) copyFileSync(join(source, file), join(work, file));
   writeFileSync(
     join(work, "package.json"),
-    JSON.stringify({ name: "fixture-155", private: true, scripts: { test: stub.gate.test } }),
+    JSON.stringify({
+      name: "fixture-155",
+      private: true,
+      scripts: {
+        test:
+          options.gatePasses === true
+            ? stub.gate.test.replace(/--fail-phases \d+/, "--fail-phases 99")
+            : stub.gate.test,
+      },
+    }),
   );
   // The stub's own bookkeeping (`.stub/phase`, `.stub/pass`) is read by the
   // fake gates and is no change of the phase: it is ignored, so it never
@@ -220,13 +291,14 @@ export function fixture155(
   mkdirSync(join(home, ".config", "specstride"), { recursive: true });
   writeFileSync(
     join(home, ".config", "specstride", "config.yaml"),
-    userConfigurationOf(
-      config,
-      options.everySwitchOn === true
+    userConfigurationOf(config, {
+      ...(options.everySwitchOn === true
         ? Object.fromEntries(SWITCH_KEYS_155.map((key) => [key, true]))
-        : {},
-    ),
+        : {}),
+      ...(options.extraConfig ?? {}),
+    }),
   );
+  let output = "";
   for (const argv of [
     ["init", "-q"],
     ["config", "user.email", "t@t"],
@@ -247,6 +319,7 @@ export function fixture155(
     LIMITS: process.env.SPECSTRIDE_LIMITS,
     LAUNCH: process.env.SPECSTRIDE_LAUNCH_ID,
     DIAGNOSTICIAN: process.env.SPECSTRIDE_DIAGNOSTICIAN,
+    CRITIC_REJECTS: process.env.STUB_CRITIC_REJECTS,
   };
   process.env.HOME = home;
   process.env.PATH = `${bin}:${before.PATH ?? ""}`;
@@ -255,6 +328,9 @@ export function fixture155(
   delete process.env.SPECSTRIDE_FEATURE;
   delete process.env.SPECSTRIDE_LAUNCH_ID;
   delete process.env.SPECSTRIDE_DIAGNOSTICIAN;
+  delete process.env.STUB_CRITIC_REJECTS;
+  if (options.criticRejectsAlternately === true)
+    process.env.STUB_CRITIC_REJECTS = "alternate-unmet";
   process.env.SPECSTRIDE_PROPOSER = "claude";
   process.env.SPECSTRIDE_CRITIC = "claude";
   process.env.SPECSTRIDE_PROPOSER_PAUSE_SEC = "0";
@@ -284,6 +360,7 @@ export function fixture155(
     put("SPECSTRIDE_PROPOSER_PAUSE_SEC", before.PAUSE);
     put("SPECSTRIDE_LIMITS", before.LIMITS);
     put("SPECSTRIDE_DIAGNOSTICIAN", before.DIAGNOSTICIAN);
+    put("STUB_CRITIC_REJECTS", before.CRITIC_REJECTS);
     rmSync(root, { recursive: true, force: true });
   };
 
@@ -292,10 +369,42 @@ export function fixture155(
     work,
     home,
     control,
-    run: (seams) =>
-      seams === undefined
-        ? runFeature({ argv: [], workdir: work })
-        : runFeature({ argv: [], workdir: work }, seams),
+    run: async (seams, argv = []) => {
+      if (options.captureOutput !== true) {
+        return seams === undefined
+          ? runFeature({ argv: [...argv], workdir: work })
+          : runFeature({ argv: [...argv], workdir: work }, seams);
+      }
+      // The engine writes its lines through `process.stdout.write`; the
+      // run's lines are kept and shown nowhere.
+      const write = process.stdout.write.bind(process.stdout);
+      const kept: string[] = [];
+      (process.stdout as { write: unknown }).write = (chunk: unknown): boolean => {
+        const text = typeof chunk === "string" ? chunk : String(chunk);
+        // The engine's lines are text; a write that holds control characters
+        // is the test runner's own traffic on the stream and goes through.
+        if (
+          typeof chunk !== "string" ||
+          [...chunk].some((c) => c.charCodeAt(0) < 32 && c !== "\n" && c !== "\t")
+        ) {
+          return write(chunk);
+        }
+        kept.push(text);
+        return true;
+      };
+      try {
+        return await (seams === undefined
+          ? runFeature({ argv: [...argv], workdir: work })
+          : runFeature({ argv: [...argv], workdir: work }, seams));
+      } finally {
+        (process.stdout as { write: unknown }).write = write;
+        // One write, one line: the engine writes each of its lines as one
+        // call that ends in a line end, and the test runner's own writes to
+        // the stream (its reporter traffic) are kept apart from them.
+        output += kept.map((chunk) => chunk.replace(/\n$/, "")).join("\n");
+      }
+    },
+    output: () => output,
     eventFiles,
     events: () =>
       eventFiles().flatMap(({ text }) =>

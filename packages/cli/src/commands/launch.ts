@@ -40,7 +40,15 @@ import {
   dryRun,
   type DryRunInput,
   type DryRunOutcome,
+  type LeverBoundAnnouncement,
 } from "../../../pipeline/src/contract/launch/dry-run.ts";
+import { homedir } from "node:os";
+import { boundLineOf } from "../../../core/src/lever/bound.ts";
+import {
+  leverBoundLaunchOf,
+  loopConfigurationOf,
+  rejectionsConfigurationOf,
+} from "../engine/loop-config.ts";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -324,6 +332,29 @@ function lockVerdict(lock: WorkspaceLockState): { lines: readonly string[]; exit
  * Run the command `launch` on the arguments that follow its word; the exit
  * code is the result.
  */
+/**
+ * T064 (spec 155; F155-FR-021, -024) — the lever bound a dry run announces:
+ * the `specstride.lever-bound/1` record of the launch configuration of
+ * `workdir`, and its line. `undefined` where the switch reads off, under
+ * `parity`, or where the configuration cannot be read (the dry run reports as
+ * before, F155-FR-007).
+ */
+async function leverBoundAnnouncementOf(
+  workdir: string,
+): Promise<LeverBoundAnnouncement | undefined> {
+  try {
+    const environment = process.env;
+    const loop = loopConfigurationOf({ home: homedir(), workdir, environment });
+    if (loop.profile === "parity") return undefined;
+    const config = rejectionsConfigurationOf({ home: homedir(), workdir, environment });
+    const launch = leverBoundLaunchOf(config, loop);
+    if (!launch.on) return undefined;
+    return { on: true, record: launch.record, line: boundLineOf(launch.record) };
+  } catch {
+    return undefined;
+  }
+}
+
 export async function launchCommand(
   argv: readonly string[],
   deps: LaunchCommandDeps = {},
@@ -351,6 +382,10 @@ export async function launchCommand(
     // The contract of the dry run is the one the mode `run` would launch: the
     // newest contract under the state of the control plane.
     const dryRoot = deps.dryRunInput?.root ?? deps.workspaceRealPath ?? process.cwd();
+    // T064, T065 (spec 155) — the bound line of the dry run comes from the
+    // SAME record the engine's launch prints: the configuration of the dry
+    // root, read through the one reader, and `boundLineOf` of its record.
+    const leverBound = deps.dryRunInput?.leverBound ?? (await leverBoundAnnouncementOf(dryRoot));
     const dryControlRoot = deps.controlRoot ?? controlPlaneOf(dryRoot).stateDir;
     const dryPipelineId = newestPipelineId(dryControlRoot);
     const outcome = await run({
@@ -371,6 +406,7 @@ export async function launchCommand(
       ...(deps.dryRunInput?.launchChecks !== undefined
         ? { launchChecks: deps.dryRunInput.launchChecks }
         : {}),
+      ...(leverBound === undefined ? {} : { leverBound }),
     });
     // Check 6 in the dry run TOO (the bug of 2026-11-08): a dry run that
     // passes must mean the launch passes, so the lock state is read the
