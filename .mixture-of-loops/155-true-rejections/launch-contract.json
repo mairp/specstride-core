@@ -3736,7 +3736,7 @@
       "severity": "blocker",
       "status": "resolved",
       "message": "Classify every execution-relevant obligation and construct the stage graph.",
-      "resolution": "Every one of the 132 tier-A implementation obligations (T001 to T132, Phases 1 to 12 of tasks.md) is mapped to the one specstride stage run-155-true-rejections, which runs specs/155-true-rejections/tasks-tier-a.md — a byte-exact excerpt of tasks.md lines 1 to 383, ending at the Phase 12 checkpoint — through the engine under the feature slug 155-true-rejections, learning off, one attempt, 30 days. Phases 13 to 20 (T133 to T208) are out of scope by the owner's decision of 2026-12-08 (option A): tier B waits for the owner's gate at tasks.md:382, Phase 17 for CQ-155-08 at tasks.md:459, Phase 18 for CQ-155-09 at tasks.md:474, and Phases 19 and 20 come after tier B. No stage runs beside another: the slice carries no [P] marker. Verification stays undeclared (verification-undeclared, open).",
+      "resolution": "Every one of the 132 tier-A implementation obligations (T001 to T132, Phases 1 to 12 of tasks.md) is mapped to the one specstride stage run-155-true-rejections, which runs specs/155-true-rejections/tasks-tier-a.md — a byte-exact excerpt of tasks.md lines 1 to 383, ending at the Phase 12 checkpoint — through the engine under the feature slug 155-true-rejections, learning off, one attempt, 30 days. Phases 13 to 20 (T133 to T208) are out of scope by the owner's decision of 2026-12-08 (option A): tier B waits for the owner's gate at tasks.md:382, Phase 17 for CQ-155-08 at tasks.md:459, Phase 18 for CQ-155-09 at tasks.md:474, and Phases 19 and 20 come after tier B. No stage runs beside another: the slice carries no [P] marker. Verification stays undeclared (verification-undeclared, open). The proposer (dsh:zai/glm-5.4) and the critic (dsh:compass-gpt5-high/gpt-5) are bound explicitly in the stage's action and resume argv: the owner's standing default (specstride.yaml), so neither role can fall back to another harness as the proposer did to claude in the runs of 2026-12-08.",
       "source": {
         "anchor": "T001",
         "line": 150,
@@ -3789,6 +3789,18 @@
         "anchor": "[SPECSTRIDE-DERIVE]",
         "line": null,
         "path": ".mixture-of-loops/155-true-rejections/launch-contract.json"
+      }
+    },
+    {
+      "id": "roles-bound-by-owner",
+      "severity": "warning",
+      "status": "resolved",
+      "message": "The earlier runs resolved the proposer to claude (harness_config prop:claude/crit:dsh, setting_sources empty) because the stage named neither role and resume replayed the captured PROPOSER_BACKEND; claude's 5-hour usage cap stopped three runs with proposer_consecutive_errors.",
+      "resolution": "Resolved by the owner's ruling of 2026-12-08: the proposer is dsh:zai/glm-5.4 and the critic dsh:compass-gpt5-high/gpt-5, the default from now on. Both are bound in the stage's action and resume argv, and specstride.yaml carries the same values as the project default.",
+      "source": {
+        "anchor": "roles.proposer.harness",
+        "line": 2,
+        "path": "specstride.yaml"
       }
     }
   ],
@@ -6181,7 +6193,11 @@
           "--spec-format",
           "speckit-tasks",
           "--feature",
-          "155-true-rejections"
+          "155-true-rejections",
+          "--proposer",
+          "dsh:zai/glm-5.4",
+          "--critic",
+          "dsh:compass-gpt5-high/gpt-5"
         ],
         "env": {
           "SPECSTRIDE_LEARNING": "off"
@@ -6195,7 +6211,11 @@
           "-w",
           ".",
           "--feature",
-          "155-true-rejections"
+          "155-true-rejections",
+          "--proposer",
+          "dsh:zai/glm-5.4",
+          "--critic",
+          "dsh:compass-gpt5-high/gpt-5"
         ],
         "env": {
           "SPECSTRIDE_LEARNING": "off"
@@ -6226,6 +6246,6 @@
   "status": "validated",
   "promotion": {
     "by": "validate_contract.py --promote",
-    "sha256": "4776670628d903101b46a898f9a6a1ba176f4b0c86a7d034341f4ff2dc07aaef"
+    "sha256": "d36cadde0b8ef0d242d9e34ca62b5f55f3674cbf3ff2912eade032a7dc1f64f7"
   }
 }
