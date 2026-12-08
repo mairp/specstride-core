@@ -18,6 +18,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { newestRunOf, eventsPathOf, type ControlPlane } from "../router/guards.ts";
+import { attributionOf, type SkipReason } from "@specstride/core/report";
 import {
   sanitizeFeature,
   featureOfTheLastRun,
@@ -128,14 +129,111 @@ export function selectEvents(
 }
 
 /**
+ * T039 — the durable facts of one run (spec 155, F155-FR-013, -007): the tasks path
+ * its `runs/<id>/snapshot.json` names (`sourceHashes.tasks.path`), the `total` of its
+ * first `phase.started` event, and its manifest hash (the first entry of the
+ * `manifestHashes` of its first `strategy.selected` event). A part that is missing
+ * or unreadable is `null`, never a throw. The facts are only read.
+ */
+export type RunFacts = {
+  readonly tasksPath: string | null;
+  readonly phaseTotal: number | null;
+  readonly manifestHash: string | null;
+};
+
+/** T039 — read the facts of one run of the control plane; never throws (F155-FR-007). */
+export function runFactsOf(cp: ControlPlane, runId: string): RunFacts {
+  const runDir = join(cp.stateDir, "runs", runId);
+  let tasksPath: string | null = null;
+  try {
+    const snapshot = JSON.parse(readFileSync(join(runDir, "snapshot.json"), "utf8")) as {
+      sourceHashes?: { tasks?: { path?: unknown } };
+    };
+    const path = snapshot?.sourceHashes?.tasks?.path;
+    tasksPath = typeof path === "string" && path !== "" ? path : null;
+  } catch {
+    tasksPath = null;
+  }
+  let phaseTotal: number | null = null;
+  let manifestHash: string | null = null;
+  let text = "";
+  try {
+    text = readFileSync(join(runDir, "events.jsonl"), "utf8");
+  } catch {
+    text = "";
+  }
+  let sawPhase = false;
+  let sawStrategy = false;
+  for (const line of text.split("\n")) {
+    if (sawPhase && sawStrategy) break;
+    if (line.trim() === "") continue;
+    let record: { type?: unknown; data?: unknown };
+    try {
+      record = JSON.parse(line) as { type?: unknown; data?: unknown };
+    } catch {
+      continue;
+    }
+    if (typeof record !== "object" || record === null) continue;
+    const data =
+      typeof record.data === "object" && record.data !== null
+        ? (record.data as Record<string, unknown>)
+        : {};
+    if (!sawPhase && record.type === "phase.started") {
+      sawPhase = true;
+      const total = data["total"];
+      phaseTotal = typeof total === "number" && Number.isFinite(total) ? total : null;
+    } else if (!sawStrategy && record.type === "strategy.selected") {
+      sawStrategy = true;
+      const hashes = data["manifestHashes"];
+      const first = Array.isArray(hashes) ? hashes[0] : undefined;
+      manifestHash = typeof first === "string" && first !== "" ? first : null;
+    }
+  }
+  return Object.freeze({ tasksPath, phaseTotal, manifestHash });
+}
+
+/** True when a snapshot's tasks path is the feature's: `.../<slug>/tasks.md`. */
+function tasksPathIsTheFeature(tasksPath: string | null, slug: string): boolean {
+  if (tasksPath === null) return false;
+  const parts = tasksPath.split(/[\\/]/).filter((part) => part !== "");
+  return (
+    parts.length >= 2 && parts[parts.length - 1] === "tasks.md" && parts[parts.length - 2] === slug
+  );
+}
+
+/** A read run file, with the rule of `ATTRIBUTION_TABLE` that attributed it. */
+export type ReadRunFile = SelectedFile & { readonly ruleId: string };
+
+/** A run file the reader skipped, named with its reason (F155-FR-013). */
+export type SkippedRunFile = {
+  /** The logical name of the run file, `run:<runId>:events`. */
+  readonly file: string;
+  readonly reason: SkipReason;
+  readonly ruleId: string;
+};
+
+/** The run files of one feature: the read ones and the skipped ones, oldest first. */
+export type EngineEventFiles = {
+  readonly read: readonly ReadRunFile[];
+  readonly skipped: readonly SkippedRunFile[];
+};
+
+/**
  * The event files the engine wrote for one feature, oldest first: the engine
  * writes `<control>/runs/<runId>/events.jsonl`, one file per run or relaunch.
- * A run belongs to the feature where `features/<slug>/runs/<runId>` exists, or,
- * where no feature names the run, when `slug` is the only feature of the
- * control root (the events carry no feature name). Order is by the first
- * event time, then run id, so the result is deterministic. Read only.
+ *
+ * T040 (spec 155, F155-FR-012, -013) — every run file is decided by
+ * `attributionOf` over `ATTRIBUTION_TABLE`. RA-1 is today's rule, unchanged: the run
+ * belongs to the feature where `features/<slug>/runs/<runId>` exists, or, where no
+ * feature names the run, when `slug` is the only feature of the control root. RA-2
+ * attributes a run whose snapshot names `<slug>/tasks.md`. RA-3 attributes one whose
+ * first `phase.started` total and manifest hash both match those of a run already
+ * attributed by RA-1 or RA-2 (the feature's durable references). A hash match alone
+ * (RA-4) or nothing (RA-0) skips the file, and the file is named with its reason.
+ * Order is by the first event time, then run id, so the result is deterministic.
+ * Read only.
  */
-export function engineEventFilesOf(cp: ControlPlane, slug: string): readonly SelectedFile[] {
+export function engineEventFilesOf(cp: ControlPlane, slug: string): EngineEventFiles {
   const runsRoot = join(cp.stateDir, "runs");
   const featuresRoot = join(cp.stateDir, "features");
   let runIds: string[];
@@ -143,7 +241,7 @@ export function engineEventFilesOf(cp: ControlPlane, slug: string): readonly Sel
   try {
     runIds = readdirSync(runsRoot);
   } catch {
-    return [];
+    return { read: [], skipped: [] };
   }
   try {
     features = readdirSync(featuresRoot);
@@ -153,16 +251,45 @@ export function engineEventFilesOf(cp: ControlPlane, slug: string): readonly Sel
   const sole = features.length === 1 && features[0] === slug;
   const named = (id: string): string | undefined =>
     features.find((f) => existsSync(join(featuresRoot, f, "runs", id)));
-  const found: { path: string; id: string; at: number }[] = [];
+  const runs: { path: string; id: string; at: number; linked: boolean; facts: RunFacts }[] = [];
   for (const id of runIds) {
     const path = join(runsRoot, id, "events.jsonl");
     if (!existsSync(path)) continue;
     const owner = named(id);
-    if (owner === undefined ? !sole : owner !== slug) continue;
-    found.push({ path, id, at: firstEventTime(path) });
+    // RA-1, today's rule, kept as it is.
+    const linked = owner === undefined ? sole : owner === slug;
+    runs.push({ path, id, at: firstEventTime(path), linked, facts: runFactsOf(cp, id) });
   }
-  found.sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-  return found.map((f) => ({ path: f.path, logicalName: `run:${f.id}:events` }));
+  runs.sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  // The feature's references, from the runs a link or a snapshot attributes.
+  const totals = new Set<number>();
+  const hashes = new Set<string>();
+  for (const run of runs) {
+    if (!run.linked && !tasksPathIsTheFeature(run.facts.tasksPath, slug)) continue;
+    if (run.facts.phaseTotal !== null) totals.add(run.facts.phaseTotal);
+    if (run.facts.manifestHash !== null) hashes.add(run.facts.manifestHash);
+  }
+  const read: ReadRunFile[] = [];
+  const skipped: SkippedRunFile[] = [];
+  for (const run of runs) {
+    const logicalName = `run:${run.id}:events`;
+    const decision = attributionOf({
+      linkedOrSoleFeature: run.linked,
+      snapshotTasksPathMatches: tasksPathIsTheFeature(run.facts.tasksPath, slug),
+      phaseTotalMatches: run.facts.phaseTotal !== null && totals.has(run.facts.phaseTotal),
+      manifestHashMatches: run.facts.manifestHash !== null && hashes.has(run.facts.manifestHash),
+    });
+    if (decision.choice === "attribute") {
+      read.push({ path: run.path, logicalName, ruleId: decision.ruleId });
+    } else {
+      skipped.push({
+        file: logicalName,
+        reason: decision.reason ?? "unattributable",
+        ruleId: decision.ruleId,
+      });
+    }
+  }
+  return { read, skipped };
 }
 
 function firstEventTime(path: string): number {
@@ -184,6 +311,8 @@ function firstEventTime(path: string): number {
  * The event files `report` reads: the feature's own file (legacy layout)
  * where one exists, else every engine run of the feature, oldest first, else
  * the single file `select` fell back to (the current file of the workspace).
+ * `skipped` names every run file of the control plane the attribution did not
+ * read, with its reason (T040, F155-FR-013).
  */
 export function reportEventFiles(
   args: InspectArgs,
@@ -193,23 +322,29 @@ export function reportEventFiles(
   readonly feature: string;
   readonly runId: string | undefined;
   readonly files: readonly SelectedFile[];
+  readonly skipped: readonly SkippedRunFile[];
 } {
   const chosen = select(args, cp);
   const own = chosen.events;
   if (engineOnly) {
     const runs = engineEventFilesOf(cp, chosen.feature);
-    const last = runs[runs.length - 1]?.logicalName.split(":")[1];
-    return { feature: chosen.feature, runId: last, files: runs };
+    const last = runs.read[runs.read.length - 1]?.logicalName.split(":")[1];
+    return { feature: chosen.feature, runId: last, files: runs.read, skipped: runs.skipped };
   }
   if (own !== undefined && own.logicalName.startsWith("feature:")) {
-    return { feature: chosen.feature, runId: chosen.runId, files: [own] };
+    return { feature: chosen.feature, runId: chosen.runId, files: [own], skipped: [] };
   }
   const engine = engineEventFilesOf(cp, chosen.feature);
-  if (engine.length > 0) {
-    const last = engine[engine.length - 1]?.logicalName.split(":")[1];
-    return { feature: chosen.feature, runId: last, files: engine };
+  if (engine.read.length > 0) {
+    const last = engine.read[engine.read.length - 1]?.logicalName.split(":")[1];
+    return { feature: chosen.feature, runId: last, files: engine.read, skipped: engine.skipped };
   }
-  return { feature: chosen.feature, runId: chosen.runId, files: own === undefined ? [] : [own] };
+  return {
+    feature: chosen.feature,
+    runId: chosen.runId,
+    files: own === undefined ? [] : [own],
+    skipped: engine.skipped,
+  };
 }
 
 /**

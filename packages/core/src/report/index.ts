@@ -6,3 +6,4 @@
  * of events and prints the rows.
  */
 export * from "./rows.ts";
+export * from "./attribution.ts";
