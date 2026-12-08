@@ -7,3 +7,5 @@
  */
 export * from "./rows.ts";
 export * from "./attribution.ts";
+export * from "./rejection-classes.ts";
+export * from "./notice-rows.ts";
