@@ -261,14 +261,14 @@ Generated from the citations of this file. Every requirement and success criteri
 **Switch**: none (deliveries of F153-FR-016 and F148-FR-016; on under `parity`).
 **Independent test**: on FX-155-TAP the first red-gate notice of the phase carries the digest (F155-SC-004).
 
-- [ ] T069 [US3] Write `packages/cli/test/engine/digest-every-gate-death-155.test.ts`: the failing test that each gate-death path of the engine (gate failed; gate could not run, with F153-FR-016's placeholder; the gate of an accelerated attempt) writes a notice holding `### <id> — exit <n>` or the placeholder, from attempt 1 (F155-FR-025, F155-SC-004).
-- [ ] T070 [US3] In `packages/cli/src/engine/run-feature.ts` `feedbackOfAFailedGate` (:7486-7522) hand the failed commands of every gate-death path to `redGateFeedbackOf` where a path hands none (F155-FR-025); done when T069 passes.
-- [ ] T071 [US3] Write `packages/verification/test/digest-caps-155.test.ts`: a **guard test** that the caps hold: at most 40 marker lines then `… <n> more`, the last 80 lines of stdout and 40 of stderr, no byte cap (F155-FR-026).
-- [ ] T072 [US3] Write `packages/verification/test/flaky-line-155.test.ts`: the failing test that a failed command whose check result carries F148-FR-016's `flaky` condition prints `flaky: [<batch>, <alone>]` in its section (F155-FR-031).
-- [ ] T073 [US3] In `packages/verification/src/summary/failure-summary.ts` render the `flaky` line per command (F155-FR-031); done when T072 passes.
-- [ ] T074 [US3] Write `packages/cli/test/engine/notice-ingress-155.test.ts`: every new line of the notice passes the one ingress (`checkOutputPortOf`, `gate-feedback.ts:85`), a redactor drop gives the mark and the frame stays, and the lines stand inside the engine-labelled frame (F155-FR-029, -075).
-- [ ] T075 [US3] Write `packages/cli/test/engine/rejection-block-155.test.ts`: a **guard test** that the next attempt's rejection block (F103-FR-032) carries the notice's full feedback, digest included (F155-FR-052).
-- [ ] T076 [US3] Write `tests/inertness/155/digest-parity.test.ts`: under `parity` the digest is delivered as row 126 rules (F155-FR-025).
+- [x] T069 [US3] Write `packages/cli/test/engine/digest-every-gate-death-155.test.ts`: the failing test that each gate-death path of the engine (gate failed; gate could not run, with F153-FR-016's placeholder; the gate of an accelerated attempt) writes a notice holding `### <id> — exit <n>` or the placeholder, from attempt 1 (F155-FR-025, F155-SC-004).
+- [x] T070 [US3] In `packages/cli/src/engine/run-feature.ts` `feedbackOfAFailedGate` (:7486-7522) hand the failed commands of every gate-death path to `redGateFeedbackOf` where a path hands none (F155-FR-025); done when T069 passes.
+- [x] T071 [US3] Write `packages/verification/test/digest-caps-155.test.ts`: a **guard test** that the caps hold: at most 40 marker lines then `… <n> more`, the last 80 lines of stdout and 40 of stderr, no byte cap (F155-FR-026).
+- [x] T072 [US3] Write `packages/verification/test/flaky-line-155.test.ts`: the failing test that a failed command whose check result carries F148-FR-016's `flaky` condition prints `flaky: [<batch>, <alone>]` in its section (F155-FR-031).
+- [x] T073 [US3] In `packages/verification/src/summary/failure-summary.ts` render the `flaky` line per command (F155-FR-031); done when T072 passes.
+- [x] T074 [US3] Write `packages/cli/test/engine/notice-ingress-155.test.ts`: every new line of the notice passes the one ingress (`checkOutputPortOf`, `gate-feedback.ts:85`), a redactor drop gives the mark and the frame stays, and the lines stand inside the engine-labelled frame (F155-FR-029, -075).
+- [x] T075 [US3] Write `packages/cli/test/engine/rejection-block-155.test.ts`: a **guard test** that the next attempt's rejection block (F103-FR-032) carries the notice's full feedback, digest included (F155-FR-052).
+- [x] T076 [US3] Write `tests/inertness/155/digest-parity.test.ts`: under `parity` the digest is delivered as row 126 rules (F155-FR-025).
 
 **Checkpoint**: Phase 6. T069, T071, T072, T074 to T076 green.
 

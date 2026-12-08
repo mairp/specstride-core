@@ -45,6 +45,24 @@ export type FailedGateCommand = {
   /** The FULL captured streams, before the ingress sees them. */
   readonly stdout: string;
   readonly stderr: string;
+  /**
+   * F148-FR-016's `flaky` condition, where the check runner set it: the
+   * command failed in a batch of more than one and its run alone differed.
+   * The renderer states both observed results as the `flaky` line
+   * (F155-FR-031); a command without the condition carries none of these.
+   */
+  readonly flaky?: boolean | undefined;
+  readonly rerun?:
+    | { readonly exitCode: number | null; readonly signal: string | null; readonly passed: boolean }
+    | undefined;
+  readonly observedResults?:
+    | readonly {
+        readonly at: string;
+        readonly exitCode: number | null;
+        readonly signal: string | null;
+        readonly passed: boolean;
+      }[]
+    | undefined;
 };
 
 /** What the engine hands to the notice builder (schema `specstride.red-gate-notice/1`). */

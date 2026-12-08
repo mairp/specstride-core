@@ -6927,6 +6927,25 @@ export async function runFeature(
             if (!gateOutcome.passed) {
               failedGateCommands = gateOutcome.failedIds.flatMap((id): FailedGateCommand[] => {
                 const raw = captured.get(id);
+                // F155-FR-031 — the condition of F148-FR-016 as the runner
+                // stated it (`statedTogether`), typed as the gate record of
+                // T295 reads it.
+                const flakyFacts = raw as unknown as
+                  | {
+                      readonly flaky?: boolean;
+                      readonly rerun?: {
+                        readonly exitCode: number | null;
+                        readonly signal: string | null;
+                        readonly passed: boolean;
+                      } | null;
+                      readonly observedResults?: readonly {
+                        readonly at: string;
+                        readonly exitCode: number | null;
+                        readonly signal: string | null;
+                        readonly passed: boolean;
+                      }[];
+                    }
+                  | undefined;
                 // The id here is the one the manifest names the command by —
                 // the declared id where the command has one — so the plan
                 // command is found through EITHER id: the declared id matches
@@ -6959,6 +6978,26 @@ export async function runFeature(
                     signal: raw?.signal ?? null,
                     stdout: raw?.stdout ?? "",
                     stderr,
+                    // F155-FR-031 — F148-FR-016's condition as the runner set
+                    // it, with both observed results (T295 kept them for the
+                    // gate record); the notice states it as the `flaky` line.
+                    ...(flakyFacts?.flaky === true
+                      ? {
+                          flaky: true as const,
+                          ...(flakyFacts.rerun == null
+                            ? {}
+                            : {
+                                rerun: {
+                                  exitCode: flakyFacts.rerun.exitCode,
+                                  signal: flakyFacts.rerun.signal,
+                                  passed: flakyFacts.rerun.passed,
+                                },
+                              }),
+                          ...(flakyFacts.observedResults === undefined
+                            ? {}
+                            : { observedResults: [...flakyFacts.observedResults] }),
+                        }
+                      : {}),
                   },
                 ];
               });

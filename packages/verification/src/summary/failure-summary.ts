@@ -15,6 +15,9 @@
  *  3. the lines of standard output that start with `FAILED `, `ERROR ` or
  *     `E   ` — FIRST, under `Failing assertions / tests:`, at most 40, then
  *     `… <n> more`
+ *  3b. where the check result of the command carries F148-FR-016's `flaky`
+ *     condition, the line `flaky: [<batch>, <alone>]` with the two observed
+ *     results — in the batch and alone (F155-FR-031; spec 155, T073)
  *  4. the ends of the streams, `stdout (last <n> lines):` and
  *     `stderr (last <n> lines):`; AN EMPTY STREAM IS LEFT OUT
  *
@@ -141,7 +144,7 @@ function wholeNumber(value: unknown, fallback: number): number {
 }
 
 /** One command of a result record, as the failure summary reads it. */
-export type SummaryCommand = {
+export type SummaryCommand = FlakyCondition & {
   readonly commandId?: unknown;
   readonly executable?: unknown;
   readonly args?: unknown;
@@ -156,6 +159,65 @@ export type SummaryCommand = {
 export type SummaryRecord = {
   readonly commands?: unknown;
 };
+
+/** One observed result of a command F148-FR-016 ran twice: in the batch, and alone. */
+export type ObservedResult = {
+  readonly at?: unknown;
+  readonly exitCode?: unknown;
+  readonly signal?: unknown;
+  readonly passed?: unknown;
+};
+
+/** The rerun of a command alone (F148-FR-016), as a result record carries it. */
+export type RerunResult = {
+  readonly exitCode?: unknown;
+  readonly signal?: unknown;
+  readonly passed?: unknown;
+};
+
+/** The F148-FR-016 condition of a command, as the failure summary reads it. */
+export type FlakyCondition = {
+  readonly flaky?: unknown;
+  readonly rerun?: unknown;
+  readonly observedResults?: unknown;
+};
+
+/** One observed result as the `flaky` line spells it: `exit <n>`, or `signal <s>` where there is no exit code. */
+export function observedResultText(result: Partial<ObservedResult>): string {
+  const code = result.exitCode;
+  if (typeof code === "number") return `exit ${String(code)}`;
+  const signal = result.signal;
+  if (typeof signal === "string" && signal !== "") return `signal ${signal}`;
+  return `exit ${ABSENT_EXIT_CODE_TEXT}`;
+}
+
+/**
+ * The `flaky` line of a command (F155-FR-031): `flaky: [<batch>, <alone>]`
+ * where the check result carries F148-FR-016's `flaky` condition, and
+ * `undefined` where it does not — a rerun alone that agreed with the batch
+ * is no condition and prints nothing. The two observed results are read from
+ * `observedResults` (the first in the batch, the second alone); where the
+ * runner stated none, the batch result is the command's own exit code and
+ * the alone result is its `rerun`.
+ */
+export function flakyLineOf(command: SummaryCommand & FlakyCondition): string | undefined {
+  if (command.flaky !== true) return undefined;
+  const observed = Array.isArray(command.observedResults)
+    ? (command.observedResults as readonly unknown[])
+    : [];
+  const of = (value: unknown): Partial<ObservedResult> =>
+    value !== null && typeof value === "object" ? (value as ObservedResult) : {};
+  const batch =
+    observed[0] !== undefined
+      ? of(observed[0])
+      : { exitCode: command.exitCode, signal: undefined, passed: undefined };
+  const rerun = of(command.rerun);
+  const alone =
+    observed[1] !== undefined
+      ? of(observed[1])
+      : { exitCode: rerun.exitCode, signal: rerun.signal, passed: rerun.passed };
+  return `flaky: [${observedResultText(batch)}, ${observedResultText(alone)}]`;
+}
 
 /**
  * The ends of a text: its last `n` lines, with the trailing blank space of the
@@ -246,6 +308,12 @@ export function renderFailureSummary(
     out.push("");
     out.push(`\`${argumentLine(command)}\`  (cwd: ${String(command.cwd ?? "?")})`);
     out.push("");
+    // F155-FR-031 — the flaky condition of F148-FR-016, stated where it exists.
+    const flakyLine = flakyLineOf(command);
+    if (flakyLine !== undefined) {
+      out.push(flakyLine);
+      out.push("");
+    }
     const markers = markerLines(stringOf(command.stdout));
     if (markers.length > 0) {
       out.push(MARKERS_HEADING);
