@@ -278,12 +278,12 @@ Generated from the citations of this file. Every requirement and success criteri
 **Switch**: `loop.digest.markerNotOk` (off; `v1` under `parity`).
 **Independent test**: on FX-155-TAP the `not ok` lines are listed under the heading and not in the tail alone (F155-FR-028).
 
-- [ ] T077 [US3] Write `packages/verification/test/marker-vocabulary-155.test.ts`: the failing test that vocabulary `v2` lists `not ok ` lines under the heading (at most 40, then `… <n> more`) and `v1` gives the as-is bytes (F155-FR-027, -028).
-- [ ] T078 [US3] In `packages/verification/src/summary/failure-summary.ts` replace `MARKER_PREFIXES` (:59) by `MARKER_VOCABULARIES` (`v1`: the three prefixes; `v2`: `v1` and `not ok `) with `MARKER_PREFIXES` kept as `v1`, and let `renderFailureSummary` take the vocabulary, default `v1` (F155-FR-028); done when T077 passes.
-- [ ] T079 [US3] In `packages/cli/src/engine/gate-feedback.ts` `failureSummaryOf` (:138) pass the vocabulary given in `RedGateFeedbackInput` (F155-FR-028).
-- [ ] T080 [US3] In `packages/cli/src/engine/run-feature.ts` `feedbackOfAFailedGate` pass `v2` when `loop.digest.markerNotOk` is on (F155-FR-027).
-- [ ] T081 [US3] Write `packages/cli/test/engine/marker-not-ok-155.test.ts` on FX-155-TAP: with the switch on the `not ok` lines stand under the heading; off, the notice bytes equal the baseline of T033 (F155-FR-028, F155-SC-002).
-- [ ] T082 [US3] Extend `packages/verification/test/failing-test-ids-155.test.ts`: on a `v2` notice `failingTestIdsOf` returns the TAP titles as printed (F155-FR-035).
+- [x] T077 [US3] Write `packages/verification/test/marker-vocabulary-155.test.ts`: the failing test that vocabulary `v2` lists `not ok ` lines under the heading (at most 40, then `… <n> more`) and `v1` gives the as-is bytes (F155-FR-027, -028).
+- [x] T078 [US3] In `packages/verification/src/summary/failure-summary.ts` replace `MARKER_PREFIXES` (:59) by `MARKER_VOCABULARIES` (`v1`: the three prefixes; `v2`: `v1` and `not ok `) with `MARKER_PREFIXES` kept as `v1`, and let `renderFailureSummary` take the vocabulary, default `v1` (F155-FR-028); done when T077 passes.
+- [x] T079 [US3] In `packages/cli/src/engine/gate-feedback.ts` `failureSummaryOf` (:138) pass the vocabulary given in `RedGateFeedbackInput` (F155-FR-028).
+- [x] T080 [US3] In `packages/cli/src/engine/run-feature.ts` `feedbackOfAFailedGate` pass `v2` when `loop.digest.markerNotOk` is on (F155-FR-027).
+- [x] T081 [US3] Write `packages/cli/test/engine/marker-not-ok-155.test.ts` on FX-155-TAP: with the switch on the `not ok` lines stand under the heading; off, the notice bytes equal the baseline of T033 (F155-FR-028, F155-SC-002).
+- [x] T082 [US3] Extend `packages/verification/test/failing-test-ids-155.test.ts`: on a `v2` notice `failingTestIdsOf` returns the TAP titles as printed (F155-FR-035).
 
 **Checkpoint**: Phase 7. T077, T081, T082 green.
 

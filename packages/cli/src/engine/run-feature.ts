@@ -7873,6 +7873,10 @@ export async function runFeature(
                 )
               : undefined,
             ingress: checkOutputPortOf(ingress, CHANGE_CAP_BYTES),
+            // F155-FR-027 — under `loop.digest.markerNotOk` the digest lists
+            // the `not ok ` lines of `node --test` as markers (vocabulary
+            // `v2`, F155-FR-028); off and under `parity`, the as-is `v1`.
+            markerVocabulary: rejections155.switches["loop.digest.markerNotOk"].on ? "v2" : "v1",
           }),
         writeFeedback: (text) => {
           write(

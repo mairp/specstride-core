@@ -79,7 +79,14 @@ const RECORD = {
       ].join("\n"),
       stderr: "",
     },
-    { commandId: "CMD-bbbbbbbbbbbbbbbbbbbb", executable: "true", args: [], cwd: "/w", exitCode: 0, passed: true },
+    {
+      commandId: "CMD-bbbbbbbbbbbbbbbbbbbb",
+      executable: "true",
+      args: [],
+      cwd: "/w",
+      exitCode: 0,
+      passed: true,
+    },
     {
       commandId: "CMD-cccccccccccccccccccc",
       executable: "pytest",
@@ -145,10 +152,23 @@ test("T024 failingTestIdsOf: the exit code and the marker lines per failed comma
 });
 
 test("T024 failingTestIdsOf: the 40-line cap and `… <n> more`; an absent exit code", () => {
-  const stdout = Array.from({ length: 45 }, (_, i) => `FAILED t.py::case_${String(i).padStart(2, "0")}`).join("\n");
+  const stdout = Array.from(
+    { length: 45 },
+    (_, i) => `FAILED t.py::case_${String(i).padStart(2, "0")}`,
+  ).join("\n");
   const notice = noticeAround(
     renderFailureSummary({
-      commands: [{ commandId: "CMD-dddddddddddddddddddd", executable: "pytest", args: [], cwd: "/w", exitCode: null, passed: false, stdout }],
+      commands: [
+        {
+          commandId: "CMD-dddddddddddddddddddd",
+          executable: "pytest",
+          args: [],
+          cwd: "/w",
+          exitCode: null,
+          passed: false,
+          stdout,
+        },
+      ],
     }),
   );
   const digest = failingTestIdsOf(notice);
@@ -212,7 +232,10 @@ test("T024 a `v2` notice lists `not ok` lines as markers: ids from them, vocabul
   assert.equal(digest.markerVocabulary, "v2");
   assert.deepEqual(digest.failingTestIds, ["a test", "b test"]);
   // The caller's vocabulary stands where it is given.
-  assert.equal(failingTestIdsOf(noticeAround(summary), { markerVocabulary: "v1" }).markerVocabulary, "v1");
+  assert.equal(
+    failingTestIdsOf(noticeAround(summary), { markerVocabulary: "v1" }).markerVocabulary,
+    "v1",
+  );
 });
 
 test("T026 namedFailingTestsOf: a v1 `node --test` notice — the `not ok` lines of its stdout tail (L-5)", () => {
@@ -223,11 +246,18 @@ test("T026 namedFailingTestsOf: a v1 `node --test` notice — the `not ok` lines
   assert.equal(digest.digestPresent, true);
   assert.equal(digest.markerVocabulary, "v1");
   assert.deepEqual(digest.failingTestIds, [], "v1: `not ok` is not a marker prefix");
-  assert.deepEqual(digest.commands.map((command) => command.exitCode), [1]);
+  assert.deepEqual(
+    digest.commands.map((command) => command.exitCode),
+    [1],
+  );
   const named = namedFailingTestsOf(notice);
   assert.equal(named.source, "stdout-tail");
   assert.equal(named.ids.length, 7);
-  assert.ok(named.ids.includes("CT-141-104: the product offers nothing for the oracle alone in this repository"));
+  assert.ok(
+    named.ids.includes(
+      "CT-141-104: the product offers nothing for the oracle alone in this repository",
+    ),
+  );
   assert.equal(named.ids.filter((id) => id.startsWith("CT-153-61")).length, 6);
   assert.deepEqual([...named.ids], [...named.ids].sort(), "sorted");
 });
@@ -235,8 +265,14 @@ test("T026 namedFailingTestsOf: a v1 `node --test` notice — the `not ok` lines
 test("T026 namedFailingTestsOf: the marker-section ids where there are any; none for a bare notice", () => {
   const named = namedFailingTestsOf(noticeAround(renderFailureSummary(RECORD)));
   assert.equal(named.source, "marker-section");
-  assert.deepEqual(named.ids, failingTestIdsOf(noticeAround(renderFailureSummary(RECORD))).failingTestIds);
-  assert.deepEqual(namedFailingTestsOf("# Phase 1\n\n- npm test FAILED\n"), { source: "none", ids: [] });
+  assert.deepEqual(
+    named.ids,
+    failingTestIdsOf(noticeAround(renderFailureSummary(RECORD))).failingTestIds,
+  );
+  assert.deepEqual(namedFailingTestsOf("# Phase 1\n\n- npm test FAILED\n"), {
+    source: "none",
+    ids: [],
+  });
 });
 
 test("T027 keyOf KY-1: the ids neither baseline nor (CQ-155-21 A) flaky, with the exit codes", () => {
@@ -254,8 +290,10 @@ test("T027 keyOf KY-1: the ids neither baseline nor (CQ-155-21 A) flaky, with th
   const b = keyOf(digest, marks, BOTH_B);
   assert.equal(a.ruleId, "KY-1");
   assert.equal(b.ruleId, "KY-1");
-  if (a.key !== null && a.ruleId === "KY-1") assert.equal(a.ids.includes("tests/test_a.py::test_first"), false);
-  if (b.key !== null && b.ruleId === "KY-1") assert.equal(b.ids.includes("tests/test_a.py::test_first"), true);
+  if (a.key !== null && a.ruleId === "KY-1")
+    assert.equal(a.ids.includes("tests/test_a.py::test_first"), false);
+  if (b.key !== null && b.ruleId === "KY-1")
+    assert.equal(b.ids.includes("tests/test_a.py::test_first"), true);
   assert.notEqual(a.key, b.key);
 });
 
@@ -302,9 +340,95 @@ test("T027 keyOf with a ruling null: { key: null, reason: 'ruling-open' }", () =
   // CQ-155-21 open: a digest with a flaky-marked id has no key yet.
   const digest = failingTestIdsOf(noticeAround(renderFailureSummary(RECORD)));
   assert.deepEqual(
-    keyOf(digest, { "tests/test_a.py::test_first": ["flaky"] }, { "CQ-155-20": "A", "CQ-155-21": null }),
+    keyOf(
+      digest,
+      { "tests/test_a.py::test_first": ["flaky"] },
+      { "CQ-155-20": "A", "CQ-155-21": null },
+    ),
     { key: null, ruleId: null, reason: "ruling-open" },
   );
   // A digest that needs neither ruling is keyed with both open.
   assert.equal(keyOf(digest, {}, OPEN).ruleId, "KY-1");
+});
+
+test("T082 on a v2 notice failingTestIdsOf returns the TAP titles as printed, vocabulary v2", () => {
+  // The digest of the engine's notice under `loop.digest.markerNotOk` (spec 155, T081):
+  // `renderFailureSummary` under `v2` on the TAP stream of FX-155-TAP's fake `node --test`.
+  const stdout = [
+    "TAP version 13",
+    "ok 1 - src/tap/gamma.test.ts > gamma holds",
+    "not ok 2 - src/tap/alpha.test.ts > alpha adds",
+    "not ok 3 - src/tap/beta.test.ts > beta rounds",
+    "not ok 4 - vendor/other/outside.test.ts > outside fails",
+    "ok 5 - src/tap/delta.test.ts > delta holds",
+    "not ok 6 - src/tap/base.test.ts > fails on the base tree",
+    "not ok 7 - src/tap/flaky.test.ts > fails in a batch, passes alone",
+    "1..7",
+  ].join("\n");
+  const record = {
+    commands: [
+      {
+        commandId: "CMD-9d2c0152f0971da2df7e",
+        executable: "npm",
+        args: ["run", "test"],
+        cwd: "/w",
+        exitCode: 1,
+        passed: false,
+        stdout,
+        stderr: "",
+      },
+    ],
+  };
+  // The same notice bytes under the default renderer and under v2: the ids differ only by the vocabulary.
+  const v1 = failingTestIdsOf(noticeAround(renderFailureSummary(record)));
+  const v2Notice = noticeAround(renderFailureSummary(record, undefined, "v2"));
+  const v2 = failingTestIdsOf(v2Notice);
+  assert.equal(v1.markerVocabulary, "v1");
+  assert.deepEqual(v1.failingTestIds, [], "v1: the names stand in the tail only");
+  assert.equal(v2.markerVocabulary, "v2", "inferred from the `not ok ` marker lines");
+  // The TAP titles, as printed (after `not ok <n> - `), sorted, without repeats.
+  assert.deepEqual(v2.failingTestIds, [
+    "src/tap/alpha.test.ts > alpha adds",
+    "src/tap/base.test.ts > fails on the base tree",
+    "src/tap/beta.test.ts > beta rounds",
+    "src/tap/flaky.test.ts > fails in a batch, passes alone",
+    "vendor/other/outside.test.ts > outside fails",
+  ]);
+  assert.equal(v2.digestPresent, true);
+  assert.deepEqual(v2.commands[0]!.markerLines, [
+    "not ok 2 - src/tap/alpha.test.ts > alpha adds",
+    "not ok 3 - src/tap/beta.test.ts > beta rounds",
+    "not ok 4 - vendor/other/outside.test.ts > outside fails",
+    "not ok 6 - src/tap/base.test.ts > fails on the base tree",
+    "not ok 7 - src/tap/flaky.test.ts > fails in a batch, passes alone",
+  ]);
+  assert.equal(v2.commands[0]!.markerMore, 0);
+  assert.deepEqual(
+    v2.commands.map((command) => command.exitCode),
+    [1],
+  );
+  assertTheSchemaShape(v2);
+  // Under v2 the named tests come from the marker section, never the tail.
+  assert.deepEqual(namedFailingTestsOf(v2Notice), {
+    source: "marker-section",
+    ids: v2.failingTestIds,
+  });
+  // More than 40 failing TAP lines: the 40 printed titles, never the cut ones.
+  const many = Array.from(
+    { length: 50 },
+    (_, i) => `not ok ${String(i + 1)} - t.test.ts > case ${String(i).padStart(2, "0")}`,
+  ).join("\n");
+  const cut = failingTestIdsOf(
+    noticeAround(
+      renderFailureSummary(
+        { commands: [{ ...record.commands[0]!, stdout: many }] },
+        undefined,
+        "v2",
+      ),
+    ),
+  );
+  assert.equal(cut.markerVocabulary, "v2");
+  assert.equal(cut.failingTestIds.length, 40);
+  assert.equal(cut.commands[0]!.markerMore, 10);
+  assert.ok(!cut.failingTestIds.includes("t.test.ts > case 49"));
 });

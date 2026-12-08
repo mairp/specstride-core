@@ -19,14 +19,15 @@
 import { evaluateTable, loadTable, type LoadedTable } from "@specstride/kernel";
 
 import { sha256Text } from "../plan/hash.ts";
-import { MARKERS_HEADING, ABSENT_EXIT_CODE_TEXT } from "./failure-summary.ts";
+import {
+  MARKERS_HEADING,
+  ABSENT_EXIT_CODE_TEXT,
+  type MarkerVocabulary,
+} from "./failure-summary.ts";
 import { NOTICE_KEY_TABLE } from "./tables-155.ts";
 
 /** The `$id` of the derived structure (`notice-digest.schema.json`). */
 export const NOTICE_DIGEST_SCHEMA_ID = "specstride.notice-digest/1" as const;
-
-/** The marker vocabularies of F155-FR-028 (`v2` adds `not ok `; CQ-155-05). */
-export type MarkerVocabulary = "v1" | "v2";
 
 /**
  * The exit code a command section carries where the heading spells the

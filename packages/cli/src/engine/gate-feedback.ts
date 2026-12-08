@@ -16,7 +16,10 @@
  * it (F153-FR-018), and it reaches no critic-class input (F153-FR-019).
  */
 import { renderFeedback } from "../../../verification/src/gate/feedback.ts";
-import { renderFailureSummary } from "../../../verification/src/summary/failure-summary.ts";
+import {
+  renderFailureSummary,
+  type MarkerVocabulary,
+} from "../../../verification/src/summary/failure-summary.ts";
 import {
   CHECK_OUTPUT_CLASS,
   throughTheIngress,
@@ -87,6 +90,12 @@ export type RedGateFeedbackInput = {
   readonly phaseEvidence?: string | undefined;
   /** The ONE ingress, as the engine holds it. */
   readonly ingress: CommandOutputIngress;
+  /**
+   * The marker vocabulary of the digest (F155-FR-028; spec 155, T079): `v1`,
+   * the as-is three prefixes, where not given; `v2` adds `not ok `, which
+   * the engine passes under the switch `loop.digest.markerNotOk` (T080).
+   */
+  readonly markerVocabulary?: MarkerVocabulary | undefined;
 };
 
 /** Row 90's mark for a redactor that cannot run (annex X §X.6). */
@@ -159,7 +168,8 @@ export function failureSummaryOf(input: RedGateFeedbackInput): string | undefine
       ...ingressedCommandOf(command, input.ingress),
       passed: false,
     }));
-    return renderFailureSummary({ commands });
+    // F155-FR-028 — the vocabulary the caller gave, the default `v1` otherwise.
+    return renderFailureSummary({ commands }, undefined, input.markerVocabulary);
   } catch {
     return undefined;
   }

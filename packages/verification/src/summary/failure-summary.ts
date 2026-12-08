@@ -13,8 +13,9 @@
  *  1. `### <commandId> — exit <code>`
  *  2. the argument list with `(cwd: <dir>)`
  *  3. the lines of standard output that start with `FAILED `, `ERROR ` or
- *     `E   ` — FIRST, under `Failing assertions / tests:`, at most 40, then
- *     `… <n> more`
+ *     `E   ` (vocabulary `v1`; `v2` adds `not ok `, the switch
+ *     `loop.digest.markerNotOk`, F155-FR-027/-028) — FIRST, under
+ *     `Failing assertions / tests:`, at most 40, then `… <n> more`
  *  3b. where the check result of the command carries F148-FR-016's `flaky`
  *     condition, the line `flaky: [<batch>, <alone>]` with the two observed
  *     results — in the batch and alone (F155-FR-031; spec 155, T073)
@@ -61,6 +62,21 @@ export const TAIL_KEYS = Object.freeze({
 
 /** The prefixes of a line that is a failing assertion or test (B-1036). */
 export const MARKER_PREFIXES = ["FAILED ", "ERROR ", "E   "] as const;
+
+/**
+ * The marker vocabularies of the digest (F155-FR-028; CQ-155-05 A; spec 155,
+ * T078). `v1` is the three as-is prefixes above and is the default and the
+ * vocabulary under `parity`; `v2` is `v1` and the TAP prefix `not ok ` of
+ * `node --test`, read under the switch `loop.digest.markerNotOk` (F155-FR-027).
+ * Both list at most `MAX_MARKERS` lines.
+ */
+export const MARKER_VOCABULARIES = Object.freeze({
+  v1: MARKER_PREFIXES,
+  v2: [...MARKER_PREFIXES, "not ok "] as const,
+});
+
+/** The vocabulary a failure summary is rendered under. */
+export type MarkerVocabulary = keyof typeof MARKER_VOCABULARIES;
 
 /** The heading the marker lines are listed under. */
 export const MARKERS_HEADING = "Failing assertions / tests:" as const;
@@ -230,11 +246,15 @@ export function tail(text: string | undefined, lines: number): string {
 }
 
 /** The lines of standard output that are failing assertions or tests. */
-export function markerLines(stdout: string | undefined): readonly string[] {
+export function markerLines(
+  stdout: string | undefined,
+  vocabulary: MarkerVocabulary = "v1",
+): readonly string[] {
+  const prefixes: readonly string[] = MARKER_VOCABULARIES[vocabulary];
   return Object.freeze(
     (stdout ?? "")
       .split("\n")
-      .filter((line) => MARKER_PREFIXES.some((prefix) => line.startsWith(prefix)))
+      .filter((line) => prefixes.some((prefix) => line.startsWith(prefix)))
       .map((line) => line.trim()),
   );
 }
@@ -299,6 +319,7 @@ export function tailHeading(stream: "stdout" | "stderr", lines: number): string 
 export function renderFailureSummary(
   record: SummaryRecord | undefined,
   lines: TailLines = resolveTailLines(),
+  vocabulary: MarkerVocabulary = "v1",
 ): string {
   const failed = failedCommands(record);
   if (failed.length === 0) return `${NO_FAILED_COMMAND_NOTE.join("\n")}\n`;
@@ -314,7 +335,8 @@ export function renderFailureSummary(
       out.push(flakyLine);
       out.push("");
     }
-    const markers = markerLines(stringOf(command.stdout));
+    // F155-FR-028 — the vocabulary the caller gave (`v2` under `loop.digest.markerNotOk`).
+    const markers = markerLines(stringOf(command.stdout), vocabulary);
     if (markers.length > 0) {
       out.push(MARKERS_HEADING);
       out.push("");
