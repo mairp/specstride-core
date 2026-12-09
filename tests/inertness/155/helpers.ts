@@ -26,7 +26,7 @@ import {
   statSync,
   writeFileSync,
 } from "node:fs";
-import { join, relative } from "node:path";
+import { dirname, join, relative } from "node:path";
 import { tmpdir } from "node:os";
 import process from "node:process";
 
@@ -137,6 +137,17 @@ if (role === "diagnostician") {
     if (pass === 1) fs.writeFileSync("creds.txt", process.env.STUB_PLANTS_SECRET + "\\n");
     else if (fs.existsSync("creds.txt")) fs.rmSync("creds.txt");
   }
+  // Phase 15 of spec 155 (T158): the stub proposer EDITS each declared oracle
+  // on its first pass (a line appended to the file) and delivers no evidence
+  // on that pass, so a second pass of the same attempt starts — where the
+  // pass-start source check reads the oracle file again.
+  if (process.env.STUB_EDITS_ORACLE && pass === 1) {
+    for (const file of process.env.STUB_EDITS_ORACLE.split(",")) {
+      fs.appendFileSync(file, JSON.stringify({ edited: true }) + "\\n");
+    }
+    console.log(JSON.stringify({ type: "result", result: "ok" }));
+    process.exit(0);
+  }
   fs.mkdirSync(path.dirname(evidence), { recursive: true });
   fs.writeFileSync(evidence, "Phase " + phase + " done\\n");
   const tasksPath = "specs/001-one/tasks.md";
@@ -166,6 +177,8 @@ if (role === "diagnostician") {
 /** The stub configuration of a fixture (`stub.json`). */
 type StubConfiguration = {
   readonly gate: { readonly files: readonly string[]; readonly test: string };
+  /** The declared oracle files the stub proposer edits (FX-155-ORACLE, T158). */
+  readonly edits?: readonly string[];
 };
 
 /** One event of a run's `events.jsonl`. */
@@ -272,6 +285,16 @@ export function fixture155(
      * block to be the one AT the approval commit).
      */
     readonly plantsSecret?: string;
+    /** Text written as the feature's `plan.md` (FX-155-ORACLE declares its oracle there). */
+    readonly plan?: string;
+    /**
+     * The stub proposer edits each file the fixture's `stub.json` `edits[]`
+     * names on its first pass (phase 15, T158); the files are copied in from
+     * the fixture first.
+     */
+    readonly editsTheOracle?: boolean;
+    /** The files `stub.json` `edits[]` names are copied in and left as they are. */
+    readonly copiesTheOracles?: boolean;
   } = {},
 ): Fixture155 {
   const source = join(FIXTURES_155, name);
@@ -294,6 +317,15 @@ export function fixture155(
     writeFileSync(join(work, "specs", "001-one", "tasks.md"), options.tasks);
   }
   for (const file of stub.gate.files) copyFileSync(join(source, file), join(work, file));
+  if (options.plan !== undefined) {
+    writeFileSync(join(work, "specs", "001-one", "plan.md"), options.plan);
+  }
+  if (options.editsTheOracle === true || options.copiesTheOracles === true) {
+    for (const file of stub.edits ?? []) {
+      mkdirSync(dirname(join(work, file)), { recursive: true });
+      copyFileSync(join(source, file), join(work, file));
+    }
+  }
   writeFileSync(
     join(work, "package.json"),
     JSON.stringify({
@@ -345,6 +377,7 @@ export function fixture155(
     CRITIC_REJECTS: process.env.STUB_CRITIC_REJECTS,
     DIAGNOSTICIAN_FAILS: process.env.STUB_DIAGNOSTICIAN_FAILS,
     PLANTS_SECRET: process.env.STUB_PLANTS_SECRET,
+    EDITS_ORACLE: process.env.STUB_EDITS_ORACLE,
   };
   process.env.HOME = home;
   process.env.PATH = `${bin}:${before.PATH ?? ""}`;
@@ -357,6 +390,10 @@ export function fixture155(
   delete process.env.STUB_DIAGNOSTICIAN_FAILS;
   if (options.diagnosticianFails === true) process.env.STUB_DIAGNOSTICIAN_FAILS = "1";
   delete process.env.STUB_PLANTS_SECRET;
+  delete process.env.STUB_EDITS_ORACLE;
+  if (options.editsTheOracle === true && (stub.edits ?? []).length > 0) {
+    process.env.STUB_EDITS_ORACLE = (stub.edits ?? []).join(",");
+  }
   if (options.plantsSecret !== undefined) process.env.STUB_PLANTS_SECRET = options.plantsSecret;
   if (options.criticRejectsAlternately === true)
     process.env.STUB_CRITIC_REJECTS = "alternate-unmet";
@@ -392,6 +429,7 @@ export function fixture155(
     put("STUB_CRITIC_REJECTS", before.CRITIC_REJECTS);
     put("STUB_DIAGNOSTICIAN_FAILS", before.DIAGNOSTICIAN_FAILS);
     put("STUB_PLANTS_SECRET", before.PLANTS_SECRET);
+    put("STUB_EDITS_ORACLE", before.EDITS_ORACLE);
     rmSync(root, { recursive: true, force: true });
   };
 

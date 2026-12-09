@@ -45,10 +45,17 @@ import { relative, sep } from "node:path";
 
 import type { LaunchContractDraft, CoverageEntry, DraftFinding } from "./build.ts";
 import { BOOTSTRAP_FINDING_ID, timingOf } from "./build.ts";
+import type { SourceRecord } from "../inventory/sources.ts";
 import type { StageKindRegistry } from "../../kinds/registry.ts";
 import { idFromName } from "../inventory/features.ts";
 import { contractStateName } from "../layout.ts";
 import type { VerificationCommandsDocument } from "./verification-commands.ts";
+import {
+  DECLARED_ORACLE_SOURCE_KIND,
+  oracleDeclarationOf,
+  type OracleDeclaration,
+  type OracleDeclarationRecord,
+} from "./oracles.ts";
 import {
   verificationCommandsLogicalName,
   physicalStatePath,
@@ -69,7 +76,7 @@ export type AnswerRecord = NonNullable<
 
 /** What the completion returns: the draft and the documents to write. */
 export type CompletionResult = {
-  readonly draft: LaunchContractDraft;
+  readonly draft: CompletedDraft;
   readonly documents: readonly VerificationCommandsDocument[];
 };
 
@@ -94,7 +101,31 @@ export type CompletionInput = {
     readonly feature: string;
     readonly anchor: string;
   }[];
+  /**
+   * T156 (feature 155, F155-FR-055) — the oracles the plan declares, as
+   * `declaredOraclesOf` read them, each with the content hash and the line
+   * count of the oracle FILE as it stands at the derivation (the record its
+   * path enters `sources[]` with; absent where the file cannot be read).
+   * Handed only with the switch `loop.feedback.oracle` on; absent → no
+   * `oracles[]`, no source, the completion of today.
+   */
+  readonly declaredOracles?: readonly DeclaredOracle[];
 };
+
+/** One oracle the plan declares, with what the derivation read of its file. */
+export type DeclaredOracle = OracleDeclaration & {
+  readonly file?: { readonly sha256: string; readonly lines: number };
+};
+
+/** The completion with the oracles of feature 155 (T156): `oracles[]` is optional. */
+export type CompletedDraft = Omit<LaunchContractDraft, "sources"> & {
+  readonly sources: readonly SourceRecord[];
+  /** The pinned oracle declarations (`specstride.oracle-declaration/1`), when any. */
+  readonly oracles?: readonly OracleDeclarationRecord[];
+};
+
+/** The id of the finding a declaration whose task is unknown writes. */
+export const DECLARED_ORACLE_TASK_UNKNOWN_FINDING = "oracle-task-unknown" as const;
 
 /** The choice of an answer, by the item it answered. */
 export function answerFor(
@@ -157,7 +188,9 @@ export function stateTargetOf(root: string, slug: string): string {
  * F107-FR-041 — the completion. Equal inputs give equal bytes: nothing here
  * reads a clock, a file or the environment.
  */
-export function completeDraft(input: CompletionInput): CompletionResult {
+export function completeDraft(input: CompletionInput): CompletionResult & {
+  readonly draft: CompletedDraft;
+} {
   const draft = input.draft;
   const judgment = draft.inventory.judgment;
   const tasks = draft.inventory.tasks as readonly {
@@ -379,13 +412,52 @@ export function completeDraft(input: CompletionInput): CompletionResult {
     resolution: BOOTSTRAP_RESOLUTION,
   });
 
+  // (f) ORACLES (feature 155, T156/T157; F155-FR-055) — the declarations the
+  //     caller read from the plan, pinned with the hash of their DECLARED
+  //     expected content. A declaration whose task the inventory does not
+  //     hold is a warning at its line and is pinned nowhere; the others give
+  //     one `oracles[]` record each, and their paths join `sources[]` with
+  //     the file's content hash (a path the inventory already holds is not
+  //     repeated: the source rule refuses a duplicate path).
+  const oracles: OracleDeclarationRecord[] = [];
+  const oracleSources: SourceRecord[] = [];
+  for (const declared of input.declaredOracles ?? []) {
+    if (!tasks.some((one) => one.id === declared.taskId)) {
+      findings.push({
+        id: DECLARED_ORACLE_TASK_UNKNOWN_FINDING,
+        severity: "warning",
+        status: "open",
+        message: `the oracle ${declared.path} is declared for ${declared.taskId}, which is not a task of the inventory`,
+        source: {
+          anchor: declared.taskId,
+          line: declared.declaredAt.line,
+          path: declared.declaredAt.path,
+        },
+        resolution: "Name a task of the task lists, or remove the declaration.",
+      });
+      continue;
+    }
+    oracles.push(oracleDeclarationOf(declared));
+    if (declared.file !== undefined && !draft.sources.some((one) => one.path === declared.path)) {
+      oracleSources.push({
+        path: declared.path,
+        kind: DECLARED_ORACLE_SOURCE_KIND,
+        sha256: declared.file.sha256,
+        lines: declared.file.lines,
+      });
+    }
+  }
+
   return {
     draft: {
       ...draft,
+      ...(oracleSources.length > 0 ? { sources: [...draft.sources, ...oracleSources] } : {}),
       coverage,
       findings,
       stages,
       status: "draft",
+      // The proposals of CQ-155-16 exist only where an oracle is declared.
+      ...(oracles.length > 0 ? { oracles } : {}),
     },
     documents,
   };

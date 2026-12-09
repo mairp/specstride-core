@@ -41,7 +41,7 @@ import {
   resolveFeatures,
   countingPhaseNumberOf,
 } from "../inventory/features.ts";
-import { inventorySources } from "../inventory/sources.ts";
+import { inventorySources, lineCount } from "../inventory/sources.ts";
 import {
   prerequisiteCandidates,
   shellCandidates,
@@ -62,6 +62,7 @@ import {
   type ModelTask,
 } from "../draft/build.ts";
 import type { CompletionInput } from "../draft/complete.ts";
+import { declaredOraclesOf } from "../draft/oracles.ts";
 import { writeVerificationCommands } from "../draft/verification-commands.ts";
 import {
   nextBatchOf,
@@ -119,6 +120,14 @@ export type DeriveArgs = {
    * (the default, rule TG-1) writes nothing.
    */
   readonly loopTaskGroups?: boolean;
+  /**
+   * T156 (feature 155, F155-FR-055) — the switch `loop.feedback.oracle` as
+   * the loop configuration resolved it (already OFF under the `parity`
+   * profile). `true` makes the completion read the oracles the plan
+   * declares and pin them into the draft's `oracles[]` (CQ-155-16, a
+   * proposal); `undefined`/`false` (the default) writes nothing.
+   */
+  readonly feedbackOracle?: boolean;
   /**
    * F154-FR-032 (feature 154, phase 9, T075; CQ-154-02, -09) — the declared
    * relations between task groups, per group id, frozen INTO the group
@@ -289,6 +298,39 @@ function declaredCommandsOfTheCompletion(
 }
 
 /**
+ * T156 (feature 155, F155-FR-055) — the declared oracles the completion is
+ * given, only with the switch `loop.feedback.oracle` on: the declarations
+ * `declaredOraclesOf` reads from the plan of the first feature (the plan the
+ * declared commands are discovered from), each with the content hash and the
+ * line count of the oracle FILE as it stands at the derivation, read through
+ * the canonical hasher. An unreadable file gives no source record; the
+ * declaration is still pinned with the hash of its declared content.
+ */
+function declaredOraclesOfTheCompletion(
+  input: DeriveArgs,
+  draft: LaunchContractDraft,
+): CompletionInput["declaredOracles"] {
+  if (input.feedbackOracle !== true) return undefined;
+  const feature = draft.features[0];
+  const planPath =
+    feature === undefined ? join(input.repo, "plan.md") : join(input.repo, feature.path, "plan.md");
+  const planText = existsSync(planPath) ? readFileSync(planPath, "utf8") : "";
+  const oracles = declaredOraclesOf(
+    planText,
+    relative(input.repo, planPath).split(sep).join("/"),
+  ).map((one) => {
+    let text: string;
+    try {
+      text = readFileSync(join(input.repo, one.path), "utf8");
+    } catch {
+      return one;
+    }
+    return { ...one, file: { sha256: hashContent(text), lines: lineCount(text) } };
+  });
+  return oracles.length > 0 ? oracles : [];
+}
+
+/**
  * `derive.stageTimeoutSec` from the environment (`SPECSTRIDE_DERIVE_STAGE_TIMEOUT_SEC`):
  * a whole number of seconds from 1 to 86,400, else undefined (the default
  * applies). The environment is one of the three sources F107-FR-025 accepts;
@@ -315,9 +357,12 @@ function runTheCompletion(
   const stageTimeoutSec = stageTimeoutFromEnvironment(
     process.env.SPECSTRIDE_DERIVE_STAGE_TIMEOUT_SEC,
   );
+  // T156 (feature 155, F155-FR-055) — the oracles of the plan, only with the switch on.
+  const oraclesOfTheCompletion = declaredOraclesOfTheCompletion(input, draft);
   const result = completeWhenSettled(draft, {
     registry: new StageKindRegistry(DEFAULT_STAGE_KINDS, "contract-derive-judgment"),
     declaredCommands: declaredCommandsOfTheCompletion(input, draft),
+    ...(oraclesOfTheCompletion === undefined ? {} : { declaredOracles: oraclesOfTheCompletion }),
     ...(stageTimeoutSec === undefined ? {} : { stageTimeoutSec }),
   });
   const failure = writeExchangeDraft(input.output, result.draft);

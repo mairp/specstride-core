@@ -9,4 +9,6 @@ a plan declaring an oracle outside every write scope; a stub proposer that edits
 | `launch.json` | the launch record (`specstride.launch/1`): every switch of spec 155 off |
 | `config.json` | the stub configuration — the user configuration file, rendered as `config.yaml`: every switch of spec 155 off |
 | `stub.json` | the stub agents and the gate: the gate's `test` script, the files it copies in, the critic's answers |
-| `oracle.json` | the oracle declaration (`specstride.oracle-declaration/1`) |
+| `plan.md` | the plan declaring the oracle of T001 (`<!-- specstride: oracle: T001 path: oracles/expected.json -->` and the fenced expected content, line 7) |
+| `oracles/expected.json` | the oracle file, outside the write scope `src/oracle/`; the stub proposer edits it |
+| `oracle.json` | the shape of the pinned record (`specstride.oracle-declaration/1`); `expectedSha256` stands for the hash the launch computes |

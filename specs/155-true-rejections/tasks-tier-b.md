@@ -428,11 +428,11 @@ Generated from the citations of this file. Every requirement and success criteri
 **Switch**: `loop.feedback.oracle` (off).
 **Independent test**: on FX-155-ORACLE the contract holds the oracle's hash and a proposer edit halts the run as a changed source.
 
-- [ ] T155 [US6] Write `packages/pipeline/test/contract/oracle-155.test.ts`: the failing test that a plan's oracle declaration gives an `oracles[]` entry (`specstride.oracle-declaration/1`) with the expected content's hash and its source line (F155-FR-055, -008).
-- [ ] T156 [US6] In `packages/pipeline/src/contract/draft/complete.ts` `completeDraft` (:160) read the declared oracles and write `oracles[]`, hashed with the contract (F155-FR-055); done when T155 passes.
-- [ ] T157 [US6] In `packages/pipeline/src/contract/draft/complete.ts` add each oracle path to the contract's declared sources so the run's changed-source check reads it (F155-FR-055).
-- [ ] T158 [US6] Write `packages/cli/test/engine/oracle-change-155.test.ts` on FX-155-ORACLE: a stub proposer that edits the oracle halts the run as a changed source (`source-changed`, exit 3) and the pinned hash is unchanged (F155-FR-055).
-- [ ] T159 [US6] Write `packages/pipeline/test/contract/oracle-no-command-155.test.ts`: a **guard test** that no verification command is added by an oracle declaration (XIV) (F155-FR-055).
+- [x] T155 [US6] Write `packages/pipeline/test/contract/oracle-155.test.ts`: the failing test that a plan's oracle declaration gives an `oracles[]` entry (`specstride.oracle-declaration/1`) with the expected content's hash and its source line (F155-FR-055, -008).
+- [x] T156 [US6] In `packages/pipeline/src/contract/draft/complete.ts` `completeDraft` (:160) read the declared oracles and write `oracles[]`, hashed with the contract (F155-FR-055); done when T155 passes.
+- [x] T157 [US6] In `packages/pipeline/src/contract/draft/complete.ts` add each oracle path to the contract's declared sources so the run's changed-source check reads it (F155-FR-055).
+- [x] T158 [US6] Write `packages/cli/test/engine/oracle-change-155.test.ts` on FX-155-ORACLE: a stub proposer that edits the oracle halts the run as a changed source (`source-changed`, exit 3) and the pinned hash is unchanged (F155-FR-055).
+- [x] T159 [US6] Write `packages/pipeline/test/contract/oracle-no-command-155.test.ts`: a **guard test** that no verification command is added by an oracle declaration (XIV) (F155-FR-055).
 
 **Checkpoint**: Phase 15. T155, T158, T159 green.
 

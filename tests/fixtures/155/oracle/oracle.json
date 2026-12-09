@@ -2,7 +2,6 @@
   "schema": "specstride.oracle-declaration/1",
   "taskId": "T001",
   "path": "oracles/expected.json",
-  "expectedSha256": "0000000000000000000000000000000000000000000000000000000000000000",
-  "declaredAt": "2026-12-08",
-  "note": "declared OUTSIDE every write scope of phase 1"
+  "expectedSha256": "e400da948437d73751f5cbca5f7c98b9bc4ab709d8ba394d90326725dae59ed1",
+  "declaredAt": { "path": "specs/001-one/plan.md", "line": 7 }
 }

@@ -37,7 +37,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { homedir, tmpdir } from "node:os";
-import { dirname, isAbsolute, join, relative, resolve } from "node:path";
+import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { controlRootOfWorkspace, workspaceIdOfWorkspace } from "./workspace-control-root.ts";
 // F153-FR-061 (`parity` profile) — the as-is proposer prompt the parity
@@ -273,6 +273,7 @@ import { signatureSourceOf } from "../../../core/src/gate/signature-source.ts";
 import { roleCallsCeilingOf } from "@specstride/policy/budget";
 import leverCallSchema from "@specstride/contracts/schemas/155/lever-call.schema.json" with { type: "json" };
 import frozenStreakSchema from "@specstride/contracts/schemas/155/frozen-streak.schema.json" with { type: "json" };
+import oracleDeclarationSchema from "@specstride/contracts/schemas/155/oracle-declaration.schema.json" with { type: "json" };
 import { Ajv2020 } from "ajv/dist/2020.js";
 import { proposerAttemptBanner } from "../../../core/src/pass-loop/announce.ts";
 import { ceilingLine } from "../../../core/src/pass-supervision/events.ts";
@@ -478,8 +479,14 @@ import {
   commitGateRulesHashNow,
 } from "../../../core/src/post-approval/commit-gate-launch.ts";
 import type { SourceCheckQuestion } from "../../../core/src/pass-loop/source-check.ts";
+import {
+  declaredOraclesOf,
+  oracleDeclarationOf,
+  DECLARED_ORACLE_DECLARATION_SCHEMA,
+  type OracleDeclarationRecord,
+} from "../../../pipeline/src/contract/draft/oracles.ts";
 import { SnapshotWriteError, writeRunSnapshot } from "../run-control/snapshot-writer.ts";
-import { currentSourceHashes } from "../run-control/source-compare.ts";
+import { currentSourceHashes, hashSourceFile } from "../run-control/source-compare.ts";
 import { readStopRequestFromFile } from "../run-control/records.ts";
 import { COMMIT_BLOCKED_EVENT_TYPE } from "../../../kernel/src/redactor/scan.ts";
 import type { EngineLaunch } from "../router/engine-args.ts";
@@ -5432,7 +5439,70 @@ export async function runFeature(
       recordedHash: commitGateLaunch.hash,
       hashNow: commitGateRulesHashNow(workdir, commitGateReadFile, commitGateEngineFile),
     },
+    // T158 — every declared oracle, its pinned hash against the file now.
+    ...(pinnedOracles.length === 0
+      ? {}
+      : {
+          oracles: pinnedOracles.map((one) => ({
+            path: one.path,
+            recordedHash: one.expectedSha256,
+            hashNow: hashSourceFile("spec", join(workdir, one.path)).contentHash,
+          })),
+        }),
   });
+  // T158 (feature 155, F155-FR-055) — the declared oracles. With the switch
+  // `loop.feedback.oracle` on, the plan's declarations are read at the
+  // launch through the ONE reader the completion of the launch contract
+  // uses (`declaredOraclesOf` + `oracleDeclarationOf` of the pipeline), so
+  // the engine and the contract pin the SAME hash of the SAME declared
+  // content; the pin is written once on the control plane
+  // (`features/<slug>/oracles/launch.json`, the `specstride.oracle-declaration/1`
+  // records) and is never rewritten by a pass. Each declared path is then a
+  // watched source at every pass start: a change of the file halts the run
+  // as a changed source does. No command is added (XIV).
+  const oracleSwitchOn = rejections155.switches["loop.feedback.oracle"].on;
+  const validateOracleDeclaration = new Ajv2020({ strict: true, allErrors: true }).compile(
+    oracleDeclarationSchema,
+  );
+  const pinnedOracles: readonly OracleDeclarationRecord[] = (() => {
+    if (!oracleSwitchOn) return [];
+    const planFile = join(featureDirectory, "plan.md");
+    let planText: string;
+    try {
+      planText = readFileSync(planFile, "utf8");
+    } catch {
+      return [];
+    }
+    const records = declaredOraclesOf(
+      planText,
+      relative(workdir, planFile).split(sep).join("/"),
+    ).map(oracleDeclarationOf);
+    if (records.length === 0) return [];
+    if (!records.every((one) => validateOracleDeclaration(one))) {
+      say(
+        `[${slug}] warning: a declared oracle does not validate against ${DECLARED_ORACLE_DECLARATION_SCHEMA}; ` +
+          `none is pinned or watched (F155-FR-007)`,
+      );
+      return [];
+    }
+    try {
+      write(
+        inControl(join("features", slug, "oracles", "launch.json")),
+        `${JSON.stringify(records, null, 2)}
+`,
+      );
+    } catch (cause) {
+      say(
+        `[${slug}] warning: the pinned oracles could not be written (${String(cause)}); ` +
+          `they are still watched for this run (F155-FR-007)`,
+      );
+    }
+    say(
+      `[${slug}] oracles: pinned ${String(records.length)} declared oracle(s): ` +
+        records.map((one) => one.path).join(", "),
+    );
+    return records;
+  })();
   const reasonOfTheRule = (rule: string): string =>
     commitGateRules.rules.find((candidate) => candidate.rule === rule)?.reason ?? "";
   // T078 — the corrective feedback of a blocked attempt goes through the same
@@ -7355,7 +7425,12 @@ export async function runFeature(
     // to its row's exit and stop reason, and the run rests blocked on a human.
     if (theLoopResult.exit_code === 3 && theLoopResult.blocked?.reason === "source-changed") {
       const row = blockedReasonRow("source-changed");
-      const needs = `the commit-gate rule data changed: ${theLoopResult.blocked.file}`;
+      const changed = theLoopResult.blocked.file;
+      const needs =
+        typeof changed === "string" && changed.startsWith("oracle:")
+          ? `the declared oracle changed: ${changed.slice("oracle:".length)} ` +
+            `(the pinned hash stands; revert the change, or launch a new run)`
+          : `the commit-gate rule data changed: ${changed}`;
       emit("blocked", { reason: "source-changed", needs });
       say(`[${slug}] blocked: source-changed: ${needs}`);
       return {
