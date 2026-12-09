@@ -120,7 +120,24 @@ import {
 } from "@specstride/verification";
 // F153-FR-061 (`parity` profile) — the as-is phase context the parity proposer
 // prompt embeds (the block `## Verification obligations` opens).
-import { renderPhaseContext, failingTestIdsOf, idOfMarkerLine } from "@specstride/verification";
+import {
+  renderPhaseContext,
+  failingTestIdsOf,
+  idOfMarkerLine,
+  keyOf,
+  type NoticeKeyRulings,
+  type NoticeMarks,
+  type NoticeMark,
+} from "@specstride/verification";
+// T108 (spec 155) — the frozen-signature stop: the FS table over the durable
+// notices, and the two ruling rows the key reads.
+import {
+  frozenSignatureOf,
+  noticeOrdinalsOf,
+  type StreakRecord,
+} from "../../../core/src/stop/frozen-signature.ts";
+import { FROZEN_STREAK_CONTINUE } from "../../../core/src/gate/limits.ts";
+import { rulingOf } from "../../../contracts/src/rulings/rulings-155.ts";
 // (F153, phase 23) — the parity run.log composes the banner and the rail the
 // way the as-is engine wrote them, through the faithful banner port.
 import { pythonJson } from "@specstride/verification";
@@ -150,10 +167,12 @@ import { approvalCommitStanding } from "./approval-commit.ts";
 import { restoreMissingState, snapshotWorkspaceState, stateRestoredNote } from "./state-guard.ts";
 import { isParallelConfigurationError, launchTheParallelLayer } from "./parallel-launch.ts";
 import {
+  FROZEN_SIGNATURE_K_DEFAULT,
   leverBoundLaunchOf,
   proposerNameOf,
   rejectionsConfigurationOf,
   rejectionsConfigurationOfResolved,
+  rulingRootAt,
   type RejectionsConfiguration155,
 } from "./loop-config.ts";
 import { resolveConfiguration } from "@specstride/config";
@@ -2242,6 +2261,45 @@ export function theInPassScanLine(namesIt: boolean): string {
 /** The key of one red-gate notice (`keyOf`, KY table), or `null`. */
 export type NoticeKey155 = NoticeKey;
 
+/**
+ * T108 (spec 155) — the stop reason the frozen-signature stop ends with: the
+ * member CQ-155-02 ruled (A: `frozen_signature`, spec.md "Clarifications").
+ * A PROPOSAL until the owner versions it into §E.3 and `stop-reasons.json`
+ * (CQ-155-22): it appears only behind `loop.stop.frozenSignature`, which is
+ * off by default and under `parity` (F155-SC-017), so T012 holds.
+ */
+export const FROZEN_SIGNATURE_STOP_REASON = "frozen_signature" as const;
+/** T108 (spec 155) — the engine exit of the stop: that of a blocked run (F155-FR-039, CQ-155-02 A). */
+export const FROZEN_SIGNATURE_ENGINE_EXIT = 2 as const;
+
+/**
+ * T108 (spec 155) — the marks a notice PRINTS (D4's text form, T090), read
+ * back from its lines: `marks: baseline <id>, …`, `marks: out-of-scope …`,
+ * `marks: scope not derivable …`, each as the runner printed the id. The
+ * `keyOf` of the KY table reads them (KY-1, KY-4). A notice written with the
+ * marks off prints none, so no id is marked and `baseline: not captured`
+ * stands (plan.md "Baseline failures and the key").
+ */
+function marksOfTheNoticeText(notice: string): NoticeMarks {
+  const marks: Record<string, NoticeMark[]> = {};
+  let fenced = false;
+  for (const line of notice.replace(/\r\n?/g, "\n").split("\n")) {
+    if (line.startsWith("```")) {
+      fenced = !fenced;
+      continue;
+    }
+    if (fenced) continue;
+    const listed = /^marks: (baseline|out-of-scope|scope not derivable) (.+?)\s*$/.exec(line);
+    if (listed === null) continue;
+    const mark =
+      listed[1] === "scope not derivable" ? "scope-not-derivable" : (listed[1] as NoticeMark);
+    for (const id of listed[2]!.split(", ")) {
+      (marks[id] ??= []).push(mark);
+    }
+  }
+  return marks;
+}
+
 /** The baseline capture record of a phase (`specstride.baseline-capture/1`, data-model.md D6). */
 export type BaselineCapture155 = BaselineCaptureRecord;
 
@@ -2362,6 +2420,11 @@ export async function runFeature(
   // and after `emit`, `say` and `inControl` exist; the seam in force is
   // decided there. Until then the seams are the given ones.
   let seams155 = seamsOf155(seams);
+  // T108 (spec 155) — the ruling record in force for the key of a notice:
+  // the harness's copy where the `rulingsRoot` seam gives one, else the
+  // shipped record (`rulingOf` reads a `null` root as the shipped one).
+  const rulingsRootOfTheSeams = () =>
+    seams.rulingsRoot === undefined ? undefined : rulingRootAt(seams.rulingsRoot);
   const workdir = launch.workdir;
   const featureDirectory = featureDirectoryOf(workdir);
   const slug = featureDirectory.split("/").pop() as string;
@@ -2487,6 +2550,9 @@ export async function runFeature(
   });
 
   const inControl = (path: string): string => join(controlRoot, path);
+  // The red-gate notices of the phase attempts (`phase<N>.<k>.md`), the
+  // durable records the frozen-signature stop reads (T108, spec 155).
+  const feedbackDirectory = inControl(join("features", slug, "feedback"));
   const write = (path: string, text: string): void => {
     mkdirSync(dirname(path), { recursive: true });
     writeFileSync(path, text);
@@ -2573,6 +2639,29 @@ export async function runFeature(
       } catch {
         // Best effort: a reset that cannot move the records leaves them
         // where they stand; the launch itself never fails on this.
+      }
+    }
+    // T105, T108 (spec 155) — the same reset sets the NOTICES of the phase
+    // attempts aside the same way (F155-FR-043): the red-gate notices of
+    // `features/<slug>/feedback/` move by rename into `feedback/reset-<at>/`.
+    // The streak of the frozen-signature stop is derived from the notices a
+    // listing of that directory names at its top level, so after the reset
+    // it reads none from before — and the first attempt after the reset
+    // writes `phase<N>.1.md` beside the set-aside ones, never over the
+    // notice of the attempt 1 before it.
+    const feedbackResetDirectory = inControl(
+      join("features", slug, "feedback", `reset-${atOfTheReset}`),
+    );
+    if (existsSync(feedbackDirectory)) {
+      try {
+        mkdirSync(feedbackResetDirectory, { recursive: true });
+        for (const name of readdirSync(feedbackDirectory)) {
+          if (name.startsWith("reset-")) continue;
+          renameSync(join(feedbackDirectory, name), join(feedbackResetDirectory, name));
+        }
+      } catch {
+        // Best effort, as above: a reset that cannot move the notices leaves
+        // them where they stand; the launch itself never fails on this.
       }
     }
     void setAsideBlockRecords(gatePorts, atOfTheReset);
@@ -3226,6 +3315,15 @@ export async function runFeature(
       diagnosticianInputOf: (record: string): string => reducedGateDeathOf(record) ?? record,
     });
   }
+
+  /* --- T108 (spec 155) — the frozen-signature stop (F155-FR-037, -043) --- */
+
+  // The switch `loop.stop.frozenSignature` (off by default and under
+  // `parity`; it refuses `on` while CQ-155-03, -16, -20 and -21 are open,
+  // T016). K comes through the narrowing reader of T018: the default 3,
+  // lowered by a project file and never raised (F155-FR-036, -010).
+  const frozenSignatureOn = rejections155.switches["loop.stop.frozenSignature"].on;
+  const frozenSignatureK = rejections155.frozenSignatureK.value ?? FROZEN_SIGNATURE_K_DEFAULT;
   if (recordedLoop === undefined || recordedLoop.strategy === "micro") {
     for (const phase of phases.map((held) => held.number)) {
       const { hash } = writeCheckManifest({
@@ -4015,7 +4113,6 @@ export async function runFeature(
       write(ledgerPath, JSON.stringify(ledger));
     },
   });
-  const feedbackDirectory = inControl(join("features", slug, "feedback"));
   const feedback = new Map<number, { ordinal: number; text: string; live: boolean }[]>();
   // A resume reads the feedback of the attempts before it from the disk.
   for (const name of existsSync(feedbackDirectory) ? readdirSync(feedbackDirectory).sort() : []) {
@@ -4030,6 +4127,83 @@ export async function runFeature(
     });
     held.sort((left, right) => left.ordinal - right.ordinal);
     feedback.set(phase, held);
+  }
+
+  /* --- T108 (spec 155) — the key of a notice and the streak of a phase ----- */
+  // The two ruling rows the key reads (KY-3 by CQ-155-20, the flaky ids by
+  // CQ-155-21), from the ruling record in force — the harness's copy where
+  // the `rulingsRoot` seam gives one, else the shipped record.
+  const noticeKeyRulings155: NoticeKeyRulings = Object.freeze({
+    "CQ-155-20": rulingOf("CQ-155-20", rulingsRootOfTheSeams())?.answer ?? null,
+    "CQ-155-21": rulingOf("CQ-155-21", rulingsRootOfTheSeams())?.answer ?? null,
+  });
+  // The key of the notice of one attempt (`keyOf` over the KY table): the
+  // notice is read from the control plane — the DURABLE record, never the
+  // text held in memory — with the marks it prints (`marks: …`, D4's text
+  // form, where `loop.digest.marks` is on) and the ruling record. A notice
+  // that is not there gives `null`: nothing is invented.
+  const keyOfTheNotice = (phase: number, ordinal: number): NoticeKey155 | null => {
+    const file = inControl(
+      join("features", slug, "feedback", `phase${String(phase)}.${String(ordinal)}.md`),
+    );
+    if (!existsSync(file)) return null;
+    const text = readFileSync(file, "utf8");
+    if (noticeKindOf(text) !== "gate-failed") return null;
+    const digest = failingTestIdsOf(text);
+    return keyOf(digest, marksOfTheNoticeText(text), noticeKeyRulings155, text);
+  };
+  // The streak of the phase from its durable notices: the names the
+  // `feedback/` directory holds at its top level (`noticeOrdinalsOf`; the
+  // `reset-<at>/` directory of `--reset-counts` names none, F155-FR-043), up
+  // to and including the ordinal of this rejection, each read for its kind.
+  const streakRecordsOf = (phase: number, upTo: number): readonly StreakRecord[] =>
+    noticeOrdinalsOf(existsSync(feedbackDirectory) ? readdirSync(feedbackDirectory) : [], phase)
+      .filter((ordinal) => ordinal <= upTo)
+      .map((ordinal) => {
+        const text = readFileSync(
+          join(feedbackDirectory, `phase${String(phase)}.${String(ordinal)}.md`),
+          "utf8",
+        );
+        return { ordinal, kind: noticeKindOf(text), text };
+      });
+  // The seam of the order (`limits.ts` `frozenStreakOf`): the FS table over
+  // the notices. With the switch off it is `continue` on every call, so the
+  // order is exactly as before (the seam guard, T032).
+  const frozenStreakOfThePhase = (facts: {
+    readonly phase: number;
+    readonly ordinal: number;
+    readonly kind: string;
+  }) => {
+    if (!frozenSignatureOn || facts.kind !== "gate-failed") return FROZEN_STREAK_CONTINUE;
+    const records = streakRecordsOf(facts.phase, facts.ordinal);
+    // The newest record is this rejection's own notice; where it is not
+    // (the notice of the attempt is missing), the newest attempt is not a
+    // gate death with a key: continue (FS-1).
+    if (records.length === 0 || records[records.length - 1]!.ordinal !== facts.ordinal) {
+      return FROZEN_STREAK_CONTINUE;
+    }
+    const verdict = frozenSignatureOf({
+      switchOn: true,
+      records,
+      k: frozenSignatureK,
+      keyOf: (record) => seams155.keyOfTheNotice(facts.phase, record.ordinal),
+    });
+    return verdict.choice === "continue"
+      ? FROZEN_STREAK_CONTINUE
+      : Object.freeze({
+          choice: "end-phase" as const,
+          ruleId: verdict.ruleId,
+          key: verdict.key,
+          k: verdict.k,
+          firstOrdinal: verdict.firstOrdinal,
+          lastOrdinal: verdict.lastOrdinal,
+        });
+  };
+  // A seam handed in wins (the trial harness and the seam guard); else, where
+  // the switch is on, the engine's own key. With the switch off the default
+  // stands: no notice is keyed.
+  if (frozenSignatureOn && seams.keyOfTheNotice === undefined) {
+    seams155 = seamsOf155({ ...seams, keyOfTheNotice: keyOfTheNotice });
   }
 
   /* --- the redactor: the prompt of the critic and the commit share it - */
@@ -8929,6 +9103,9 @@ export async function runFeature(
         },
         emitMalformed: (event: Readonly<Record<string, unknown>>) =>
           emit("critic.malformed", event),
+        // T108 (spec 155) — the frozen-signature stop between places 2 and 3
+        // (F155-FR-037): the FS table over the durable notices of the phase.
+        frozenStreakOf: frozenStreakOfThePhase,
         writeLine: (line: string) => {
           say(line);
           // (F153, phase 23) — the as-is engine stamped the rail after the
@@ -9017,14 +9194,26 @@ export async function runFeature(
       }
       return { go: "next-attempt" as const };
     }
-    // T029 of spec 155 — `end-phase` is returned only where the caller hands
-    // `afterARejection` a `frozenStreakOf` seam, and this engine hands none
-    // yet (its default is `continue`): Phase 10 of spec 155 (T108, T113)
-    // passes the seam and maps the outcome to the phase outcome `blocked`.
+    // T108 of spec 155 — the frozen-signature stop ended the phase (FS-2):
+    // K consecutive gate deaths of the phase carry one key (F155-FR-037). The
+    // phase ends here, not approved: no planner `next`, no archive (the
+    // archive rule of the last attempt is F101-FR-014's, B-0336), no count
+    // beyond the rejection's own (F155-FR-038, -044). Until Phase 11 (T113,
+    // T118) maps it to the phase outcome `blocked` with its trail and the
+    // ruled blocked reason, the phase ends as a halt does, with engine exit 2
+    // and the stop reason CQ-155-02 ruled (A: `frozen_signature`); the run
+    // loop ends the run on it as on any halt.
     if (decision.go === "end-phase") {
-      throw new Error(
-        "afterARejection returned end-phase without a frozen-signature seam (F155-FR-038)",
+      say(
+        `[${slug}] phase ${String(phase)} ended by the frozen-signature stop (${decision.streak.ruleId}): ` +
+          `${String(decision.streak.k)} consecutive equal gate failures, attempts ` +
+          `${String(decision.streak.firstOrdinal)}–${String(decision.streak.lastOrdinal)}; not approved`,
       );
+      return {
+        go: "halt" as const,
+        exitCode: FROZEN_SIGNATURE_ENGINE_EXIT,
+        stopReason: FROZEN_SIGNATURE_STOP_REASON,
+      };
     }
     // F152-FR-006 — the halt of the commit-gate table is a BLOCKED path: the
     // event `blocked` carries the closed-set reason and what the run needs,
