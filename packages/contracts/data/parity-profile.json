@@ -2270,11 +2270,13 @@
       "keys": [
         "loop.rejections.reportRows"
       ],
-      "keyNote": "`loop.rejections.reportRows`. Register row to come: the register ends at DV-120 (its map at DV-122); the owner assigns the id (CQ-155-19 A).",
+      "keyNote": "`loop.rejections.reportRows`. Register row DV-132 (CQ-155-17 A; CQ-155-19 A reconciled 2026-12-09: the map's highest id is DV-131, feature 153's pending requests, so the rows of 155 start at DV-132).",
       "default": "off",
       "parity": "off",
       "owner": "155",
-      "registerRows": [],
+      "registerRows": [
+        "DV-132"
+      ],
       "outputFields155": "the five source-class rows, `unclassified`, the notice rows, the frozen-run rows, the shares"
     },
     {
@@ -2285,11 +2287,13 @@
         "budget.lever.bound",
         "budget.lever.bound.diagnosticianCalls"
       ],
-      "keyNote": "`budget.lever.bound` (with `budget.lever.bound.diagnosticianCalls`, default 1, the serial loop’s count, raised only by a pin or a flag and lowered by a project file; under `parity` not used). Register row to come: the register ends at DV-120 (its map at DV-122); the owner assigns the id (CQ-155-19 A).",
+      "keyNote": "`budget.lever.bound` (with `budget.lever.bound.diagnosticianCalls`, default 1, the serial loop’s count, raised only by a pin or a flag and lowered by a project file; under `parity` not used). Register row DV-133 (CQ-155-17 A; CQ-155-19 A reconciled 2026-12-09: the map's highest id is DV-131, feature 153's pending requests, so the rows of 155 start at DV-132).",
       "default": "off",
       "parity": "off",
       "owner": "155",
-      "registerRows": [],
+      "registerRows": [
+        "DV-133"
+      ],
       "outputFields155": "the launch line, the lever call record"
     },
     {
@@ -2299,11 +2303,13 @@
       "keys": [
         "loop.digest.markerNotOk"
       ],
-      "keyNote": "`loop.digest.markerNotOk` — CQ-155-05 A (fixes L-5); under `parity` the vocabulary is `v1`. Register row to come: the register ends at DV-120 (its map at DV-122); the owner assigns the id (CQ-155-19 A).",
+      "keyNote": "`loop.digest.markerNotOk` — CQ-155-05 A (fixes L-5); under `parity` the vocabulary is `v1`. Register row DV-134 (CQ-155-17 A; CQ-155-19 A reconciled 2026-12-09: the map's highest id is DV-131, feature 153's pending requests, so the rows of 155 start at DV-132).",
       "default": "off",
       "parity": "off",
       "owner": "155",
-      "registerRows": [],
+      "registerRows": [
+        "DV-134"
+      ],
       "outputFields155": "the `not ok` marker lines"
     },
     {
