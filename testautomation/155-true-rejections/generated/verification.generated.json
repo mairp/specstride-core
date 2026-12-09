@@ -2,7 +2,7 @@
   "kind": "verification-test-scaffold",
   "obligations": [
     {
-      "id": "VO-a0b167842fd025aa6825",
+      "id": "VO-4fd4792f110a857a2beb",
       "kind": "positive",
       "level": "contract",
       "oracle": [
@@ -15,7 +15,7 @@
       ]
     },
     {
-      "id": "VO-b17683a6b605b2e67c3e",
+      "id": "VO-39e2efd6e9462c290bb0",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -29,7 +29,7 @@
       ]
     },
     {
-      "id": "VO-46a153726185a6fd4e9c",
+      "id": "VO-e016f0cc11819f9763de",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -43,7 +43,7 @@
       ]
     },
     {
-      "id": "VO-ddd819621e5f41e6f047",
+      "id": "VO-104039205555a5c7b63e",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -57,7 +57,7 @@
       ]
     },
     {
-      "id": "VO-16485673f5deca383f74",
+      "id": "VO-105c6aeed681c128712d",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -71,7 +71,7 @@
       ]
     },
     {
-      "id": "VO-75ad015dceb3bf5ba390",
+      "id": "VO-278c1456c0cd5e6fe6ee",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -85,7 +85,7 @@
       ]
     },
     {
-      "id": "VO-f6f90592a00c37930153",
+      "id": "VO-763af27681e51566c6b0",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -99,7 +99,7 @@
       ]
     },
     {
-      "id": "VO-12602d694363a8e43192",
+      "id": "VO-b57ef91e9da46663fec1",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -113,7 +113,7 @@
       ]
     },
     {
-      "id": "VO-15dab11b4b383a6761d8",
+      "id": "VO-63e1f5b5d7918c59d8ff",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -127,7 +127,7 @@
       ]
     },
     {
-      "id": "VO-d3abca613de9a58a281c",
+      "id": "VO-286775e077a5645f3a69",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -141,7 +141,7 @@
       ]
     },
     {
-      "id": "VO-e808e0c7cf129ca2d61d",
+      "id": "VO-ec07c2d53782fe1b7ec2",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -155,7 +155,7 @@
       ]
     },
     {
-      "id": "VO-989cf4fcc129bac1c43d",
+      "id": "VO-0e863e95b0b62b5b587e",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -169,7 +169,7 @@
       ]
     },
     {
-      "id": "VO-f8e8306178753d0f615b",
+      "id": "VO-1e874f8c725a9e7cb786",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -183,7 +183,7 @@
       ]
     },
     {
-      "id": "VO-e73d38d4bdf172a7a07b",
+      "id": "VO-4b7159260402d4269483",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -197,7 +197,7 @@
       ]
     },
     {
-      "id": "VO-055c4bdb93b0768be023",
+      "id": "VO-a0b00696384520c0dbdc",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -211,7 +211,7 @@
       ]
     },
     {
-      "id": "VO-79dcf9a3fe84dd6cd87e",
+      "id": "VO-4e18a9295d097cb79179",
       "kind": "positive",
       "level": "contract",
       "oracle": [
@@ -224,7 +224,7 @@
       ]
     },
     {
-      "id": "VO-9470e6751c23c0ff2af5",
+      "id": "VO-a5ac653beccff414344b",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -238,7 +238,7 @@
       ]
     },
     {
-      "id": "VO-50f546c822d295b17ae9",
+      "id": "VO-b4b50ee5f0fc1fbe5a44",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -252,7 +252,7 @@
       ]
     },
     {
-      "id": "VO-e286bbb8334b3ce6d7a2",
+      "id": "VO-c26668d46fca58206b42",
       "kind": "positive",
       "level": "contract",
       "oracle": [
@@ -265,7 +265,7 @@
       ]
     },
     {
-      "id": "VO-04761b02d2227ed6a5ba",
+      "id": "VO-194d9034d10178644a7c",
       "kind": "positive",
       "level": "contract",
       "oracle": [
@@ -278,7 +278,7 @@
       ]
     },
     {
-      "id": "VO-910858267eb0f648cc57",
+      "id": "VO-f98c1875571ec8ed84d5",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -292,7 +292,7 @@
       ]
     },
     {
-      "id": "VO-15e142ca4b377a83c0b0",
+      "id": "VO-8539b14c59f8c1855373",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -306,7 +306,7 @@
       ]
     },
     {
-      "id": "VO-282f58bef8f2625b2757",
+      "id": "VO-8ef215abb846edcb6ef4",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -320,7 +320,7 @@
       ]
     },
     {
-      "id": "VO-1aee92b256ce5a9906ca",
+      "id": "VO-2fe539083a44f9b87c13",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -334,7 +334,7 @@
       ]
     },
     {
-      "id": "VO-e0931020dde38916eadb",
+      "id": "VO-3ccfc8988200c5cadefe",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -348,7 +348,7 @@
       ]
     },
     {
-      "id": "VO-b141ef7b7f922a860e35",
+      "id": "VO-e2d89f98697962f03bca",
       "kind": "positive",
       "level": "contract",
       "oracle": [
@@ -361,7 +361,7 @@
       ]
     },
     {
-      "id": "VO-1ab73c5b71311d6bcc5d",
+      "id": "VO-ba258c4c12e091d3a37d",
       "kind": "positive",
       "level": "contract",
       "oracle": [
@@ -374,7 +374,7 @@
       ]
     },
     {
-      "id": "VO-87f30f688d565c49e092",
+      "id": "VO-99ba6cdcf408f0ccad73",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -388,7 +388,7 @@
       ]
     },
     {
-      "id": "VO-6dde18184f9c647a9c2e",
+      "id": "VO-1e1741a2c3a32150a200",
       "kind": "positive",
       "level": "contract",
       "oracle": [
@@ -401,7 +401,7 @@
       ]
     },
     {
-      "id": "VO-dc0e39671722415228e2",
+      "id": "VO-7c13c6758f1bc056893f",
       "kind": "positive",
       "level": "contract",
       "oracle": [
@@ -414,7 +414,7 @@
       ]
     },
     {
-      "id": "VO-fe6e245d4cff16aa8e02",
+      "id": "VO-f7dcb626b4f92c66c533",
       "kind": "positive",
       "level": "contract",
       "oracle": [
@@ -427,7 +427,7 @@
       ]
     },
     {
-      "id": "VO-29e75d7c42ea0eb64d3b",
+      "id": "VO-891124b87d04b8ecd3ff",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -441,7 +441,7 @@
       ]
     },
     {
-      "id": "VO-1bd0d6b432502c9710e7",
+      "id": "VO-3861d40153779f8ddb6b",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -455,7 +455,7 @@
       ]
     },
     {
-      "id": "VO-23fe9ee0b14e9fa9916e",
+      "id": "VO-92b3b709fb1a34b47fa4",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -469,7 +469,7 @@
       ]
     },
     {
-      "id": "VO-40297936c7461218a19e",
+      "id": "VO-5ae60ebbf853ce0a79d2",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -483,7 +483,7 @@
       ]
     },
     {
-      "id": "VO-cbcb7d87ac988c2320c0",
+      "id": "VO-e4d2672bdd47df47afdd",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -497,7 +497,7 @@
       ]
     },
     {
-      "id": "VO-aae41f172a71cba67638",
+      "id": "VO-ed328844f6ed60364d00",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -511,7 +511,7 @@
       ]
     },
     {
-      "id": "VO-bee71a2ec75738fb9f2f",
+      "id": "VO-e41156058d44e2177785",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -525,7 +525,7 @@
       ]
     },
     {
-      "id": "VO-0ce00851cbe5b68b3837",
+      "id": "VO-84b7101283fdcc050d5f",
       "kind": "positive",
       "level": "contract",
       "oracle": [
@@ -538,7 +538,7 @@
       ]
     },
     {
-      "id": "VO-e10f9d4869d2e3b1b9f8",
+      "id": "VO-22c7d9cf0d2f1f7e2d24",
       "kind": "positive",
       "level": "contract",
       "oracle": [
@@ -551,7 +551,7 @@
       ]
     },
     {
-      "id": "VO-248b61cd299e0157dcc4",
+      "id": "VO-9a6c28d410717dc1398e",
       "kind": "positive",
       "level": "contract",
       "oracle": [
@@ -564,7 +564,7 @@
       ]
     },
     {
-      "id": "VO-8f14c495a4b0f15b3e98",
+      "id": "VO-4aff054b5ba22d2c05d4",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -578,7 +578,7 @@
       ]
     },
     {
-      "id": "VO-01bda9dd832620ebd26d",
+      "id": "VO-ec7c6ef8fad3c1837d65",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -592,7 +592,7 @@
       ]
     },
     {
-      "id": "VO-66597be8173ee5243cbb",
+      "id": "VO-d49a133e92d941fa31c1",
       "kind": "positive",
       "level": "contract",
       "oracle": [
@@ -605,7 +605,7 @@
       ]
     },
     {
-      "id": "VO-82d4b59a9e41c383ac2c",
+      "id": "VO-9aa0b4f952472529d39c",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -619,7 +619,7 @@
       ]
     },
     {
-      "id": "VO-44d7a7e407a2aad8ad1f",
+      "id": "VO-fdeb76e6d35c40fbad84",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -633,7 +633,7 @@
       ]
     },
     {
-      "id": "VO-96e29d6311f3df187609",
+      "id": "VO-6a0effa2c01e7122b14d",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -647,7 +647,7 @@
       ]
     },
     {
-      "id": "VO-b299d87c970a1e336e0a",
+      "id": "VO-6308c41cf0bb4d98f898",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -661,7 +661,7 @@
       ]
     },
     {
-      "id": "VO-04d0601e6dc2d0064c2f",
+      "id": "VO-6c518d53d64b14ecb0bb",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -675,7 +675,7 @@
       ]
     },
     {
-      "id": "VO-4d75ff4f0be00c60083a",
+      "id": "VO-a5d2ef5e2cbdd3c3bdb2",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -689,7 +689,7 @@
       ]
     },
     {
-      "id": "VO-8417864e689ecfcabee7",
+      "id": "VO-96e2acdd50c9d6d9af33",
       "kind": "positive",
       "level": "contract",
       "oracle": [
@@ -702,7 +702,7 @@
       ]
     },
     {
-      "id": "VO-b1f4af25bb14365c5660",
+      "id": "VO-0f3b60f9b3c430f2f2e1",
       "kind": "positive",
       "level": "contract",
       "oracle": [
@@ -715,7 +715,7 @@
       ]
     },
     {
-      "id": "VO-7cce610f092ef924f89b",
+      "id": "VO-e26b020954f14dd90f9b",
       "kind": "positive",
       "level": "contract",
       "oracle": [
@@ -728,7 +728,7 @@
       ]
     },
     {
-      "id": "VO-81307214509a1fea4d3f",
+      "id": "VO-3de5d1a26957ccdf5350",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -742,7 +742,7 @@
       ]
     },
     {
-      "id": "VO-7ec0f6e937ecfe4e3db2",
+      "id": "VO-905915dafc9da536385e",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -756,7 +756,7 @@
       ]
     },
     {
-      "id": "VO-aea0f2662fcc624e985d",
+      "id": "VO-90af82f31048d1daa2f4",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -770,7 +770,7 @@
       ]
     },
     {
-      "id": "VO-053add2a80dbb502e0f6",
+      "id": "VO-7fdd5da9b071078b447a",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -784,7 +784,7 @@
       ]
     },
     {
-      "id": "VO-fc93632117d9592c228c",
+      "id": "VO-8d5029909f67935bdeea",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -798,7 +798,7 @@
       ]
     },
     {
-      "id": "VO-83c60909b31b37d2af2f",
+      "id": "VO-7a11f7fb8256c98b3f61",
       "kind": "positive",
       "level": "contract",
       "oracle": [
@@ -811,7 +811,7 @@
       ]
     },
     {
-      "id": "VO-6ed0f9302fc3f318dc11",
+      "id": "VO-bba85bd689ef47bc7092",
       "kind": "positive",
       "level": "contract",
       "oracle": [
@@ -824,7 +824,7 @@
       ]
     },
     {
-      "id": "VO-7a8a9f20ef65e2f10583",
+      "id": "VO-3ea425293370747e0de0",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -838,7 +838,7 @@
       ]
     },
     {
-      "id": "VO-5e56d4a0f6ecf0327773",
+      "id": "VO-5b76b3aa2c74b302b128",
       "kind": "positive",
       "level": "contract",
       "oracle": [
@@ -851,7 +851,7 @@
       ]
     },
     {
-      "id": "VO-2e6be8609719e830da86",
+      "id": "VO-54b4915086f1522e3308",
       "kind": "positive",
       "level": "contract",
       "oracle": [
@@ -864,7 +864,7 @@
       ]
     },
     {
-      "id": "VO-e8aaf0eef34595405233",
+      "id": "VO-908afb3dbed1ac5d7b76",
       "kind": "positive",
       "level": "contract",
       "oracle": [
@@ -877,7 +877,7 @@
       ]
     },
     {
-      "id": "VO-5b5e7f39069d97b0a8e5",
+      "id": "VO-c670d527ffdc8a812a70",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -891,7 +891,7 @@
       ]
     },
     {
-      "id": "VO-2d20ed7ce88fd12da669",
+      "id": "VO-aa8a5850c6b7bb56eebe",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -905,7 +905,7 @@
       ]
     },
     {
-      "id": "VO-8ca18b04e33b5fdf851f",
+      "id": "VO-dda3bcb94ac964e45575",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -919,7 +919,7 @@
       ]
     },
     {
-      "id": "VO-30fe98c18ad3bec99c0f",
+      "id": "VO-dedb9315b799684a46d5",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -933,7 +933,7 @@
       ]
     },
     {
-      "id": "VO-5924eb61bd631ee4996b",
+      "id": "VO-16ee0b6a86476bcb6333",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -947,7 +947,7 @@
       ]
     },
     {
-      "id": "VO-a2d451cd0adddb7265d7",
+      "id": "VO-c468ee897671632d5a82",
       "kind": "positive",
       "level": "contract",
       "oracle": [
@@ -960,7 +960,7 @@
       ]
     },
     {
-      "id": "VO-3c4de06c28934cb4b8e0",
+      "id": "VO-b5c80c516b2b9c8fb5ce",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -974,7 +974,7 @@
       ]
     },
     {
-      "id": "VO-2f5d6254ec7857a83ecf",
+      "id": "VO-f7abd04ef33e9c6b794d",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -988,7 +988,7 @@
       ]
     },
     {
-      "id": "VO-8e9b513f1d9d713b8843",
+      "id": "VO-e36f679e3b7ca299c9ea",
       "kind": "positive",
       "level": "contract",
       "oracle": [
@@ -1001,7 +1001,7 @@
       ]
     },
     {
-      "id": "VO-564382c1a126a7d43dab",
+      "id": "VO-59dae27431eeb9fe1519",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -1015,7 +1015,7 @@
       ]
     },
     {
-      "id": "VO-b0117a9292b5c09b8e10",
+      "id": "VO-34ff2a05044e24cdba41",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -1029,7 +1029,7 @@
       ]
     },
     {
-      "id": "VO-dd6ac83d2b7cd0f3c271",
+      "id": "VO-fcbf2a41b64acb975018",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -1043,7 +1043,7 @@
       ]
     },
     {
-      "id": "VO-3535b68586d823122ef8",
+      "id": "VO-8fca4b3baee5021619ef",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -1057,7 +1057,7 @@
       ]
     },
     {
-      "id": "VO-327830da306a25b804bb",
+      "id": "VO-41a9d3694bb564ea94b0",
       "kind": "positive",
       "level": "contract",
       "oracle": [
@@ -1070,7 +1070,7 @@
       ]
     },
     {
-      "id": "VO-a99c2d2b2011c8c40eb8",
+      "id": "VO-c4e9f545f7f5afd10064",
       "kind": "positive",
       "level": "contract",
       "oracle": [
@@ -1083,7 +1083,7 @@
       ]
     },
     {
-      "id": "VO-f71fd6517565fd0c6ef8",
+      "id": "VO-9312865c7527fe3f5135",
       "kind": "positive",
       "level": "contract",
       "oracle": [
@@ -1096,7 +1096,7 @@
       ]
     },
     {
-      "id": "VO-8ca5fbcbf31c95f1b863",
+      "id": "VO-9d96228880d554bc4050",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -1110,7 +1110,7 @@
       ]
     },
     {
-      "id": "VO-3aec39347e2f2146105e",
+      "id": "VO-3c2af6bed62872e911c5",
       "kind": "positive",
       "level": "contract",
       "oracle": [
@@ -1123,7 +1123,7 @@
       ]
     },
     {
-      "id": "VO-61275d47c668d3182bd2",
+      "id": "VO-7f6fbdec9786096e2816",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -1137,7 +1137,7 @@
       ]
     },
     {
-      "id": "VO-1a4bc55213c44de6a259",
+      "id": "VO-1e464564cd4edc1656b4",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -1151,7 +1151,7 @@
       ]
     },
     {
-      "id": "VO-e6d6a09fa0ee400b53c7",
+      "id": "VO-36a950724bc608df815a",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -1165,7 +1165,7 @@
       ]
     },
     {
-      "id": "VO-49a77ecc0f2de689923a",
+      "id": "VO-eab9c5c5980d66445b44",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -1179,7 +1179,7 @@
       ]
     },
     {
-      "id": "VO-b22b1b41d93de9431972",
+      "id": "VO-7906f37c157403f9a0e5",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -1193,7 +1193,7 @@
       ]
     },
     {
-      "id": "VO-dc98fcc845ff24f5f9a0",
+      "id": "VO-056fd332ea7fb427c430",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -1207,7 +1207,7 @@
       ]
     },
     {
-      "id": "VO-8fe1085eb41e3ba80fbc",
+      "id": "VO-7c965d11ddcae74ecd97",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -1221,7 +1221,7 @@
       ]
     },
     {
-      "id": "VO-86923ddf229f4adfb8cb",
+      "id": "VO-1df829b0654e7fa2608c",
       "kind": "positive",
       "level": "contract",
       "oracle": [
@@ -1234,7 +1234,7 @@
       ]
     },
     {
-      "id": "VO-08963223bdd6b3ce7bb3",
+      "id": "VO-5a57d0e9e8d7e6c7ed34",
       "kind": "positive",
       "level": "contract",
       "oracle": [
@@ -1247,7 +1247,7 @@
       ]
     },
     {
-      "id": "VO-17e2df4d43d0804cabeb",
+      "id": "VO-14b447effaf40db7c39e",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -1261,7 +1261,7 @@
       ]
     },
     {
-      "id": "VO-642667d06d0a15ac0a4d",
+      "id": "VO-6e63e86b75be761dc915",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -1275,7 +1275,7 @@
       ]
     },
     {
-      "id": "VO-08d62f4093fa6a835357",
+      "id": "VO-c7ca9e2af525d41fc59b",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -1289,7 +1289,7 @@
       ]
     },
     {
-      "id": "VO-1b57abc63a94099f5adc",
+      "id": "VO-2adb72adac05822a1730",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -1303,7 +1303,7 @@
       ]
     },
     {
-      "id": "VO-9aff37a236fddb43148b",
+      "id": "VO-b22defc07d7fd9a5b601",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -1317,7 +1317,7 @@
       ]
     },
     {
-      "id": "VO-45df1621ea6e429c0f4e",
+      "id": "VO-680709eea3ce7ccea696",
       "kind": "positive",
       "level": "contract",
       "oracle": [
@@ -1330,7 +1330,7 @@
       ]
     },
     {
-      "id": "VO-51379680ef31e69c234b",
+      "id": "VO-9b04194fe0faca694c06",
       "kind": "positive",
       "level": "contract",
       "oracle": [
@@ -1343,7 +1343,7 @@
       ]
     },
     {
-      "id": "VO-3e92e6b1a3718a65e1ad",
+      "id": "VO-26db7c8fd65c6b462b04",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -1357,7 +1357,7 @@
       ]
     },
     {
-      "id": "VO-8726d549798e53ac575c",
+      "id": "VO-6a7e494c27482ca2b8c7",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -1371,7 +1371,7 @@
       ]
     },
     {
-      "id": "VO-05ef4ef57955b68aae7f",
+      "id": "VO-c8cd506597070c221e9d",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -1385,7 +1385,7 @@
       ]
     },
     {
-      "id": "VO-421d96e3e73249231a35",
+      "id": "VO-535946515bfde9a8a7f2",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -1399,7 +1399,7 @@
       ]
     },
     {
-      "id": "VO-e22ae9a323a74bb315fc",
+      "id": "VO-639d4c19a7186732dd6e",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -1413,7 +1413,7 @@
       ]
     },
     {
-      "id": "VO-e2a0438979218b87c4aa",
+      "id": "VO-8b554d6fb8e69b996a16",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -1427,7 +1427,7 @@
       ]
     },
     {
-      "id": "VO-e021f70b864bc3fa766e",
+      "id": "VO-664e523b0057fe213a5e",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -1441,7 +1441,7 @@
       ]
     },
     {
-      "id": "VO-8ce8b8a8e10751066b6a",
+      "id": "VO-247e1c2fb63bc7420ce7",
       "kind": "positive",
       "level": "contract",
       "oracle": [
@@ -1454,7 +1454,7 @@
       ]
     },
     {
-      "id": "VO-41aebbf06b5d46e7ef2d",
+      "id": "VO-86b9aa565fc8bddfc35e",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -1468,7 +1468,7 @@
       ]
     },
     {
-      "id": "VO-17e11d630e336f7ad628",
+      "id": "VO-8bfd1bb07b546c808121",
       "kind": "positive",
       "level": "contract",
       "oracle": [
@@ -1481,7 +1481,7 @@
       ]
     },
     {
-      "id": "VO-b1e3cc50539ba7a7bf36",
+      "id": "VO-bc3e38097d56cc87c024",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -1495,7 +1495,7 @@
       ]
     },
     {
-      "id": "VO-7f33de8c221296549849",
+      "id": "VO-ebd49ffab1ac689bd002",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -1509,7 +1509,7 @@
       ]
     },
     {
-      "id": "VO-258551981c2d5eae14a2",
+      "id": "VO-9a5a9b4097df3e7c8b2a",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -1523,7 +1523,7 @@
       ]
     },
     {
-      "id": "VO-b525db924e177b98ae63",
+      "id": "VO-87ad39cad8e95f98bd0d",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -1537,7 +1537,7 @@
       ]
     },
     {
-      "id": "VO-438452d6534cae6a6afd",
+      "id": "VO-830700f2044cd069c6a7",
       "kind": "positive",
       "level": "contract",
       "oracle": [
@@ -1550,7 +1550,7 @@
       ]
     },
     {
-      "id": "VO-64a060c2697f46ee40a7",
+      "id": "VO-cbe6e8c105bae116b13c",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -1564,7 +1564,7 @@
       ]
     },
     {
-      "id": "VO-a560e9ad1053accf8bc4",
+      "id": "VO-9f081de0268623003987",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -1578,7 +1578,7 @@
       ]
     },
     {
-      "id": "VO-f3990f093f1149df89b3",
+      "id": "VO-4eaefc34c8457cfebd48",
       "kind": "positive",
       "level": "contract",
       "oracle": [
@@ -1591,7 +1591,7 @@
       ]
     },
     {
-      "id": "VO-e3a4d5b12907e8c1b38a",
+      "id": "VO-b81409bba2c5f54f9ec5",
       "kind": "positive",
       "level": "contract",
       "oracle": [
@@ -1604,7 +1604,7 @@
       ]
     },
     {
-      "id": "VO-850b0b116085c2ae4f2b",
+      "id": "VO-da8dda1467f83af8cce4",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -1618,7 +1618,7 @@
       ]
     },
     {
-      "id": "VO-dce8435afb71a6661565",
+      "id": "VO-07380aec21ca6b234354",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -1632,7 +1632,7 @@
       ]
     },
     {
-      "id": "VO-3c3ee759fca967c9141a",
+      "id": "VO-3ef900c1fd9117b3e2e4",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -1646,7 +1646,7 @@
       ]
     },
     {
-      "id": "VO-039940ccefc3c3d5480c",
+      "id": "VO-b43d7d3257ab670a2f07",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -1660,7 +1660,7 @@
       ]
     },
     {
-      "id": "VO-2c577f5f6f4171afd88f",
+      "id": "VO-05eb12954c542a6acc6c",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -1674,7 +1674,7 @@
       ]
     },
     {
-      "id": "VO-ba2410d423a34beab241",
+      "id": "VO-84726ae24e6d9001c5ad",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -1688,7 +1688,7 @@
       ]
     },
     {
-      "id": "VO-6699527c55c3b275aa19",
+      "id": "VO-1872e8838be3132cb814",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -1702,7 +1702,7 @@
       ]
     },
     {
-      "id": "VO-5e2342ed505100bd56a0",
+      "id": "VO-fd0e9900155f842b5301",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -1716,7 +1716,7 @@
       ]
     },
     {
-      "id": "VO-c485de9facc4338e7107",
+      "id": "VO-ec261ff2094faa10540e",
       "kind": "positive",
       "level": "contract",
       "oracle": [
@@ -1729,7 +1729,7 @@
       ]
     },
     {
-      "id": "VO-007965ec701266cc6aad",
+      "id": "VO-b8cf77ca7b8b29d3cd16",
       "kind": "positive",
       "level": "contract",
       "oracle": [
@@ -1742,7 +1742,7 @@
       ]
     },
     {
-      "id": "VO-959efae896683aeb2a88",
+      "id": "VO-3c1fad81e5dd1ca86907",
       "kind": "positive",
       "level": "contract",
       "oracle": [
@@ -1755,7 +1755,7 @@
       ]
     },
     {
-      "id": "VO-01277b4a4893d06854c6",
+      "id": "VO-1c039de4f3de34ae1829",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -1769,7 +1769,7 @@
       ]
     },
     {
-      "id": "VO-518ba77166b6efec0fe0",
+      "id": "VO-a61742887c50e1df9859",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -1783,7 +1783,7 @@
       ]
     },
     {
-      "id": "VO-1a769457c2fc602d691c",
+      "id": "VO-4804792adbfdd20ece75",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -1797,7 +1797,7 @@
       ]
     },
     {
-      "id": "VO-894ab8e2a8e401c6ae9c",
+      "id": "VO-6ea95dc6bb26074a7d2d",
       "kind": "effect-witness",
       "level": "integration",
       "oracle": [
@@ -1809,9 +1809,546 @@
         "Observe the resulting state through an independent read path; the mutation response is not proof.",
         "Record a durable identity, lifecycle state, or content hash that could not exist before the action."
       ]
+    },
+    {
+      "id": "VO-8696e8893afd7831de94",
+      "kind": "effect-witness",
+      "level": "integration",
+      "oracle": [
+        "T133 [US5] Write `packages/core/test/signature-source-155.test.ts`: the failing test of `signatureSourceOf`: DS-0 to DS-3 (F155-FR-046, -047)."
+      ],
+      "phase": 13,
+      "title": "T133 [US5] Write `packages/core/test/signature-source-155.test.ts`: the failing test of `signatureSourceOf`: DS-0 to DS-3 (F155-FR-046, -047).",
+      "witnesses": [
+        "Observe the resulting state through an independent read path; the mutation response is not proof.",
+        "Record a durable identity, lifecycle state, or content hash that could not exist before the action."
+      ]
+    },
+    {
+      "id": "VO-18335fe824d819227090",
+      "kind": "effect-witness",
+      "level": "integration",
+      "oracle": [
+        "T134 [US5] Write `packages/core/src/gate/signature-source.ts` `signatureSourceOf(facts)` over the DS rows (F155-FR-046, -003); done when T133 passes."
+      ],
+      "phase": 13,
+      "title": "T134 [US5] Write `packages/core/src/gate/signature-source.ts` `signatureSourceOf(facts)` over the DS rows (F155-FR-046, -003); done when T133 passes.",
+      "witnesses": [
+        "Observe the resulting state through an independent read path; the mutation response is not proof.",
+        "Record a durable identity, lifecycle state, or content hash that could not exist before the action."
+      ]
+    },
+    {
+      "id": "VO-b48775884de22cd0e148",
+      "kind": "positive",
+      "level": "contract",
+      "oracle": [
+        "T135 [US5] In `packages/cli/src/engine/run-feature.ts` `signatureOfTheRecord` (:8283-8299) for a gate death, when DS-1 holds, return the canonical list of `failingTestIdsOf` joined as F101-FR-019 joins ids; on DS-2 keep the `all-tasks` fallback and its event (F155-FR-046)."
+      ],
+      "phase": 13,
+      "title": "T135 [US5] In `packages/cli/src/engine/run-feature.ts` `signatureOfTheRecord` (:8283-8299) for a gate death, when DS-1 holds, return the canonical list of `failingTestIdsOf` joined as F101-FR-019 joins ids; on DS-2 keep the `all-tasks` fallback and its event (F155-FR-046).",
+      "witnesses": [
+        "Observe independently that this criterion is true: T135 [US5] In `packages/cli/src/engine/run-feature.ts` `signatureOfTheRecord` (:8283-8299) for a gate death, when DS-1 holds, return the canonical list of `failingTestIdsOf` joined as F101-FR-019 joins ids; on DS-2 keep the `all-tasks` fallback and its event (F155-FR-046)."
+      ]
+    },
+    {
+      "id": "VO-58dbfb94bcca4b1397c4",
+      "kind": "effect-witness",
+      "level": "integration",
+      "oracle": [
+        "T136 [US5] Write `packages/cli/test/engine/signature-test-ids-155.test.ts`: a gate death with ids gets the `test-ids` signature; one with none gets `all-tasks` and `recovery.unmet-report-fallback`; a critic rejection and a commit-blocked approval keep F101-FR-019's form (F155-FR-046, -047, F155-SC-005)."
+      ],
+      "phase": 13,
+      "title": "T136 [US5] Write `packages/cli/test/engine/signature-test-ids-155.test.ts`: a gate death with ids gets the `test-ids` signature; one with none gets `all-tasks` and `recovery.unmet-report-fallback`; a critic rejection and a commit-blocked approval keep F101-FR-019's form (F155-FR-046, -047, F155-SC-005).",
+      "witnesses": [
+        "Observe the resulting state through an independent read path; the mutation response is not proof.",
+        "Record a durable identity, lifecycle state, or content hash that could not exist before the action."
+      ]
+    },
+    {
+      "id": "VO-8ae416201286cf5a9ef8",
+      "kind": "positive",
+      "level": "contract",
+      "oracle": [
+        "T137 [US5] In `packages/cli/src/engine/run-feature.ts` `diagnoseThePhase` (:4061) record each call as `specstride.lever-call/1` with the signature source and the signature's hash (F155-FR-048, -023)."
+      ],
+      "phase": 13,
+      "title": "T137 [US5] In `packages/cli/src/engine/run-feature.ts` `diagnoseThePhase` (:4061) record each call as `specstride.lever-call/1` with the signature source and the signature's hash (F155-FR-048, -023).",
+      "witnesses": [
+        "Observe independently that this criterion is true: T137 [US5] In `packages/cli/src/engine/run-feature.ts` `diagnoseThePhase` (:4061) record each call as `specstride.lever-call/1` with the signature source and the signature's hash (F155-FR-048, -023)."
+      ]
+    },
+    {
+      "id": "VO-e5dbf9a3f09303bf473c",
+      "kind": "effect-witness",
+      "level": "integration",
+      "oracle": [
+        "T138 [US5] Write `packages/cli/test/engine/stale-diagnosis-155.test.ts`: a repeated signature emits `recovery.stale-diagnosis` (:5995) and ends nothing (F155-FR-048)."
+      ],
+      "phase": 13,
+      "title": "T138 [US5] Write `packages/cli/test/engine/stale-diagnosis-155.test.ts`: a repeated signature emits `recovery.stale-diagnosis` (:5995) and ends nothing (F155-FR-048).",
+      "witnesses": [
+        "Observe the resulting state through an independent read path; the mutation response is not proof.",
+        "Record a durable identity, lifecycle state, or content hash that could not exist before the action."
+      ]
+    },
+    {
+      "id": "VO-5f964f90d393b56bb17c",
+      "kind": "effect-witness",
+      "level": "integration",
+      "oracle": [
+        "T139 [US5] Write `packages/core/test/diagnostician-cap-155.test.ts`: the failing test of `diagnosticianCapOf`: DC-1 to DC-4 (F155-FR-049)."
+      ],
+      "phase": 13,
+      "title": "T139 [US5] Write `packages/core/test/diagnostician-cap-155.test.ts`: the failing test of `diagnosticianCapOf`: DC-1 to DC-4 (F155-FR-049).",
+      "witnesses": [
+        "Observe the resulting state through an independent read path; the mutation response is not proof.",
+        "Record a durable identity, lifecycle state, or content hash that could not exist before the action."
+      ]
+    },
+    {
+      "id": "VO-8f562d4c6e4a1fa70cd8",
+      "kind": "effect-witness",
+      "level": "integration",
+      "oracle": [
+        "T140 [US5] Write `packages/core/src/lever/diagnostician-cap.ts` `diagnosticianCapOf(facts)` over `DIAGNOSTICIAN_CAP_TABLE` (F155-FR-049, -003); done when T139 passes."
+      ],
+      "phase": 13,
+      "title": "T140 [US5] Write `packages/core/src/lever/diagnostician-cap.ts` `diagnosticianCapOf(facts)` over `DIAGNOSTICIAN_CAP_TABLE` (F155-FR-049, -003); done when T139 passes.",
+      "witnesses": [
+        "Observe the resulting state through an independent read path; the mutation response is not proof.",
+        "Record a durable identity, lifecycle state, or content hash that could not exist before the action."
+      ]
+    },
+    {
+      "id": "VO-1a1017544c8689b9ac16",
+      "kind": "positive",
+      "level": "contract",
+      "oracle": [
+        "T141 [US5] In `packages/cli/src/engine/run-feature.ts` `aDiagnosisIsDue` (at the `handleARejection` call, :8304) consult the `diagnosticianCallAllowed` seam after `theDiagnosisRule`; a refusal writes a warning and no hint (F155-FR-049, -051)."
+      ],
+      "phase": 13,
+      "title": "T141 [US5] In `packages/cli/src/engine/run-feature.ts` `aDiagnosisIsDue` (at the `handleARejection` call, :8304) consult the `diagnosticianCallAllowed` seam after `theDiagnosisRule`; a refusal writes a warning and no hint (F155-FR-049, -051).",
+      "witnesses": [
+        "Observe independently that this criterion is true: T141 [US5] In `packages/cli/src/engine/run-feature.ts` `aDiagnosisIsDue` (at the `handleARejection` call, :8304) consult the `diagnosticianCallAllowed` seam after `theDiagnosisRule`; a refusal writes a warning and no hint (F155-FR-049, -051)."
+      ]
+    },
+    {
+      "id": "VO-b29a54967fa5508e7330",
+      "kind": "positive",
+      "level": "contract",
+      "oracle": [
+        "T142 [US5] In `packages/cli/src/engine/run-feature.ts` print the cap line at launch as a count and a multiplier when `loop.diagnostician.cap` is on (F155-FR-049, -021)."
+      ],
+      "phase": 13,
+      "title": "T142 [US5] In `packages/cli/src/engine/run-feature.ts` print the cap line at launch as a count and a multiplier when `loop.diagnostician.cap` is on (F155-FR-049, -021).",
+      "witnesses": [
+        "Observe independently that this criterion is true: T142 [US5] In `packages/cli/src/engine/run-feature.ts` print the cap line at launch as a count and a multiplier when `loop.diagnostician.cap` is on (F155-FR-049, -021)."
+      ]
+    },
+    {
+      "id": "VO-49f7dc3547c0cbb9fbb9",
+      "kind": "effect-witness",
+      "level": "integration",
+      "oracle": [
+        "T143 [US5] Write `packages/cli/test/engine/diagnostician-cap-155.test.ts`: at the cap no call is made, no hint is written, only a warning is recorded, nothing pauses; with the ruling `null` the switch refuses `on` (F155-FR-049, -051)."
+      ],
+      "phase": 13,
+      "title": "T143 [US5] Write `packages/cli/test/engine/diagnostician-cap-155.test.ts`: at the cap no call is made, no hint is written, only a warning is recorded, nothing pauses; with the ruling `null` the switch refuses `on` (F155-FR-049, -051).",
+      "witnesses": [
+        "Observe the resulting state through an independent read path; the mutation response is not proof.",
+        "Record a durable identity, lifecycle state, or content hash that could not exist before the action."
+      ]
+    },
+    {
+      "id": "VO-9be913147e81c7d0ab3f",
+      "kind": "effect-witness",
+      "level": "integration",
+      "oracle": [
+        "T144 [US5] Write `packages/cli/test/engine/hint-reaches-155.test.ts`: a hint written on a new signature reaches the next attempt's rejection block (F103-FR-032) (F155-FR-051)."
+      ],
+      "phase": 13,
+      "title": "T144 [US5] Write `packages/cli/test/engine/hint-reaches-155.test.ts`: a hint written on a new signature reaches the next attempt's rejection block (F103-FR-032) (F155-FR-051).",
+      "witnesses": [
+        "Observe the resulting state through an independent read path; the mutation response is not proof.",
+        "Record a durable identity, lifecycle state, or content hash that could not exist before the action."
+      ]
+    },
+    {
+      "id": "VO-d9db39278e3179bdf127",
+      "kind": "effect-witness",
+      "level": "integration",
+      "oracle": [
+        "T145 [US5] Write `packages/cli/test/engine/oscillation-unchanged-155.test.ts`: a **guard test** that `checkForOscillation` receives today's input for gate deaths and the tier bump's K is untouched with the switch on (F155-FR-050)."
+      ],
+      "phase": 13,
+      "title": "T145 [US5] Write `packages/cli/test/engine/oscillation-unchanged-155.test.ts`: a **guard test** that `checkForOscillation` receives today's input for gate deaths and the tier bump's K is untouched with the switch on (F155-FR-050).",
+      "witnesses": [
+        "Observe the resulting state through an independent read path; the mutation response is not proof.",
+        "Record a durable identity, lifecycle state, or content hash that could not exist before the action."
+      ]
+    },
+    {
+      "id": "VO-5aff44586bf96b05d367",
+      "kind": "effect-witness",
+      "level": "integration",
+      "oracle": [
+        "T146 [US5] Write `packages/cli/test/engine/moving-155.test.ts` on FX-155-MOVING and FX-155-FROZEN: two diagnostician calls where the failing set changes once, one where it holds (F155-SC-005, F155-FR-048)."
+      ],
+      "phase": 13,
+      "title": "T146 [US5] Write `packages/cli/test/engine/moving-155.test.ts` on FX-155-MOVING and FX-155-FROZEN: two diagnostician calls where the failing set changes once, one where it holds (F155-SC-005, F155-FR-048).",
+      "witnesses": [
+        "Observe the resulting state through an independent read path; the mutation response is not proof.",
+        "Record a durable identity, lifecycle state, or content hash that could not exist before the action."
+      ]
+    },
+    {
+      "id": "VO-f0513c7c1595547020d9",
+      "kind": "effect-witness",
+      "level": "integration",
+      "oracle": [
+        "T147 [US6] Write `packages/core/test/carry/handoff-digest-155.test.ts`: the failing test that `buildHandoff` with a digest holds its marker lines and ids beside the pointer, cut to the cap (marker lines first, then ids, the pointer always kept) (F155-FR-053)."
+      ],
+      "phase": 14,
+      "title": "T147 [US6] Write `packages/core/test/carry/handoff-digest-155.test.ts`: the failing test that `buildHandoff` with a digest holds its marker lines and ids beside the pointer, cut to the cap (marker lines first, then ids, the pointer always kept) (F155-FR-053).",
+      "witnesses": [
+        "Observe the resulting state through an independent read path; the mutation response is not proof.",
+        "Record a durable identity, lifecycle state, or content hash that could not exist before the action."
+      ]
+    },
+    {
+      "id": "VO-a7805b5ce95333d28dc3",
+      "kind": "positive",
+      "level": "contract",
+      "oracle": [
+        "T148 [US6] In `packages/core/src/carry/handoff.ts` `buildHandoff` (:268) add the digest block of T147 (F155-FR-053); done when T147 passes."
+      ],
+      "phase": 14,
+      "title": "T148 [US6] In `packages/core/src/carry/handoff.ts` `buildHandoff` (:268) add the digest block of T147 (F155-FR-053); done when T147 passes.",
+      "witnesses": [
+        "Observe independently that this criterion is true: T148 [US6] In `packages/core/src/carry/handoff.ts` `buildHandoff` (:268) add the digest block of T147 (F155-FR-053); done when T147 passes."
+      ]
+    },
+    {
+      "id": "VO-6dcc31889190b2d1e821",
+      "kind": "positive",
+      "level": "contract",
+      "oracle": [
+        "T149 [US6] In `packages/cli/src/engine/run-feature.ts` (the handoff call by `carry.ledger_handoff`, :5319) pass the newest red-gate notice's digest when both switches are on (F155-FR-053)."
+      ],
+      "phase": 14,
+      "title": "T149 [US6] In `packages/cli/src/engine/run-feature.ts` (the handoff call by `carry.ledger_handoff`, :5319) pass the newest red-gate notice's digest when both switches are on (F155-FR-053).",
+      "witnesses": [
+        "Observe independently that this criterion is true: T149 [US6] In `packages/cli/src/engine/run-feature.ts` (the handoff call by `carry.ledger_handoff`, :5319) pass the newest red-gate notice's digest when both switches are on (F155-FR-053)."
+      ]
+    },
+    {
+      "id": "VO-8b99b5790484b03d4efa",
+      "kind": "effect-witness",
+      "level": "integration",
+      "oracle": [
+        "T150 [US6] Write `packages/cli/test/engine/handoff-digest-155.test.ts` on FX-155-TAP: the handoff of the pass after a red gate holds the digest, within the cap; with either switch off it is today's (F155-FR-053)."
+      ],
+      "phase": 14,
+      "title": "T150 [US6] Write `packages/cli/test/engine/handoff-digest-155.test.ts` on FX-155-TAP: the handoff of the pass after a red gate holds the digest, within the cap; with either switch off it is today's (F155-FR-053).",
+      "witnesses": [
+        "Observe the resulting state through an independent read path; the mutation response is not proof.",
+        "Record a durable identity, lifecycle state, or content hash that could not exist before the action."
+      ]
+    },
+    {
+      "id": "VO-22c78bc3203173f978d9",
+      "kind": "effect-witness",
+      "level": "integration",
+      "oracle": [
+        "T151 [US6] Write `packages/core/test/critic-input/grounding-docs-155.test.ts`: the failing test that the docs files the phase's tasks name join the path list after today's paths, under F117-FR-013's cap of 12 (F155-FR-054)."
+      ],
+      "phase": 14,
+      "title": "T151 [US6] Write `packages/core/test/critic-input/grounding-docs-155.test.ts`: the failing test that the docs files the phase's tasks name join the path list after today's paths, under F117-FR-013's cap of 12 (F155-FR-054).",
+      "witnesses": [
+        "Observe the resulting state through an independent read path; the mutation response is not proof.",
+        "Record a durable identity, lifecycle state, or content hash that could not exist before the action."
+      ]
+    },
+    {
+      "id": "VO-65b682087262aaed1b68",
+      "kind": "positive",
+      "level": "contract",
+      "oracle": [
+        "T152 [US6] In `packages/core/src/critic-input/grounding/resolve.ts` add the named docs files to the path list under the cap and the same budget (F155-FR-054); done when T151 passes."
+      ],
+      "phase": 14,
+      "title": "T152 [US6] In `packages/core/src/critic-input/grounding/resolve.ts` add the named docs files to the path list under the cap and the same budget (F155-FR-054); done when T151 passes.",
+      "witnesses": [
+        "Observe independently that this criterion is true: T152 [US6] In `packages/core/src/critic-input/grounding/resolve.ts` add the named docs files to the path list under the cap and the same budget (F155-FR-054); done when T151 passes."
+      ]
+    },
+    {
+      "id": "VO-00bf5d303e92d8db391b",
+      "kind": "positive",
+      "level": "contract",
+      "oracle": [
+        "T153 [US6] In `packages/cli/src/engine/run-feature.ts` pass the docs paths of the phase's tasks, read through the canonical model, when `loop.feedback.groundingDocs` is on (F155-FR-054)."
+      ],
+      "phase": 14,
+      "title": "T153 [US6] In `packages/cli/src/engine/run-feature.ts` pass the docs paths of the phase's tasks, read through the canonical model, when `loop.feedback.groundingDocs` is on (F155-FR-054).",
+      "witnesses": [
+        "Observe independently that this criterion is true: T153 [US6] In `packages/cli/src/engine/run-feature.ts` pass the docs paths of the phase's tasks, read through the canonical model, when `loop.feedback.groundingDocs` is on (F155-FR-054)."
+      ]
+    },
+    {
+      "id": "VO-cd76b25c601178963d57",
+      "kind": "effect-witness",
+      "level": "integration",
+      "oracle": [
+        "T154 [US6] Write `packages/cli/test/engine/grounding-docs-155.test.ts`: the critic prompt holds the docs excerpt, the budget is unchanged, and no digest or count enters it (F155-FR-054, -004)."
+      ],
+      "phase": 14,
+      "title": "T154 [US6] Write `packages/cli/test/engine/grounding-docs-155.test.ts`: the critic prompt holds the docs excerpt, the budget is unchanged, and no digest or count enters it (F155-FR-054, -004).",
+      "witnesses": [
+        "Observe the resulting state through an independent read path; the mutation response is not proof.",
+        "Record a durable identity, lifecycle state, or content hash that could not exist before the action."
+      ]
+    },
+    {
+      "id": "VO-e454dd55c7f6fea4db26",
+      "kind": "effect-witness",
+      "level": "integration",
+      "oracle": [
+        "T155 [US6] Write `packages/pipeline/test/contract/oracle-155.test.ts`: the failing test that a plan's oracle declaration gives an `oracles[]` entry (`specstride.oracle-declaration/1`) with the expected content's hash and its source line (F155-FR-055, -008)."
+      ],
+      "phase": 15,
+      "title": "T155 [US6] Write `packages/pipeline/test/contract/oracle-155.test.ts`: the failing test that a plan's oracle declaration gives an `oracles[]` entry (`specstride.oracle-declaration/1`) with the expected content's hash and its source line (F155-FR-055, -008).",
+      "witnesses": [
+        "Observe the resulting state through an independent read path; the mutation response is not proof.",
+        "Record a durable identity, lifecycle state, or content hash that could not exist before the action."
+      ]
+    },
+    {
+      "id": "VO-c9f298dd8903e7f27466",
+      "kind": "effect-witness",
+      "level": "integration",
+      "oracle": [
+        "T156 [US6] In `packages/pipeline/src/contract/draft/complete.ts` `completeDraft` (:160) read the declared oracles and write `oracles[]`, hashed with the contract (F155-FR-055); done when T155 passes."
+      ],
+      "phase": 15,
+      "title": "T156 [US6] In `packages/pipeline/src/contract/draft/complete.ts` `completeDraft` (:160) read the declared oracles and write `oracles[]`, hashed with the contract (F155-FR-055); done when T155 passes.",
+      "witnesses": [
+        "Observe the resulting state through an independent read path; the mutation response is not proof.",
+        "Record a durable identity, lifecycle state, or content hash that could not exist before the action."
+      ]
+    },
+    {
+      "id": "VO-f6fc95a240f87c9466d2",
+      "kind": "positive",
+      "level": "contract",
+      "oracle": [
+        "T157 [US6] In `packages/pipeline/src/contract/draft/complete.ts` add each oracle path to the contract's declared sources so the run's changed-source check reads it (F155-FR-055)."
+      ],
+      "phase": 15,
+      "title": "T157 [US6] In `packages/pipeline/src/contract/draft/complete.ts` add each oracle path to the contract's declared sources so the run's changed-source check reads it (F155-FR-055).",
+      "witnesses": [
+        "Observe independently that this criterion is true: T157 [US6] In `packages/pipeline/src/contract/draft/complete.ts` add each oracle path to the contract's declared sources so the run's changed-source check reads it (F155-FR-055)."
+      ]
+    },
+    {
+      "id": "VO-e058278425ebb0d6f514",
+      "kind": "effect-witness",
+      "level": "integration",
+      "oracle": [
+        "T158 [US6] Write `packages/cli/test/engine/oracle-change-155.test.ts` on FX-155-ORACLE: a stub proposer that edits the oracle halts the run as a changed source (`source-changed`, exit 3) and the pinned hash is unchanged (F155-FR-055)."
+      ],
+      "phase": 15,
+      "title": "T158 [US6] Write `packages/cli/test/engine/oracle-change-155.test.ts` on FX-155-ORACLE: a stub proposer that edits the oracle halts the run as a changed source (`source-changed`, exit 3) and the pinned hash is unchanged (F155-FR-055).",
+      "witnesses": [
+        "Observe the resulting state through an independent read path; the mutation response is not proof.",
+        "Record a durable identity, lifecycle state, or content hash that could not exist before the action."
+      ]
+    },
+    {
+      "id": "VO-0662cabf97ebc2a89d21",
+      "kind": "effect-witness",
+      "level": "integration",
+      "oracle": [
+        "T159 [US6] Write `packages/pipeline/test/contract/oracle-no-command-155.test.ts`: a **guard test** that no verification command is added by an oracle declaration (XIV) (F155-FR-055)."
+      ],
+      "phase": 15,
+      "title": "T159 [US6] Write `packages/pipeline/test/contract/oracle-no-command-155.test.ts`: a **guard test** that no verification command is added by an oracle declaration (XIV) (F155-FR-055).",
+      "witnesses": [
+        "Observe the resulting state through an independent read path; the mutation response is not proof.",
+        "Record a durable identity, lifecycle state, or content hash that could not exist before the action."
+      ]
+    },
+    {
+      "id": "VO-e345e08df62949ef0e83",
+      "kind": "effect-witness",
+      "level": "integration",
+      "oracle": [
+        "T160 [US7] Write `packages/core/test/slice-check-155.test.ts`: the failing test of `sliceCheckOf`: SX-0 to SX-6, the finding ids read from the table's data and the ruling record (F155-FR-057, -058, -059, -060, -061)."
+      ],
+      "phase": 16,
+      "title": "T160 [US7] Write `packages/core/test/slice-check-155.test.ts`: the failing test of `sliceCheckOf`: SX-0 to SX-6, the finding ids read from the table's data and the ruling record (F155-FR-057, -058, -059, -060, -061).",
+      "witnesses": [
+        "Observe the resulting state through an independent read path; the mutation response is not proof.",
+        "Record a durable identity, lifecycle state, or content hash that could not exist before the action."
+      ]
+    },
+    {
+      "id": "VO-ae835f193b187bd4dfbc",
+      "kind": "effect-witness",
+      "level": "integration",
+      "oracle": [
+        "T161 [US7] Write `packages/core/src/slice-check/slice-check.ts` `sliceCheckOf(phase, facts)` over `SLICE_CHECK_TABLE`, returning findings in F107's finding shape with severity, class (`verification-commands` or `open-blocker`), source line and provenance (F155-FR-057, -061, -003); done when T160 passes."
+      ],
+      "phase": 16,
+      "title": "T161 [US7] Write `packages/core/src/slice-check/slice-check.ts` `sliceCheckOf(phase, facts)` over `SLICE_CHECK_TABLE`, returning findings in F107's finding shape with severity, class (`verification-commands` or `open-blocker`), source line and provenance (F155-FR-057, -061, -003); done when T160 passes.",
+      "witnesses": [
+        "Observe the resulting state through an independent read path; the mutation response is not proof.",
+        "Record a durable identity, lifecycle state, or content hash that could not exist before the action."
+      ]
+    },
+    {
+      "id": "VO-f27375f3224da91bb2af",
+      "kind": "effect-witness",
+      "level": "integration",
+      "oracle": [
+        "T162 [US7] In `packages/core/src/slice-check/slice-check.ts` add `sliceFactsOf(tasks, verificationPlan, exists)`: the declared expected result of a verification declaration from the field CQ-155-27 names (no such field exists today; while the row is `null` the fact is absent and SX-1 records `unchecked` with its reason), a prose request for failing tests, the repository-relative paths a task names and whether each exists (through the port `exists`), the declared oracles and the write scopes (F155-FR-057, -058, -059, -060)."
+      ],
+      "phase": 16,
+      "title": "T162 [US7] In `packages/core/src/slice-check/slice-check.ts` add `sliceFactsOf(tasks, verificationPlan, exists)`: the declared expected result of a verification declaration from the field CQ-155-27 names (no such field exists today; while the row is `null` the fact is absent and SX-1 records `unchecked` with its reason), a prose request for failing tests, the repository-relative paths a task names and whether each exists (through the port `exists`), the declared oracles and the write scopes (F155-FR-057, -058, -059, -060).",
+      "witnesses": [
+        "Observe the resulting state through an independent read path; the mutation response is not proof.",
+        "Record a durable identity, lifecycle state, or content hash that could not exist before the action."
+      ]
+    },
+    {
+      "id": "VO-c80c069543a5c33c4cd3",
+      "kind": "effect-witness",
+      "level": "integration",
+      "oracle": [
+        "T163 [US7] In `packages/pipeline/src/contract/draft/complete.ts` (:343-375) append the findings of `sliceCheckOf` for every phase when `launch.sliceCheck` is on, and write the `sliceCheck` block (`specstride.slice-check/1`) (F155-FR-056, -062)."
+      ],
+      "phase": 16,
+      "title": "T163 [US7] In `packages/pipeline/src/contract/draft/complete.ts` (:343-375) append the findings of `sliceCheckOf` for every phase when `launch.sliceCheck` is on, and write the `sliceCheck` block (`specstride.slice-check/1`) (F155-FR-056, -062).",
+      "witnesses": [
+        "Observe the resulting state through an independent read path; the mutation response is not proof.",
+        "Record a durable identity, lifecycle state, or content hash that could not exist before the action."
+      ]
+    },
+    {
+      "id": "VO-e2fd5875180240f5065e",
+      "kind": "effect-witness",
+      "level": "integration",
+      "oracle": [
+        "T164 [US7] In `packages/pipeline/src/contract/launch/dry-run.ts` print every slice finding with its id, source line and provenance, and stop (F155-FR-062)."
+      ],
+      "phase": 16,
+      "title": "T164 [US7] In `packages/pipeline/src/contract/launch/dry-run.ts` print every slice finding with its id, source line and provenance, and stop (F155-FR-062).",
+      "witnesses": [
+        "Observe the resulting state through an independent read path; the mutation response is not proof.",
+        "Record a durable identity, lifecycle state, or content hash that could not exist before the action."
+      ]
+    },
+    {
+      "id": "VO-16907cf9bcf4fcf5af40",
+      "kind": "effect-witness",
+      "level": "integration",
+      "oracle": [
+        "T165 [US7] Write `packages/pipeline/test/contract/slice-red-suite-155.test.ts` on FX-155-SLICE: the declared non-zero expectation gives an open blocker naming the task; the contract stays `draft`; validation exits 20 through `validate/rules.ts:945`; 0 model calls (F155-SC-016, F155-FR-058, -062)."
+      ],
+      "phase": 16,
+      "title": "T165 [US7] Write `packages/pipeline/test/contract/slice-red-suite-155.test.ts` on FX-155-SLICE: the declared non-zero expectation gives an open blocker naming the task; the contract stays `draft`; validation exits 20 through `validate/rules.ts:945`; 0 model calls (F155-SC-016, F155-FR-058, -062).",
+      "witnesses": [
+        "Observe the resulting state through an independent read path; the mutation response is not proof.",
+        "Record a durable identity, lifecycle state, or content hash that could not exist before the action."
+      ]
+    },
+    {
+      "id": "VO-b33eda8ff0c2c55796d0",
+      "kind": "effect-witness",
+      "level": "integration",
+      "oracle": [
+        "T166 [US7] Write `packages/pipeline/test/contract/slice-artifact-155.test.ts`: an absent named path gives an open blocker whose source is the task's line, printed by the dry run (F155-FR-059, -062)."
+      ],
+      "phase": 16,
+      "title": "T166 [US7] Write `packages/pipeline/test/contract/slice-artifact-155.test.ts`: an absent named path gives an open blocker whose source is the task's line, printed by the dry run (F155-FR-059, -062).",
+      "witnesses": [
+        "Observe the resulting state through an independent read path; the mutation response is not proof.",
+        "Record a durable identity, lifecycle state, or content hash that could not exist before the action."
+      ]
+    },
+    {
+      "id": "VO-5ff570cd5ff220238dde",
+      "kind": "effect-witness",
+      "level": "integration",
+      "oracle": [
+        "T167 [US7] Write `packages/pipeline/test/contract/slice-prose-155.test.ts`: a prose-only request gives a warning with provenance and the launch is not refused (F155-FR-058)."
+      ],
+      "phase": 16,
+      "title": "T167 [US7] Write `packages/pipeline/test/contract/slice-prose-155.test.ts`: a prose-only request gives a warning with provenance and the launch is not refused (F155-FR-058).",
+      "witnesses": [
+        "Observe the resulting state through an independent read path; the mutation response is not proof.",
+        "Record a durable identity, lifecycle state, or content hash that could not exist before the action."
+      ]
+    },
+    {
+      "id": "VO-56b9c26d7d86b09d71b9",
+      "kind": "effect-witness",
+      "level": "integration",
+      "oracle": [
+        "T168 [US7] Write `packages/pipeline/test/contract/slice-oracle-155.test.ts`: a declared oracle inside a write scope gives an open blocker; with no oracle declared the check is `unchecked` with its reason and refuses nothing (F155-FR-060)."
+      ],
+      "phase": 16,
+      "title": "T168 [US7] Write `packages/pipeline/test/contract/slice-oracle-155.test.ts`: a declared oracle inside a write scope gives an open blocker; with no oracle declared the check is `unchecked` with its reason and refuses nothing (F155-FR-060).",
+      "witnesses": [
+        "Observe the resulting state through an independent read path; the mutation response is not proof.",
+        "Record a durable identity, lifecycle state, or content hash that could not exist before the action."
+      ]
+    },
+    {
+      "id": "VO-47a63473fe8c7f4b2b19",
+      "kind": "effect-witness",
+      "level": "integration",
+      "oracle": [
+        "T169 [US7] Write `packages/pipeline/test/contract/slice-unreadable-155.test.ts`: an unreadable canonical model gives `unchecked` with its reason and no refusal (F155-FR-007)."
+      ],
+      "phase": 16,
+      "title": "T169 [US7] Write `packages/pipeline/test/contract/slice-unreadable-155.test.ts`: an unreadable canonical model gives `unchecked` with its reason and no refusal (F155-FR-007).",
+      "witnesses": [
+        "Observe the resulting state through an independent read path; the mutation response is not proof.",
+        "Record a durable identity, lifecycle state, or content hash that could not exist before the action."
+      ]
+    },
+    {
+      "id": "VO-6f82413ac8e22af9d40a",
+      "kind": "effect-witness",
+      "level": "integration",
+      "oracle": [
+        "T170 [US7] Write `packages/pipeline/test/contract/slice-no-bypass-155.test.ts`: no comment, mode or setting clears a slice blocker, and the host's promotion does not resolve it (F155-FR-056, -062)."
+      ],
+      "phase": 16,
+      "title": "T170 [US7] Write `packages/pipeline/test/contract/slice-no-bypass-155.test.ts`: no comment, mode or setting clears a slice blocker, and the host's promotion does not resolve it (F155-FR-056, -062).",
+      "witnesses": [
+        "Observe the resulting state through an independent read path; the mutation response is not proof.",
+        "Record a durable identity, lifecycle state, or content hash that could not exist before the action."
+      ]
+    },
+    {
+      "id": "VO-91ae691c9e3feaa67599",
+      "kind": "effect-witness",
+      "level": "integration",
+      "oracle": [
+        "T171 [US7] Write `packages/cli/test/engine/slice-no-critic-155.test.ts`: a **guard test** that the slice check's pass reaches no critic input (F155-FR-056)."
+      ],
+      "phase": 16,
+      "title": "T171 [US7] Write `packages/cli/test/engine/slice-no-critic-155.test.ts`: a **guard test** that the slice check's pass reaches no critic input (F155-FR-056).",
+      "witnesses": [
+        "Observe the resulting state through an independent read path; the mutation response is not proof.",
+        "Record a durable identity, lifecycle state, or content hash that could not exist before the action."
+      ]
     }
   ],
-  "verificationPlanHash": "1c0a8d103b579d95ea943b1af8fd34f377dae2a0fe2df7cf112667ae17882571",
-  "verificationPlanId": "verification-18a8d1788cc080724bd0",
+  "verificationPlanHash": "3418aefb9b3209d662b6cc1ff7895f5a815b5ba8eae5ae36a78400e7d47abe82",
+  "verificationPlanId": "verification-392773c0cf7c1be55488",
   "version": 1
 }

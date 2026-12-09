@@ -388,20 +388,20 @@ Generated from the citations of this file. Every requirement and success criteri
 **Switches**: `loop.diagnostician.signatureSource` (off); `loop.diagnostician.cap` (off; refuses `on` until CQ-155-24 is answered).
 **Independent test**: on FX-155-MOVING the diagnostician is called twice; on FX-155-FROZEN once (F155-SC-005).
 
-- [ ] T133 [US5] Write `packages/core/test/signature-source-155.test.ts`: the failing test of `signatureSourceOf`: DS-0 to DS-3 (F155-FR-046, -047).
-- [ ] T134 [US5] Write `packages/core/src/gate/signature-source.ts` `signatureSourceOf(facts)` over the DS rows (F155-FR-046, -003); done when T133 passes.
-- [ ] T135 [US5] In `packages/cli/src/engine/run-feature.ts` `signatureOfTheRecord` (:8283-8299) for a gate death, when DS-1 holds, return the canonical list of `failingTestIdsOf` joined as F101-FR-019 joins ids; on DS-2 keep the `all-tasks` fallback and its event (F155-FR-046).
-- [ ] T136 [US5] Write `packages/cli/test/engine/signature-test-ids-155.test.ts`: a gate death with ids gets the `test-ids` signature; one with none gets `all-tasks` and `recovery.unmet-report-fallback`; a critic rejection and a commit-blocked approval keep F101-FR-019's form (F155-FR-046, -047, F155-SC-005).
-- [ ] T137 [US5] In `packages/cli/src/engine/run-feature.ts` `diagnoseThePhase` (:4061) record each call as `specstride.lever-call/1` with the signature source and the signature's hash (F155-FR-048, -023).
-- [ ] T138 [US5] Write `packages/cli/test/engine/stale-diagnosis-155.test.ts`: a repeated signature emits `recovery.stale-diagnosis` (:5995) and ends nothing (F155-FR-048).
-- [ ] T139 [US5] Write `packages/core/test/diagnostician-cap-155.test.ts`: the failing test of `diagnosticianCapOf`: DC-1 to DC-4 (F155-FR-049).
-- [ ] T140 [US5] Write `packages/core/src/lever/diagnostician-cap.ts` `diagnosticianCapOf(facts)` over `DIAGNOSTICIAN_CAP_TABLE` (F155-FR-049, -003); done when T139 passes.
-- [ ] T141 [US5] In `packages/cli/src/engine/run-feature.ts` `aDiagnosisIsDue` (at the `handleARejection` call, :8304) consult the `diagnosticianCallAllowed` seam after `theDiagnosisRule`; a refusal writes a warning and no hint (F155-FR-049, -051).
-- [ ] T142 [US5] In `packages/cli/src/engine/run-feature.ts` print the cap line at launch as a count and a multiplier when `loop.diagnostician.cap` is on (F155-FR-049, -021).
-- [ ] T143 [US5] Write `packages/cli/test/engine/diagnostician-cap-155.test.ts`: at the cap no call is made, no hint is written, only a warning is recorded, nothing pauses; with the ruling `null` the switch refuses `on` (F155-FR-049, -051).
-- [ ] T144 [US5] Write `packages/cli/test/engine/hint-reaches-155.test.ts`: a hint written on a new signature reaches the next attempt's rejection block (F103-FR-032) (F155-FR-051).
-- [ ] T145 [US5] Write `packages/cli/test/engine/oscillation-unchanged-155.test.ts`: a **guard test** that `checkForOscillation` receives today's input for gate deaths and the tier bump's K is untouched with the switch on (F155-FR-050).
-- [ ] T146 [US5] Write `packages/cli/test/engine/moving-155.test.ts` on FX-155-MOVING and FX-155-FROZEN: two diagnostician calls where the failing set changes once, one where it holds (F155-SC-005, F155-FR-048).
+- [x] T133 [US5] Write `packages/core/test/signature-source-155.test.ts`: the failing test of `signatureSourceOf`: DS-0 to DS-3 (F155-FR-046, -047).
+- [x] T134 [US5] Write `packages/core/src/gate/signature-source.ts` `signatureSourceOf(facts)` over the DS rows (F155-FR-046, -003); done when T133 passes.
+- [x] T135 [US5] In `packages/cli/src/engine/run-feature.ts` `signatureOfTheRecord` (:8283-8299) for a gate death, when DS-1 holds, return the canonical list of `failingTestIdsOf` joined as F101-FR-019 joins ids; on DS-2 keep the `all-tasks` fallback and its event (F155-FR-046).
+- [x] T136 [US5] Write `packages/cli/test/engine/signature-test-ids-155.test.ts`: a gate death with ids gets the `test-ids` signature; one with none gets `all-tasks` and `recovery.unmet-report-fallback`; a critic rejection and a commit-blocked approval keep F101-FR-019's form (F155-FR-046, -047, F155-SC-005).
+- [x] T137 [US5] In `packages/cli/src/engine/run-feature.ts` `diagnoseThePhase` (:4061) record each call as `specstride.lever-call/1` with the signature source and the signature's hash (F155-FR-048, -023).
+- [x] T138 [US5] Write `packages/cli/test/engine/stale-diagnosis-155.test.ts`: a repeated signature emits `recovery.stale-diagnosis` (:5995) and ends nothing (F155-FR-048).
+- [x] T139 [US5] Write `packages/core/test/diagnostician-cap-155.test.ts`: the failing test of `diagnosticianCapOf`: DC-1 to DC-4 (F155-FR-049).
+- [x] T140 [US5] Write `packages/core/src/lever/diagnostician-cap.ts` `diagnosticianCapOf(facts)` over `DIAGNOSTICIAN_CAP_TABLE` (F155-FR-049, -003); done when T139 passes.
+- [x] T141 [US5] In `packages/cli/src/engine/run-feature.ts` `aDiagnosisIsDue` (at the `handleARejection` call, :8304) consult the `diagnosticianCallAllowed` seam after `theDiagnosisRule`; a refusal writes a warning and no hint (F155-FR-049, -051).
+- [x] T142 [US5] In `packages/cli/src/engine/run-feature.ts` print the cap line at launch as a count and a multiplier when `loop.diagnostician.cap` is on (F155-FR-049, -021).
+- [x] T143 [US5] Write `packages/cli/test/engine/diagnostician-cap-155.test.ts`: at the cap no call is made, no hint is written, only a warning is recorded, nothing pauses; with the ruling `null` the switch refuses `on` (F155-FR-049, -051).
+- [x] T144 [US5] Write `packages/cli/test/engine/hint-reaches-155.test.ts`: a hint written on a new signature reaches the next attempt's rejection block (F103-FR-032) (F155-FR-051).
+- [x] T145 [US5] Write `packages/cli/test/engine/oscillation-unchanged-155.test.ts`: a **guard test** that `checkForOscillation` receives today's input for gate deaths and the tier bump's K is untouched with the switch on (F155-FR-050).
+- [x] T146 [US5] Write `packages/cli/test/engine/moving-155.test.ts` on FX-155-MOVING and FX-155-FROZEN: two diagnostician calls where the failing set changes once, one where it holds (F155-SC-005, F155-FR-048).
 
 **Checkpoint**: Phase 13. T133, T136, T138, T139, T143 to T146 green.
 

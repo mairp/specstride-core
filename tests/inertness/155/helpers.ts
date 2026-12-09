@@ -75,6 +75,12 @@ const log = path.join(process.env.HOME, "prompts.jsonl");
 fs.appendFileSync(log, JSON.stringify({ role, prompt, session }) + "\\n");
 console.log(JSON.stringify({ type: "system", subtype: "init", tools: critic ? [] : ["Read"], session_id: session }));
 if (role === "diagnostician") {
+  if (process.env.STUB_DIAGNOSTICIAN_FAILS) {
+    // Phase 13 of spec 155 (T143): the call of the diagnostician is MADE and
+    // fails (the harness exits non-zero, no reply): the engine only warns.
+    console.error("stub diagnostician: the call failed");
+    process.exit(1);
+  }
   console.log(JSON.stringify({ type: "result", result: "CASE: GROUNDING\\nName the failing test of the phase." }));
 } else if (critic) {
   const nonce = /VERDICT ([0-9a-f]+): APPROVED/.exec(prompt)[1];
@@ -123,6 +129,14 @@ if (role === "diagnostician") {
   const pass = (fs.existsSync(counter) ? Number(fs.readFileSync(counter, "utf8")) : 0) + 1;
   fs.writeFileSync(counter, String(pass));
   fs.writeFileSync(".stub/pass", String(pass) + "\\n");
+  // Phase 13 of spec 155 (T136): the first pass PLANTS a registered secret
+  // in the tree and every later pass removes it, so the approval commit of
+  // attempt 1 is blocked and the retry commits (the scenario of the
+  // commit-gate fixtures; the secret itself lives in the environment).
+  if (process.env.STUB_PLANTS_SECRET) {
+    if (pass === 1) fs.writeFileSync("creds.txt", process.env.STUB_PLANTS_SECRET + "\\n");
+    else if (fs.existsSync("creds.txt")) fs.rmSync("creds.txt");
+  }
   fs.mkdirSync(path.dirname(evidence), { recursive: true });
   fs.writeFileSync(evidence, "Phase " + phase + " done\\n");
   const tasksPath = "specs/001-one/tasks.md";
@@ -249,6 +263,15 @@ export function fixture155(
     readonly tasks?: string;
     /** The fake gate passes every phase (the critic is then the one that judges). */
     readonly gatePasses?: boolean;
+    /** The stub diagnostician FAILS every call (exit 1, no reply; phase 13, T143). */
+    readonly diagnosticianFails?: boolean;
+    /**
+     * The first proposer pass plants this secret in `creds.txt` and later
+     * passes remove it, so the approval commit of attempt 1 is blocked
+     * (phase 13, T136; read `SPECSTRIDE_COMMIT_GATE_BEFORE_CRITIC` for the
+     * block to be the one AT the approval commit).
+     */
+    readonly plantsSecret?: string;
   } = {},
 ): Fixture155 {
   const source = join(FIXTURES_155, name);
@@ -320,6 +343,8 @@ export function fixture155(
     LAUNCH: process.env.SPECSTRIDE_LAUNCH_ID,
     DIAGNOSTICIAN: process.env.SPECSTRIDE_DIAGNOSTICIAN,
     CRITIC_REJECTS: process.env.STUB_CRITIC_REJECTS,
+    DIAGNOSTICIAN_FAILS: process.env.STUB_DIAGNOSTICIAN_FAILS,
+    PLANTS_SECRET: process.env.STUB_PLANTS_SECRET,
   };
   process.env.HOME = home;
   process.env.PATH = `${bin}:${before.PATH ?? ""}`;
@@ -329,6 +354,10 @@ export function fixture155(
   delete process.env.SPECSTRIDE_LAUNCH_ID;
   delete process.env.SPECSTRIDE_DIAGNOSTICIAN;
   delete process.env.STUB_CRITIC_REJECTS;
+  delete process.env.STUB_DIAGNOSTICIAN_FAILS;
+  if (options.diagnosticianFails === true) process.env.STUB_DIAGNOSTICIAN_FAILS = "1";
+  delete process.env.STUB_PLANTS_SECRET;
+  if (options.plantsSecret !== undefined) process.env.STUB_PLANTS_SECRET = options.plantsSecret;
   if (options.criticRejectsAlternately === true)
     process.env.STUB_CRITIC_REJECTS = "alternate-unmet";
   process.env.SPECSTRIDE_PROPOSER = "claude";
@@ -361,6 +390,8 @@ export function fixture155(
     put("SPECSTRIDE_LIMITS", before.LIMITS);
     put("SPECSTRIDE_DIAGNOSTICIAN", before.DIAGNOSTICIAN);
     put("STUB_CRITIC_REJECTS", before.CRITIC_REJECTS);
+    put("STUB_DIAGNOSTICIAN_FAILS", before.DIAGNOSTICIAN_FAILS);
+    put("STUB_PLANTS_SECRET", before.PLANTS_SECRET);
     rmSync(root, { recursive: true, force: true });
   };
 

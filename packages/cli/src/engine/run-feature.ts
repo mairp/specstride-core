@@ -165,7 +165,7 @@ import { runTheCheckManifest, type BatchEntry } from "@specstride/check-runner";
 // fields.
 import { checkEndedData, checkStartedData } from "../../../check-runner/src/events/check-events.ts";
 import { type RunnerResult as CheckRunnerResult } from "../../../check-runner/src/result/result.ts";
-import { canonicalRecordHash } from "@specstride/kernel/hasher";
+import { canonicalRecordHash, contentHash } from "@specstride/kernel/hasher";
 import { startPassGuard, writePassGuardScript } from "./pass-guard.ts";
 import {
   isIgnored,
@@ -263,6 +263,11 @@ import { mapResult, noEvidenceLine } from "../../../core/src/pass-loop/result-ma
 import { setAsideBlockRecords } from "../../../core/src/post-approval/commit-gate.ts";
 import { announcementOf } from "../../../core/src/pass-loop/announce.ts";
 import { boundLineOf, leverBoundOf } from "../../../core/src/lever/bound.ts";
+import {
+  diagnosticianCapLineOf,
+  diagnosticianCapOf,
+} from "../../../core/src/lever/diagnostician-cap.ts";
+import { signatureSourceOf } from "../../../core/src/gate/signature-source.ts";
 import { roleCallsCeilingOf } from "@specstride/policy/budget";
 import leverCallSchema from "@specstride/contracts/schemas/155/lever-call.schema.json" with { type: "json" };
 import frozenStreakSchema from "@specstride/contracts/schemas/155/frozen-streak.schema.json" with { type: "json" };
@@ -377,6 +382,7 @@ import {
   emptyMarkers,
   recoveryMarkers,
   aDiagnosisIsDue as theDiagnosisRule,
+  signatureOf,
   theDiagnosticianIsEnabled,
   type RecoveryMarkers,
 } from "../../../core/src/recovery/markers.ts";
@@ -2325,6 +2331,12 @@ export type LeverCall155 = {
   readonly role: LeverRole155;
   readonly phase: number;
   readonly ordinal: number;
+  /** Whether the call was made and answered (`called`) or made and failed (`failed`); default `called`. */
+  readonly outcome?: "called" | "failed" | undefined;
+  /** Phase 13 — the source of the signature the diagnostician was called for (F155-FR-048). */
+  readonly signatureSource?: "test-ids" | "all-tasks" | undefined;
+  /** Phase 13 — the content hash of that signature (F155-FR-048). */
+  readonly signatureHash?: string | undefined;
 };
 
 /** The bound's answer for one optional call (LB table). */
@@ -2341,9 +2353,15 @@ export type LeverBound155 = {
 /** Where the signature of unmet criteria is read from (DS table; F155-FR-046). */
 export type SignatureSource155 = "test-ids" | "all-tasks" | "as-is";
 
+/** What the cap is told about the call it is asked about (DC table). */
+export type DiagnosticianCallFacts155 = {
+  /** The signature equals the one recorded as diagnosed for the phase (DC-1). */
+  readonly signatureDiagnosed: boolean;
+};
+
 /** The verdict of the diagnostician cap (DC table; F155-FR-049). */
 export type DiagnosticianCallVerdict155 =
-  | { readonly call: true }
+  | { readonly call: true; readonly ruleId?: "DC-4" | "LB-0" | undefined }
   | { readonly call: false; readonly ruleId: string; readonly reason: string };
 
 /** The kinds of a rejection a signature source is asked about. */
@@ -2365,8 +2383,12 @@ export type RunFeatureSeams155 = {
   /** Phase 13 — the source of the signature of unmet criteria. Default: `as-is` (DS-0). */
   readonly signatureSourceOf?:
     ((record: { readonly text: string }, kind: RejectionKind155) => SignatureSource155) | undefined;
-  /** Phase 13 — the diagnostician cap. Default: the call goes ahead (today). */
-  readonly diagnosticianCallAllowed?: ((phase: number) => DiagnosticianCallVerdict155) | undefined;
+  /**
+   * Phase 13 — the diagnostician cap, consulted AFTER the rule of the
+   * diagnosis said a call is due. Default: the call goes ahead (today).
+   */
+  readonly diagnosticianCallAllowed?:
+    ((phase: number, facts?: DiagnosticianCallFacts155) => DiagnosticianCallVerdict155) | undefined;
 };
 
 /**
@@ -2795,6 +2817,8 @@ export async function runFeature(
     readonly attempt: number;
     readonly outcome: "called" | "refused-cap" | "refused-bound" | "failed" | "quota-recall";
     readonly countsAgainst: { readonly cap: number | null; readonly bound: number | null };
+    readonly signatureSource?: "test-ids" | "all-tasks" | undefined;
+    readonly signatureHash?: string | undefined;
     readonly ruleId: string;
   };
   const leverLedger = {
@@ -2864,7 +2888,10 @@ export async function runFeature(
       const bound = leverBoundLaunch.record.perAttempt[role];
       const hard = roleCallsCeilingOf(rejections155.callCeilings, role);
       const decision = leverBoundOf({
-        boundDeclared: true,
+        // Phase 13 — the ledger also serves the diagnostician cap and the
+        // signature source; with the bound's own switch off no bound is
+        // declared (LB-0) and every call is allowed, whatever the counts.
+        boundDeclared: leverBoundLaunch.on,
         callIsOptional: role === "diagnostician",
         roleCountBelowBound:
           usedOfTheAttempt < bound && usedOfTheRole < (hard ?? Number.POSITIVE_INFINITY),
@@ -2874,7 +2901,7 @@ export async function runFeature(
       if (decision.choice === "no-bound" || decision.choice === "allow") {
         return Object.freeze({ allowed: true as const });
       }
-      if (decision.choice === "budget-cap") {
+      if (decision.choice === "budget-cap" && leverBoundLaunch.on) {
         const needs = `the calls ceiling (${hard === null ? "none" : String(hard)}) is reached with ${String(counts.total)} calls; raise it and run resume (F155-FR-020)`;
         leverHalt = { ruleId: "LB-4", needs };
         leverLedger.append({
@@ -2912,21 +2939,168 @@ export async function runFeature(
         role: call.role,
         phase: call.phase,
         attempt: call.ordinal,
-        outcome: "called",
-        countsAgainst: { cap: null, bound: leverBoundLaunch.record.perAttempt[call.role] },
-        ruleId: "LB-2",
+        // Phase 13 (T137) — the call is recorded as it ended: `called` where
+        // it was made and answered, `failed` where it was made and failed
+        // (F155-FR-049: a failed call writes no hint and only warns).
+        outcome: call.outcome ?? "called",
+        // Phase 13 (T141, T142) — against the cap where the cap is declared,
+        // against the bound where the bound is declared, else nothing.
+        countsAgainst: {
+          cap: capOn ? capValue : null,
+          bound: leverBoundLaunch.on ? leverBoundLaunch.record.perAttempt[call.role] : null,
+        },
+        // Phase 13 (T137, F155-FR-048) — the source of the signature the
+        // diagnostician was called for, and that signature's hash; a call of
+        // today's form (DS-3 `as-is`) carries neither (the schema's closed set).
+        ...(call.signatureSource === "test-ids" || call.signatureSource === "all-tasks"
+          ? { signatureSource: call.signatureSource, signatureHash: call.signatureHash ?? "" }
+          : {}),
+        // DC-4 where only the cap (or the signature source) is on: the call
+        // was allowed and is counted; LB-2 where the bound is declared.
+        ruleId: leverBoundLaunch.on ? "LB-2" : "DC-4",
       });
     },
   });
-  // A seam handed in wins (the trial harness and the seam guard); else the
-  // engine's own bound where the switch reads on; else today's default (LB-0).
+  /* --- Phase 13 (spec 155, US5) — the moving signature and the cap --------- */
+
+  // The two switches of phase 13, as the configuration resolved them: each
+  // off by default and off under `parity` (F155-FR-001); the cap refuses `on`
+  // while its ruling CQ-155-24 is `null` (F155-FR-011).
+  const signatureSourceOn = rejections155.switches["loop.diagnostician.signatureSource"].on;
+  let capOn = rejections155.switches["loop.diagnostician.cap"].on;
+  // The cap in force: the `value` of CQ-155-24's ruling, narrowed by a project
+  // file (T018), never a literal here. A switch that reads on with no cap
+  // value has nothing to count against (a finite default, F155-FR-049): it
+  // reads off, and the configuration says so.
+  const capValue = rejections155.diagnosticianCap.value;
+  if (capOn && capValue === null) {
+    if (!parityProfile) {
+      say(
+        `[${slug}] configuration: \`loop.diagnostician.cap\` is asked on, but the ruling CQ-155-24 holds no \`value\` (the cap's default); the switch reads off (F155-FR-011, F155-FR-049)`,
+      );
+    }
+    capOn = false;
+  }
+  // The diagnostician calls MADE for a phase, from the ledger: the durable
+  // count the cap reads (it survives a relaunch and a resume reads it).
+  const diagnosticianCallsOf = (phase: number): readonly LeverCallRecord[] =>
+    leverLedger
+      .records()
+      .filter((record) => record.role === "diagnostician" && record.phase === phase);
+  // A call that was MADE, answered or failed: a call is a call against the
+  // cap (F155-FR-049).
+  const wasMade = (record: LeverCallRecord): boolean =>
+    record.outcome === "called" || record.outcome === "failed";
+  const madeOf = (records: readonly LeverCallRecord[]): number => records.filter(wasMade).length;
+  // The hash of the signature recorded as diagnosed for a phase: the one of
+  // the newest call the ledger holds for it — after EVERY call, whether or not
+  // it succeeded (B-0173) — `null` where none does.
+  const diagnosedHashOf = (phase: number): string | null => {
+    const made = diagnosticianCallsOf(phase).filter(
+      (record) => wasMade(record) && typeof record.signatureHash === "string",
+    );
+    return made.length === 0 ? null : (made[made.length - 1]!.signatureHash as string);
+  };
+  // T142 (F155-FR-049, -021) — the line of the cap at launch, beside the
+  // bound's line: a count and a multiplier, with the switch on only.
+  const capLine = capOn ? diagnosticianCapLineOf(capValue) : null;
+  if (capLine !== null) say(capLine);
+  // The allowance the bound gave the call the cap is asked about, kept so the
+  // order asks the bound ONCE per rejection (its refusal writes a record).
+  let boundAllowanceOfTheDiagnosis: LeverAllowance155 | null = null;
+  // T135 (F155-FR-048) — the markers the RULE of the diagnosis reads under
+  // `test-ids`: the phase's markers, with the one diagnosed read from the
+  // ledger (the hash of the newest made call's signature), `null` where the
+  // trigger's signature is not the one diagnosed. No trigger: today's markers.
+  const triggerMarkersOf = (
+    phase: number,
+    triggerSignature: string | undefined,
+  ): RecoveryMarkers => {
+    const markers = markersOf(phase);
+    if (triggerSignature === undefined) return markers;
+    return recoveryMarkers(phase, {
+      diagnosed: diagnosedHashOf(phase) === contentHash(triggerSignature) ? triggerSignature : null,
+      accelerated: markers.accelerated,
+    });
+  };
+  // T141 (F155-FR-049, -051) — the engine's own cap: the DC table over the
+  // ledger and the bound. A refusal writes a warning and a record, writes no
+  // hint (no call is made), enters no pause and ends nothing.
+  const engineDiagnosticianCap = (
+    phase: number,
+    facts: DiagnosticianCallFacts155 = { signatureDiagnosed: false },
+  ): DiagnosticianCallVerdict155 => {
+    const allowance = seams155.leverBound.allow("diagnostician");
+    boundAllowanceOfTheDiagnosis = allowance;
+    const records = diagnosticianCallsOf(phase);
+    const made = madeOf(records);
+    const cap = capOn ? capValue : null;
+    const decision = diagnosticianCapOf({
+      signatureDiagnosed: facts.signatureDiagnosed === true,
+      callsAtCap: cap !== null && made >= cap,
+      boundRefuses: !allowance.allowed,
+    });
+    if (decision.choice === "call") return Object.freeze({ call: true, ruleId: "DC-4" });
+    if (decision.choice === "refuse-bound") {
+      // DC-3 — the bound refused: its own record and warning stand (LB-3 or
+      // LB-4, phase 5); the cap adds nothing.
+      const ruleId = "ruleId" in allowance ? allowance.ruleId : "LB-0";
+      return Object.freeze({
+        call: false,
+        ruleId: "DC-3",
+        reason: `the lever bound refused the call (${ruleId})`,
+      });
+    }
+    // DC-2 — the cap of the phase is spent: the call is refused, a record and
+    // a warning say so, and the run goes on.
+    const warning =
+      `diagnostician cap DC-2: the diagnostician call of phase ${String(phase)} ` +
+      `attempt ${String(leverAttempt.ordinal)} is refused (cap ${String(cap)} calls per phase, ` +
+      `${String(made)} made); no hint is written; the run goes on`;
+    leverLedger.append({
+      schema: "specstride.lever-call/1",
+      role: "diagnostician",
+      phase,
+      attempt: leverAttempt.ordinal,
+      outcome: "refused-cap",
+      countsAgainst: {
+        cap,
+        bound: leverBoundLaunch.on ? leverBoundLaunch.record.perAttempt.diagnostician : null,
+      },
+      ruleId: "DC-2",
+    });
+    if (!parityProfile) say(`[${slug}] ${warning}`);
+    return Object.freeze({ call: false, ruleId: "DC-2", reason: warning });
+  };
+  // T135 (F155-FR-046) — the engine's source of the signature: the DS table
+  // over the kind of the rejection and the notice's digest.
+  const engineSignatureSourceOf = (
+    record: { readonly text: string },
+    kind: RejectionKind155,
+  ): SignatureSource155 =>
+    signatureSourceOf({
+      switchOn: true,
+      kind,
+      noticeYieldsIds:
+        kind === "gate-failed" && failingTestIdsOf(record.text).failingTestIds.length > 0,
+    }).source;
+  // A seam handed in wins (the trial harness and the seam guard, T032); else the
+  // engine's own bound where a switch reads it; else today's default (LB-0).
+  // The ledger is written behind a switch only (the kind `lever` is a proposal
+  // under CQ-155-16): the bound's, the cap's or the signature source's.
   seams155 = seamsOf155({
     ...seams,
     ...(seams.leverBound !== undefined
       ? {}
-      : leverBoundLaunch.on
+      : leverBoundLaunch.on || capOn || signatureSourceOn
         ? { leverBound: engineLeverBound }
         : {}),
+    ...(seams.diagnosticianCallAllowed !== undefined || !capOn
+      ? {}
+      : { diagnosticianCallAllowed: engineDiagnosticianCap }),
+    ...(seams.signatureSourceOf !== undefined || !signatureSourceOn
+      ? {}
+      : { signatureSourceOf: engineSignatureSourceOf }),
   });
   // T063 (F155-FR-021, -024) — the line of the bound at launch, beside the
   // configuration's lines; under `parity` and with the switch off, no line.
@@ -4847,18 +5021,26 @@ export async function runFeature(
     phase: number,
     ordinal: number,
     signature: string,
+    call155?: { readonly signature: string; readonly source: SignatureSource155 },
   ): Promise<void> => {
     const records = feedback.get(phase) ?? [];
     const newest = records[records.length - 1];
     const sessionId = randomUUID();
+    // T135 (F155-FR-048, -050) — under `test-ids` the rule of the diagnosis
+    // reads the TRIGGER's signature and the one the ledger holds as diagnosed;
+    // the markers of the phase stay in the task-id space the accelerator
+    // reads (the signature feeds the diagnostician's trigger only).
+    const triggerCall = call155?.source === "test-ids" ? call155 : undefined;
+    const ruleSignature = triggerCall?.signature ?? signature;
+    const ruleMarkers = triggerMarkersOf(phase, triggerCall?.signature);
     // F153-FR-035 (T123) — the timed pair of the diagnosis opens only where
     // the diagnosis rule says one is due, so an opener always meets its
     // closer (F111-FR-004). The provider is the provider of the role plan.
     const diagnosisDue = theDiagnosisRule({
       enabled: theDiagnosticianIsEnabled(process.env.SPECSTRIDE_DIAGNOSTICIAN),
       feedbackExists: records.length > 0,
-      signature,
-      markers: markersOf(phase),
+      signature: ruleSignature,
+      markers: ruleMarkers,
     });
     if (diagnosisDue) {
       // Row 41 of the projection table (recovery.triggered →
@@ -4879,12 +5061,12 @@ export async function runFeature(
         {
           phase,
           ordinal,
-          signature,
+          signature: ruleSignature,
           feedbackExists: records.length > 0,
           ...(process.env.SPECSTRIDE_DIAGNOSTICIAN === undefined
             ? {}
             : { diagnosticianSwitch: process.env.SPECSTRIDE_DIAGNOSTICIAN }),
-          markers: markersOf(phase),
+          markers: ruleMarkers,
           entry: diagnosticianEntry,
           // The weaker proof for the dsh path (no initial record): the adapter
           // pins the version, runs the preflight and the tool-less flag set.
@@ -4977,7 +5159,15 @@ export async function runFeature(
             // (`gates/GATE<N>-HINT.md` under parity; the port's recovery
             // directory elsewhere) — `hintPathOf` carries the split.
             write(hintPathOf(phase), text),
-          writeMarkers: writeMarkersOf(phase),
+          // The module records its signature as diagnosed (B-0173): under
+          // `test-ids` the marker keeps F101-FR-019's signature of the
+          // feedback, so the accelerated attempt narrows to task ids as today.
+          writeMarkers: (next: RecoveryMarkers) =>
+            writeMarkersOf(phase)(
+              triggerCall === undefined
+                ? next
+                : recoveryMarkers(phase, { ...next, diagnosed: signature }),
+            ),
           emit: (name: string, data: Readonly<Record<string, unknown>>) => emit(name, data),
           writeLine: say,
           // Row 21 of annex X §X.7 — under the `parity` profile the failed call
@@ -5039,6 +5229,27 @@ export async function runFeature(
         });
       }
       throw error;
+    }
+    // T137 (spec 155, F155-FR-048, -023) — each call is recorded as a
+    // `specstride.lever-call/1` in the ledger, validated at the boundary:
+    // with the source of the signature it was called for and that signature's
+    // hash (`test-ids` or `all-tasks`; a call of today's form, DS-3, carries
+    // neither — the schema's closed set), `called` or `failed` as it ended.
+    // The bound's default records nothing, so a run with no lever switch on
+    // writes no record (T032, T034).
+    if (outcome.called && call155 !== undefined) {
+      seams155.leverBound.record({
+        role: "diagnostician",
+        phase,
+        ordinal,
+        ...(outcome.failure === undefined ? {} : { outcome: "failed" as const }),
+        ...(call155.source === "as-is"
+          ? {}
+          : {
+              signatureSource: call155.source,
+              signatureHash: contentHash(call155.signature),
+            }),
+      });
     }
     // The tree the diagnosis saw, for the staleness check of the accelerated
     // retry: the narrowed prompt is only honest on the tree it was made for.
@@ -9139,31 +9350,61 @@ export async function runFeature(
     // that dropped a task nobody vouched for would be worse.
     const signatureOfTheRecord = (
       record: { readonly text: string },
-      isTheNewest: boolean,
+      source: SignatureSource155,
     ): string => {
-      // T031 (spec 155) — the source of the signature (DS table). Its default
-      // `as-is` is F101-FR-019 as it stands; `all-tasks` takes the fallback
-      // below at once; `test-ids` gets its own branch in Phase 13 and reads
-      // as-is until then.
-      const source = seams155.signatureSourceOf(record, kind as RejectionKind155);
+      // T031 (spec 155) — the source of the signature (DS table). `as-is` is
+      // F101-FR-019 as it stands; `all-tasks` takes the fallback at once.
+      //
+      // T135 (F155-FR-046) — DS-1: a gate death whose notice yields failing
+      // test ids signs as the CANONICAL LIST of `failingTestIdsOf` — sorted,
+      // without repeats, each as the runner printed it — joined as F101-FR-019
+      // joins ids. Never a hash of the digest's text. A notice that yields no
+      // id (or no longer does) falls through to DS-2.
+      if (source === "test-ids") {
+        const ids = failingTestIdsOf(record.text).failingTestIds;
+        if (ids.length > 0) return [...new Set(ids)].sort().join(SIGNATURE_SEPARATOR);
+      }
       const reported =
         source === "all-tasks" ? undefined : unmetTaskIdsOfTheReport(record.text, { knownTaskIds });
       if (reported !== undefined) {
         return signatureOfUnmetCriteria(reported.join(SIGNATURE_SEPARATOR), { knownTaskIds });
       }
-      if (isTheNewest) {
-        emit("recovery.unmet-report-fallback", {
-          phase,
-          attempt: ordinal,
-          criteria: knownTaskIds.join(SIGNATURE_SEPARATOR),
-          fallback: "all-tasks",
-        });
-      }
       return signatureOfUnmetCriteria(knownTaskIds.join(SIGNATURE_SEPARATOR), { knownTaskIds });
     };
-    const signatures = records.map((record, index) =>
-      signatureOfTheRecord(record, index === records.length - 1),
-    );
+    // F101-FR-019 as it stands: the signatures the order reads (the planner,
+    // the history of the recovery cycle). They are today's whatever the
+    // source of the diagnostician's trigger is.
+    const signatures = records.map((record) => signatureOfTheRecord(record, "as-is"));
+    // T135, T137 (F155-FR-046, -048, -050) — the signature the DIAGNOSTICIAN'S
+    // TRIGGER reads, and its source: the DS table over each record. It feeds
+    // the trigger only: the oscillation window (`feedbackRecords`) and the
+    // tier bump's K (the critic's rejections) read what they read today.
+    const triggers = records.map((record) => {
+      const source = seams155.signatureSourceOf(record, kind as RejectionKind155);
+      return { source, signature: signatureOfTheRecord(record, source) };
+    });
+    // No record (an order entered without feedback, as a voided approval
+    // is): no signature and no source, as before this phase.
+    const trigger: (typeof triggers)[number] | undefined = triggers[triggers.length - 1];
+    // The fallback event of today, as today: where the form of the newest
+    // record gave no unmet set and the signature fell back to every task of
+    // the phase. Under DS-1 no gate death carries the fallback (F155-FR-046,
+    // F155-SC-005), so the event is not emitted.
+    const newestRecord = records[records.length - 1];
+    if (
+      trigger !== undefined &&
+      trigger.source !== "test-ids" &&
+      newestRecord !== undefined &&
+      (trigger.source === "all-tasks" ||
+        unmetTaskIdsOfTheReport(newestRecord.text, { knownTaskIds }) === undefined)
+    ) {
+      emit("recovery.unmet-report-fallback", {
+        phase,
+        attempt: ordinal,
+        criteria: knownTaskIds.join(SIGNATURE_SEPARATOR),
+        fallback: "all-tasks",
+      });
+    }
     const decision = await handleARejection(
       {
         phase,
@@ -9235,24 +9476,65 @@ export async function runFeature(
         // F101-FR-021 — the rule of the diagnostician, on the markers of the
         // phase as they stand on the control plane.
         // T031 (spec 155) — a due diagnosis is then asked of the cap
-        // (`diagnosticianCallAllowed`) and of the lever bound (`leverBound`);
-        // both seams' defaults let it go ahead, as today.
-        aDiagnosisIsDue: (facts: { readonly signature?: string | undefined }) =>
-          theDiagnosisRule({
-            enabled: theDiagnosticianIsEnabled(process.env.SPECSTRIDE_DIAGNOSTICIAN),
+        // (`diagnosticianCallAllowed`, T141) and of the lever bound
+        // (`leverBound`); the seams' defaults let it go ahead, as today.
+        aDiagnosisIsDue: () => {
+          // T135 (F155-FR-048) — the trigger reads ITS signature: under
+          // `test-ids` the one diagnosed is the one the ledger holds a made
+          // call for (DC-1); under every other source the markers, as today.
+          // The markers of the accelerator are not touched: the test-id
+          // signature feeds this trigger only (F155-FR-050).
+          const triggerMarkers = triggerMarkersOf(
+            phase,
+            trigger?.source === "test-ids" ? trigger.signature : undefined,
+          );
+          const enabled = theDiagnosticianIsEnabled(process.env.SPECSTRIDE_DIAGNOSTICIAN);
+          const due = theDiagnosisRule({
+            enabled,
             feedbackExists: records.length > 0,
-            signature: facts.signature,
-            markers: markersOf(phase),
-          }) &&
-          seams155.diagnosticianCallAllowed(phase).call &&
-          seams155.leverBound.allow("diagnostician").allowed,
+            signature: trigger?.signature,
+            markers: triggerMarkers,
+          });
+          // T138 (F155-FR-048) — a repeat: the signature equals the one
+          // recorded as diagnosed. The event says so and nothing ends: no
+          // call, no hint, no halt. Behind a switch of phase 13 only, so the
+          // events of a run with every switch off are today's (T034).
+          const stale =
+            enabled &&
+            records.length > 0 &&
+            trigger !== undefined &&
+            trigger.signature !== "" &&
+            signatureOf(triggerMarkers, "diagnosed") === trigger.signature;
+          if (!due && stale && (signatureSourceOn || capOn)) {
+            emit("recovery.stale-diagnosis", {
+              phase,
+              attempt: ordinal,
+              criteria: trigger.signature,
+              ...(trigger.source === "as-is" ? {} : { signatureSource: trigger.source }),
+            });
+          }
+          if (!due) return false;
+          boundAllowanceOfTheDiagnosis = null;
+          const cap = seams155.diagnosticianCallAllowed(phase, { signatureDiagnosed: stale });
+          if (!cap.call) return false;
+          // The bound answers once per rejection: the engine's cap asked it.
+          // (assigned inside the cap, a closure: read through a typed view)
+          const asked: LeverAllowance155 | null =
+            boundAllowanceOfTheDiagnosis as LeverAllowance155 | null;
+          return asked === null
+            ? seams155.leverBound.allow("diagnostician").allowed
+            : asked.allowed;
+        },
         // F101-FR-020 to F101-FR-023 — the real diagnostician, on the real
         // critic path (dsh or claude); its failure warns and never halts.
-        // T031 (spec 155) — the call is recorded against the lever bound
-        // (its default records nothing).
-        runTheDiagnostician: async (facts: { readonly signature?: string | undefined }) => {
-          seams155.leverBound.record({ role: "diagnostician", phase, ordinal });
-          await diagnoseThePhase(phase, ordinal, facts.signature ?? "");
+        // T137 (spec 155) — the call is recorded in `diagnoseThePhase`, as it
+        // ends, against the cap and the bound, with the signature source and
+        // the signature's hash.
+        runTheDiagnostician: async () => {
+          await diagnoseThePhase(phase, ordinal, signatures[signatures.length - 1] ?? "", {
+            signature: trigger?.signature ?? "",
+            source: trigger?.source ?? "as-is",
+          });
         },
         // F101-FR-024 — the two facts, read once, after the diagnosis and
         // before the planner, from the state the cycle keeps.
