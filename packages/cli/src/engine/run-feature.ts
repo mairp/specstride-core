@@ -125,6 +125,7 @@ import {
   failingTestIdsOf,
   idOfMarkerLine,
   keyOf,
+  namedFailingTestsOf,
   type NoticeKeyRulings,
   type NoticeMarks,
   type NoticeMark,
@@ -248,6 +249,7 @@ import {
   buildGroundingSnapshot,
   looselyCited,
 } from "../../../core/src/critic-input/grounding/snapshot.ts";
+import { namedDocsPaths } from "../../../core/src/critic-input/grounding/resolve.ts";
 import { criterionIdsOf } from "../../../core/src/prompt/providers/feedback.ts";
 import type { HarnessPort } from "@specstride/contracts/ep/harness";
 import { RUN_TOKEN_VAR, START_TIME_TOLERANCE_MS } from "../run-control/signal-owned.ts";
@@ -430,7 +432,11 @@ import { redGateCountOf } from "../../../core/src/gate/red-gate-budget.ts";
 // keeps only what is the composition root's: its two counters and its `say`.
 import { commitScanOf } from "../../../core/src/commit-scan/scan.ts";
 import { readCounts } from "../../../core/src/carry/counters.ts";
-import { writeHandoffForAPass, type PlannedUnit } from "../../../core/src/carry/handoff.ts";
+import {
+  writeHandoffForAPass,
+  type HandoffDigest,
+  type PlannedUnit,
+} from "../../../core/src/carry/handoff.ts";
 import { startWasRefused } from "../../../core/src/approval/ticked-without-record.ts";
 import { approvalRecordPath, writeApprovalRecord } from "../../../core/src/approval/record.ts";
 import {
@@ -546,6 +552,9 @@ const PROPOSER_TOOLS: readonly string[] = Object.freeze([
 
 /** The most of the change a critic prompt carries, in bytes. */
 const CHANGE_CAP_BYTES = 200_000;
+/** T153 (spec 155, F155-FR-054) — the heading of the docs block of the critic prompt. */
+const DOCS_GROUNDING_HEADING =
+  "# Grounding: the documentation files the tasks name (read-only)" as const;
 
 /** A new file larger than this is named to the critic and not shown, in bytes. */
 const NEW_FILE_CAP_BYTES = 40_000;
@@ -4626,6 +4635,72 @@ export async function runFeature(
       .sort((left, right) => left.ordinal - right.ordinal)
       .map((record) => `attempt:${String(phase)}:${String(record.ordinal)}:1:feedback`);
 
+  // T149 (spec 155, F155-FR-053) — the DIGEST of the newest red-gate notice of
+  // the phase, for the handoff of the next pass: the marker lines as the
+  // notice prints them under `Failing assertions / tests:`, and the failing
+  // ids (`failingTestIdsOf`; for a `v1` notice whose marker section is empty
+  // the `not ok` titles of its tail, `namedFailingTestsOf` — research L-5).
+  // Only a red-gate notice (`gate-failed`) is read: a critic's verdict is not
+  // a digest. Built only with BOTH switches on.
+  const handoffOutputOn =
+    loopConfig.ledgerHandoff && rejections155.switches["loop.feedback.handoffOutput"].on;
+  const handoffDigestOfThePhase = (phase: number): HandoffDigest | undefined => {
+    if (!handoffOutputOn) return undefined;
+    const newest = (feedback.get(phase) ?? [])
+      .filter((record) => record.live && noticeKindOf(record.text) === "gate-failed")
+      .sort((left, right) => left.ordinal - right.ordinal)
+      .at(-1);
+    if (newest === undefined) return undefined;
+    const digest = failingTestIdsOf(newest.text);
+    const markerLines: string[] = [];
+    let inMarkers = false;
+    for (const line of newest.text.split(/\r?\n/)) {
+      if (line.trim() === "Failing assertions / tests:") {
+        inMarkers = true;
+        continue;
+      }
+      if (!inMarkers) continue;
+      if (line.trim() === "") continue; // the blank line after the heading
+      const listed = /^- `(.*)`$/.exec(line);
+      if (listed === null) break; // the next heading: the list is over
+      markerLines.push(listed[1]!);
+    }
+    const failingIds =
+      digest.failingTestIds.length > 0
+        ? digest.failingTestIds
+        : namedFailingTestsOf(newest.text).ids;
+    return { markerLines, failingIds };
+  };
+
+  // T153 (spec 155, F155-FR-054) — the DOCUMENTATION files the phase's tasks
+  // name, read through the CANONICAL MODEL (`phases`, the task texts as the
+  // adapter parsed them): the paths with a documentation extension that are
+  // files of the workspace, at most 12 (`namedDocsPaths`). With the switch
+  // `loop.feedback.groundingDocs` off (and always under `parity`) the list is
+  // empty and the critic prompt is today's.
+  const groundingDocsOn = rejections155.switches["loop.feedback.groundingDocs"].on;
+  const docsPathsOfThePhase = (phase: number): readonly string[] =>
+    groundingDocsOn
+      ? namedDocsPaths(
+          (phases.find((p) => p.number === phase)?.tasks ?? []).map((task) => task.text),
+          workdir,
+          nodeFileReader(),
+        )
+      : [];
+  // The block the critic is given: the grounding snapshot of those paths
+  // ALONE (today's paths reach the default critic through the per-task
+  // evidence), under the snapshot's own budget (`excerpt.ts`). Empty where no
+  // docs path exists: the prompt then carries no block at all.
+  const docsGroundingOfThePhase = (phase: number): string => {
+    const docsPaths = docsPathsOfThePhase(phase);
+    if (docsPaths.length === 0) return "";
+    const snapshot = buildGroundingSnapshot(
+      { phaseEvidence: "", sectionText: "", docsPaths },
+      { workdir, io: nodeFileReader() },
+    );
+    return `\n${DOCS_GROUNDING_HEADING}\n${snapshot.text}`;
+  };
+
   // F153-FR-048/051 — the tasks of the phase with the paths their texts cite
   // (the canonical model only), and the priority paths of the pins read from
   // that map: sorted and without repeats.
@@ -6338,6 +6413,11 @@ export async function runFeature(
             plan: remainingUnitsOf(phase),
             ...(killOfTheHandoff !== undefined ? { kill: killOfTheHandoff } : {}),
             feedbackPointers: feedbackPointersOf(phase),
+            // T149 (spec 155, F155-FR-053) — the digest beside the pointer,
+            // with both switches on; absent otherwise (today's handoff).
+            ...(handoffDigestOfThePhase(phase) === undefined
+              ? {}
+              : { digest: handoffDigestOfThePhase(phase) }),
             treeFingerprint: workingTreeFingerprint(workdir),
             maxBytes: loopConfig.handoffMaxBytes,
             path: inControl(join("features", slug, "handoff.md")),
@@ -8333,6 +8413,12 @@ export async function runFeature(
                               ),
                         )}`,
                         ...(pinStep.block === "" ? [] : [`\n${pinStep.block}`]),
+                        // T153 (spec 155, F155-FR-054) — the docs files the
+                        // tasks name, inside the data the critic judges; nothing
+                        // of the digest, a count or a history rides with them.
+                        ...(docsGroundingOfThePhase(phase) === ""
+                          ? []
+                          : [docsGroundingOfThePhase(phase)]),
                         `\n# End of the data`,
                         `\n${demand}`,
                         // Under the `parity` profile the verdict contract carries

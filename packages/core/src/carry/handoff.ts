@@ -239,8 +239,46 @@ export function killNoteOf(kill: KillInput): KillNote & { readonly namesAUnit: b
   });
 }
 
+/**
+ * T148 of feature 155 — the digest of the newest red-gate notice (F155-FR-053):
+ * its marker lines as the notice prints them, and its failing test ids. The
+ * lines are text of the workspace: rendered as data.
+ */
+export type HandoffDigest = {
+  readonly markerLines: readonly string[];
+  readonly failingIds: readonly string[];
+};
+
+/** The heading of the digest section of the file (F155-FR-053). */
+export const HANDOFF_DIGEST_HEADING = "## Failing output of the newest red-gate notice" as const;
+
+/** The `<data>` element the digest is framed in: the lines are workspace text. */
+export const HANDOFF_DIGEST_DATA_NAME = "red-gate-digest" as const;
+
+/** The line of a digest whose lines the cap cut. */
+export const DIGEST_CUT_LINE = "- (digest cut at carry.handoffMaxBytes)" as const;
+
+/**
+ * How the digest rides with the record. The record is what `handoff.schema.json`
+ * models, and that schema is byte-pinned to its design source with
+ * `additionalProperties: false` (feature 103, T003); the FILE is rendered
+ * text and is where the digest belongs (F155-FR-053 amends F153-FR-058, a
+ * rule about the file). So the digest is a NON-ENUMERABLE property of the
+ * frozen record: `handoffLines` reads it, a validator or a JSON writer of the
+ * record never sees it (T147 checks the record still validates).
+ */
+const DIGEST_PROPERTY = "digest";
+
+/** True when a value is a handoff record carrying a digest (F155-FR-053). */
+export function digestOf(record: HandoffRecord): HandoffDigest | undefined {
+  const digest = (record as Record<string, unknown>)[DIGEST_PROPERTY];
+  return digest === undefined ? undefined : (digest as HandoffDigest);
+}
+
 /** What the handoff is built from. */
 export type HandoffInput = {
+  /** T148 (spec 155, F155-FR-053) — the digest of the newest red-gate notice, where one is carried. */
+  readonly digest?: HandoffDigest | undefined;
   readonly phase: number;
   readonly phaseAttempt: number;
   readonly counters: Counts;
@@ -267,7 +305,7 @@ export type HandoffInput = {
  */
 export function buildHandoff(input: HandoffInput): HandoffRecord {
   const kill = input.kill === undefined ? undefined : killNoteOf(input.kill);
-  return Object.freeze({
+  const built: Record<string, unknown> = {
     schema: SCHEMA_ID,
     phase: input.phase,
     phaseAttempt: input.phaseAttempt,
@@ -293,7 +331,23 @@ export function buildHandoff(input: HandoffInput): HandoffRecord {
     feedbackPointers: Object.freeze([...(input.feedbackPointers ?? [])]),
     treeFingerprint: input.treeFingerprint,
     treeWins: THE_TREE_WINS,
-  });
+  };
+  // T148 (spec 155, F155-FR-053) — the digest of the newest red-gate notice,
+  // out of the record's own fields (see `DIGEST_PROPERTY`). An empty digest
+  // (nothing the notice names) adds nothing.
+  if (
+    input.digest !== undefined &&
+    (input.digest.markerLines.length > 0 || input.digest.failingIds.length > 0)
+  ) {
+    carryTheDigest(
+      built,
+      Object.freeze({
+        markerLines: Object.freeze([...input.digest.markerLines]),
+        failingIds: Object.freeze([...input.digest.failingIds]),
+      }),
+    );
+  }
+  return Object.freeze(built) as HandoffRecord;
 }
 
 /**
@@ -311,6 +365,17 @@ export function handoffAfterAKill(
 /* ------------------------------------------------------------------ *
  * Rendering the file.
  * ------------------------------------------------------------------ */
+
+/** A copy of a record that keeps its (non-enumerable) digest, as `writeHandoff` stamps one. */
+export function carryTheDigest<T extends object>(copy: T, digest: HandoffDigest): T {
+  Object.defineProperty(copy, DIGEST_PROPERTY, {
+    value: digest,
+    enumerable: false,
+    writable: true,
+    configurable: true,
+  });
+  return copy;
+}
 
 /** The heading of the file. */
 export const HEADING = "# Handoff" as const;
@@ -377,7 +442,32 @@ export function handoffLines(record: HandoffRecord): readonly string[] {
   if (record.feedbackPointers.length === 0) lines.push("- (none)");
   for (const pointer of record.feedbackPointers) lines.push(`- ${pointer}`);
 
+  // T148 (spec 155, F155-FR-053) — the digest BESIDE the pointer: the marker
+  // lines first, then the failing ids, both inside one `<data>` element.
+  for (const line of digestLines(digestOf(record))) lines.push(line);
+
   return Object.freeze(lines);
+}
+
+/** The lines of the digest section, or none where there is no digest. */
+function digestLines(digest: HandoffDigest | undefined): readonly string[] {
+  if (digest === undefined) return [];
+  const lines = [
+    "",
+    HANDOFF_DIGEST_HEADING,
+    `<data name="${HANDOFF_DIGEST_DATA_NAME}">`,
+    "marker lines:",
+    ...digest.markerLines.map((line) => `- ${line.split("</data>").join("<​/data>")}`),
+    "failing test ids:",
+    ...digest.failingIds.map((id) => `- ${id.split("</data>").join("<​/data>")}`),
+    "</data>",
+  ];
+  return Object.freeze(lines);
+}
+
+/** The index of the first line of the digest section, or -1. */
+function digestStartOf(lines: readonly string[]): number {
+  return lines.findIndex((line, at) => line === HANDOFF_DIGEST_HEADING && lines[at - 1] === "");
 }
 
 /** What a render gives back. */
@@ -413,6 +503,11 @@ export function renderHandoff(
       hash: contentHash(whole),
     });
   }
+  // T148 (spec 155, F155-FR-053) — with a digest the cut has its own order:
+  // the marker lines first (from their end), then the ids, then the whole
+  // section; the pointer is always kept. Without a digest today's cut stands,
+  // byte for byte.
+  if (digestStartOf(lines) >= 0) return renderHandoffWithADigest(lines, maxBytes);
   const markerBytes = byteLength(`${TRUNCATION_MARKER}\n`);
   const kept: string[] = [];
   let used = markerBytes;
@@ -423,6 +518,93 @@ export function renderHandoff(
     used += cost;
   }
   const text = `${[...kept, TRUNCATION_MARKER].join("\n")}\n`;
+  return Object.freeze({
+    text,
+    bytes: byteLength(text),
+    truncated: true,
+    maxBytes,
+    hash: contentHash(text),
+  });
+}
+
+/**
+ * T148 (spec 155, F155-FR-053) — the cut of a handoff that carries a digest,
+ * under the SAME cap (`carry.handoffMaxBytes`):
+ *
+ * 1. the marker lines go first, from their end, then the ids from their end;
+ *    the first line the cut takes leaves the digest's own cut line in place,
+ *    and the file ends with the as-is truncation marker;
+ * 2. where nothing of the digest fits, the section is left out whole;
+ * 3. where even that is too much, the head is cut as today (top-down, whole
+ *    lines) but the bytes of the FEEDBACK POINTERS are reserved first, so the
+ *    pointer is always kept.
+ */
+function renderHandoffWithADigest(lines: readonly string[], maxBytes: number): RenderedHandoff {
+  const start = digestStartOf(lines);
+  const dataOpen = lines.indexOf(`<data name="${HANDOFF_DIGEST_DATA_NAME}">`, start);
+  const markersAt = lines.indexOf("marker lines:", dataOpen);
+  const idsAt = lines.indexOf("failing test ids:", markersAt);
+  const close = lines.indexOf("</data>", idsAt);
+  const markers = lines.slice(markersAt + 1, idsAt);
+  const ids = lines.slice(idsAt + 1, close);
+
+  const bytesOf = (kept: readonly string[]): number => byteLength(`${kept.join("\n")}\n`);
+  const withCutLine = (keptMarkers: readonly string[], keptIds: readonly string[]): string[] => [
+    ...lines.slice(0, markersAt + 1),
+    ...keptMarkers,
+    "failing test ids:",
+    ...keptIds,
+    ...(keptMarkers.length < markers.length || keptIds.length < ids.length
+      ? [DIGEST_CUT_LINE]
+      : []),
+    "</data>",
+  ];
+
+  let keptMarkers = markers;
+  let keptIds = ids;
+  const markerLineBytes = (): number => byteLength(`${TRUNCATION_MARKER}\n`);
+  const cutFits = (): boolean =>
+    bytesOf(withCutLine(keptMarkers, keptIds)) + markerLineBytes() <= maxBytes;
+  while (keptMarkers.length > 0 && !cutFits()) keptMarkers = keptMarkers.slice(0, -1);
+  while (keptIds.length > 0 && !cutFits()) keptIds = keptIds.slice(0, -1);
+  if (cutFits()) {
+    const text = `${[...withCutLine(keptMarkers, keptIds), TRUNCATION_MARKER].join("\n")}\n`;
+    return Object.freeze({
+      text,
+      bytes: byteLength(text),
+      truncated: true,
+      maxBytes,
+      hash: contentHash(text),
+    });
+  }
+
+  // Nothing of the digest fits: the file without its section.
+  const without = lines.slice(0, start);
+  const markerBytes = byteLength(`${TRUNCATION_MARKER}\n`);
+  if (bytesOf(without) + markerBytes <= maxBytes) {
+    const text = `${[...without, TRUNCATION_MARKER].join("\n")}\n`;
+    return Object.freeze({
+      text,
+      bytes: byteLength(text),
+      truncated: true,
+      maxBytes,
+      hash: contentHash(text),
+    });
+  }
+
+  // The head is cut as today, the pointer block reserved first.
+  const pointersAt = without.indexOf("## Feedback files");
+  const pointerBlock = pointersAt >= 0 ? without.slice(pointersAt) : [];
+  const head = pointersAt >= 0 ? without.slice(0, pointersAt) : without;
+  const kept: string[] = [];
+  let used = markerBytes + byteLength(`${pointerBlock.join("\n")}\n`);
+  for (const line of head) {
+    const cost = byteLength(`${line}\n`);
+    if (used + cost > maxBytes) break;
+    kept.push(line);
+    used += cost;
+  }
+  const text = `${[...kept, ...pointerBlock, TRUNCATION_MARKER].join("\n")}\n`;
   return Object.freeze({
     text,
     bytes: byteLength(text),
@@ -483,11 +665,17 @@ export type WriteResult = {
 export function writeHandoff(input: WriteInput): WriteResult {
   const maxBytes = input.maxBytes ?? MAX_BYTES_DEFAULT;
   const rendered = renderHandoff(input.record, maxBytes);
-  const record: HandoffRecord = Object.freeze({
+  const stamped: Record<string, unknown> = {
     ...input.record,
     maxBytes,
     truncated: rendered.truncated,
-  });
+  };
+  // T148 (spec 155, F155-FR-053) — the digest is not an enumerable field, so
+  // the spread above leaves it behind: it is carried to the stamped record.
+  const digest = digestOf(input.record);
+  const record = Object.freeze(
+    digest === undefined ? stamped : carryTheDigest(stamped, digest),
+  ) as HandoffRecord;
   input.atomicWrite(input.path, rendered.text, input.writeOptions);
   return Object.freeze({
     path: input.path,

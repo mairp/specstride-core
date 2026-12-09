@@ -411,14 +411,14 @@ Generated from the citations of this file. Every requirement and success criteri
 **Switches**: `loop.feedback.handoffOutput` (with `carry.ledger_handoff`); `loop.feedback.groundingDocs` (both off).
 **Independent test**: on FX-155-TAP the handoff holds the digest's marker lines and ids beside the pointer; on a fixture with a docs file named by a task, the critic prompt holds its excerpt.
 
-- [ ] T147 [US6] Write `packages/core/test/carry/handoff-digest-155.test.ts`: the failing test that `buildHandoff` with a digest holds its marker lines and ids beside the pointer, cut to the cap (marker lines first, then ids, the pointer always kept) (F155-FR-053).
-- [ ] T148 [US6] In `packages/core/src/carry/handoff.ts` `buildHandoff` (:268) add the digest block of T147 (F155-FR-053); done when T147 passes.
-- [ ] T149 [US6] In `packages/cli/src/engine/run-feature.ts` (the handoff call by `carry.ledger_handoff`, :5319) pass the newest red-gate notice's digest when both switches are on (F155-FR-053).
-- [ ] T150 [US6] Write `packages/cli/test/engine/handoff-digest-155.test.ts` on FX-155-TAP: the handoff of the pass after a red gate holds the digest, within the cap; with either switch off it is today's (F155-FR-053).
-- [ ] T151 [US6] Write `packages/core/test/critic-input/grounding-docs-155.test.ts`: the failing test that the docs files the phase's tasks name join the path list after today's paths, under F117-FR-013's cap of 12 (F155-FR-054).
-- [ ] T152 [US6] In `packages/core/src/critic-input/grounding/resolve.ts` add the named docs files to the path list under the cap and the same budget (F155-FR-054); done when T151 passes.
-- [ ] T153 [US6] In `packages/cli/src/engine/run-feature.ts` pass the docs paths of the phase's tasks, read through the canonical model, when `loop.feedback.groundingDocs` is on (F155-FR-054).
-- [ ] T154 [US6] Write `packages/cli/test/engine/grounding-docs-155.test.ts`: the critic prompt holds the docs excerpt, the budget is unchanged, and no digest or count enters it (F155-FR-054, -004).
+- [x] T147 [US6] Write `packages/core/test/carry/handoff-digest-155.test.ts`: the failing test that `buildHandoff` with a digest holds its marker lines and ids beside the pointer, cut to the cap (marker lines first, then ids, the pointer always kept) (F155-FR-053).
+- [x] T148 [US6] In `packages/core/src/carry/handoff.ts` `buildHandoff` (:268) add the digest block of T147 (F155-FR-053); done when T147 passes.
+- [x] T149 [US6] In `packages/cli/src/engine/run-feature.ts` (the handoff call by `carry.ledger_handoff`, :5319) pass the newest red-gate notice's digest when both switches are on (F155-FR-053).
+- [x] T150 [US6] Write `packages/cli/test/engine/handoff-digest-155.test.ts` on FX-155-TAP: the handoff of the pass after a red gate holds the digest, within the cap; with either switch off it is today's (F155-FR-053).
+- [x] T151 [US6] Write `packages/core/test/critic-input/grounding-docs-155.test.ts`: the failing test that the docs files the phase's tasks name join the path list after today's paths, under F117-FR-013's cap of 12 (F155-FR-054).
+- [x] T152 [US6] In `packages/core/src/critic-input/grounding/resolve.ts` add the named docs files to the path list under the cap and the same budget (F155-FR-054); done when T151 passes.
+- [x] T153 [US6] In `packages/cli/src/engine/run-feature.ts` pass the docs paths of the phase's tasks, read through the canonical model, when `loop.feedback.groundingDocs` is on (F155-FR-054).
+- [x] T154 [US6] Write `packages/cli/test/engine/grounding-docs-155.test.ts`: the critic prompt holds the docs excerpt, the budget is unchanged, and no digest or count enters it (F155-FR-054, -004).
 
 **Checkpoint**: Phase 14. T147, T150, T151, T154 green.
 
