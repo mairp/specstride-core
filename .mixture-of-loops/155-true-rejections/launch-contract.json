@@ -3736,7 +3736,7 @@
       "severity": "blocker",
       "status": "resolved",
       "message": "Classify every execution-relevant obligation and construct the stage graph.",
-      "resolution": "Every one of the 132 tier-A implementation obligations (T001 to T132, Phases 1 to 12 of tasks.md) is mapped to the one specstride stage run-155-true-rejections, which runs specs/155-true-rejections/tasks-tier-a.md — a byte-exact excerpt of tasks.md lines 1 to 383, ending at the Phase 12 checkpoint — through the engine under the feature slug 155-true-rejections, learning off, one attempt, 30 days. Phases 13 to 20 (T133 to T208) are out of scope by the owner's decision of 2026-12-08 (option A): tier B waits for the owner's gate at tasks.md:382, Phase 17 for CQ-155-08 at tasks.md:459, Phase 18 for CQ-155-09 at tasks.md:474, and Phases 19 and 20 come after tier B. No stage runs beside another: the slice carries no [P] marker. Verification stays undeclared (verification-undeclared, open). The proposer (dsh:zai/glm-5.4) and the critic (dsh:compass-gpt5-high/gpt-5) are bound explicitly in the stage's action and resume argv: the owner's standing default (specstride.yaml), so neither role can fall back to another harness as the proposer did to claude in the runs of 2026-12-08.",
+      "resolution": "Every one of the 132 tier-A implementation obligations (T001 to T132, Phases 1 to 12 of tasks.md) is mapped to the one specstride stage run-155-true-rejections, which runs specs/155-true-rejections/tasks-tier-a.md — a byte-exact excerpt of tasks.md lines 1 to 383 — under the feature slug 155-true-rejections, learning off, one attempt, 30 days. On 2026-12-09 all twelve phases were approved and committed (4233431d, 13f82d3b, 722d4297, 9380d18a, 8efb9f32, 66b3b5cc, 9898dc36, e511d419, ea17ec71, afe5a2c0, 7b2aca0f, 17f3757c); the stage resumes at its release gate, which refused once on prettier alone (fixed in 1b65b799). Phase 12 edited the hashed source contracts/README.md, so this contract is re-bound to the current sources. Phases 13 to 20 (T133 to T208) stay out of scope by the owner's decision of 2026-12-08 (option A). The proposer (dsh:zai/glm-5.4) and the critic (dsh:compass-gpt5-high/gpt-5) are bound explicitly in the stage's action and resume argv.",
       "source": {
         "anchor": "T001",
         "line": 150,
@@ -3783,8 +3783,8 @@
       "id": "verification-undeclared",
       "severity": "warning",
       "status": "open",
-      "message": "No verification command is declared for this feature: no specs/155-true-rejections/verification-commands.json, and the derive counted declarations=0 commands=0 with verification=required. The verification plan beside this contract is therefore empty. The gate of every phase will read `unchecked` (Principle XIV) until a declaration exists.",
-      "resolution": "The owner or the tasks declare the verification commands of the feature in specs/155-true-rejections/verification-commands.json; then re-derive. The plan beside this contract stays {\"commands\": []}: no command is invented, since the phases' checkpoints name their tests in prose.",
+      "message": "No verification command is declared for this feature: no specs/155-true-rejections/verification-commands.json, and the derive counted declarations=0 commands=0 with verification=required. The verification plan beside this contract is therefore empty. The gate of every phase reads `unchecked` (Principle XIV) until a declaration exists.",
+      "resolution": "The owner or the tasks declare the verification commands of the feature in specs/155-true-rejections/verification-commands.json; then re-derive. The plan beside this contract stays {\"commands\": []}: no command is invented. The engine's release gate ran its three discovered commands (npm test, prettier --check, eslint) on 2026-12-09.",
       "source": {
         "anchor": "[SPECSTRIDE-DERIVE]",
         "line": null,
@@ -3795,8 +3795,8 @@
       "id": "roles-bound-by-owner",
       "severity": "warning",
       "status": "resolved",
-      "message": "The earlier runs resolved the proposer to claude (harness_config prop:claude/crit:dsh, setting_sources empty) because the stage named neither role and resume replayed the captured PROPOSER_BACKEND; claude's 5-hour usage cap stopped three runs with proposer_consecutive_errors.",
-      "resolution": "Resolved by the owner's ruling of 2026-12-08: the proposer is dsh:zai/glm-5.4 and the critic dsh:compass-gpt5-high/gpt-5, the default from now on. Both are bound in the stage's action and resume argv, and specstride.yaml carries the same values as the project default.",
+      "message": "The runs of 2026-12-08 resolved the proposer to claude by fallback (harness_config prop:claude/crit:dsh, setting_sources empty); claude's 5-hour usage cap stopped three runs with proposer_consecutive_errors.",
+      "resolution": "Resolved by the owner's ruling of 2026-12-08: the proposer is dsh:zai/glm-5.4 and the critic dsh:compass-gpt5-high/gpt-5, the default from now on. Both are bound in the stage's action and resume argv, and specstride.yaml carries the same values as the project default (9541983b).",
       "source": {
         "anchor": "roles.proposer.harness",
         "line": 2,
@@ -5975,8 +5975,8 @@
     "verification_documents": []
   },
   "repository": {
-    "dirty": true,
-    "revision": "080aae6c85629734d5ebfec8845d86c1065051f8",
+    "dirty": false,
+    "revision": "1b65b799446e706cc29fce2207be83c255f58a8f",
     "root": "/root/specstride-core"
   },
   "schema_version": "1.0",
@@ -5989,9 +5989,9 @@
     },
     {
       "kind": "contract",
-      "lines": 29,
+      "lines": 30,
       "path": "specs/155-true-rejections/contracts/README.md",
-      "sha256": "e90c34be9f739dcb8f41f009b90f6c396f7e935d4003aa7e0b7fae7b50d60224"
+      "sha256": "3631b7aeed634e0532717b507d3ba902a261e84e7907792961a8b4a4bb4316bc"
     },
     {
       "kind": "contract",
@@ -6132,6 +6132,12 @@
       "sha256": "387bb8124292e20266e4dec9c44fa2b49bd3215e45e9407b8995222b3de6b920"
     },
     {
+      "kind": "contract",
+      "lines": 301,
+      "path": "specs/155-true-rejections/contracts/trial-155.schema.json",
+      "sha256": "8758c1a7a1d182ec67add3102b527b9489050e343b800339e1f78ea4fd6a2c14"
+    },
+    {
       "kind": "data-model",
       "lines": 232,
       "path": "specs/155-true-rejections/data-model.md",
@@ -6166,7 +6172,7 @@
       "lines": 384,
       "path": "specs/155-true-rejections/tasks-tier-a.md",
       "semantic_sha256": "ba05d38ccac0013418b61aa81d98ac58080c696d4754775f2fe8555b03ad3e8c",
-      "sha256": "ba05d38ccac0013418b61aa81d98ac58080c696d4754775f2fe8555b03ad3e8c"
+      "sha256": "e678171c0729850c929cd81d224e623527565de0f0fa9aa9d7063c1bf93ce32b"
     },
     {
       "kind": "tasks",
@@ -6246,6 +6252,6 @@
   "status": "validated",
   "promotion": {
     "by": "validate_contract.py --promote",
-    "sha256": "d36cadde0b8ef0d242d9e34ca62b5f55f3674cbf3ff2912eade032a7dc1f64f7"
+    "sha256": "08a80295a2b16d681662150a4bdaa7b943873dc0da21c40532169318d1c6cf18"
   }
 }
