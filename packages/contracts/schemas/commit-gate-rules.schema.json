@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "specstride.commit-gate-rules/1",
   "x-schema-id": "specstride.commit-gate-rules/1",
-  "title": "Rule data of the commit gate (F152-FR-016 to F152-FR-019)",
+  "title": "Rule data of the commit gate (F152-FR-016 to F152-FR-019; F155-FR-063)",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -22,98 +22,161 @@
       "type": "array",
       "minItems": 1,
       "items": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "rule",
-          "owner",
-          "requirement",
-          "reason",
-          "effect",
-          "match"
-        ],
-        "properties": {
-          "rule": {
-            "type": "string",
-            "pattern": "^[a-z0-9-]{1,48}$"
-          },
-          "owner": {
-            "type": "string",
-            "pattern": "^[0-9]{3}$"
-          },
-          "requirement": {
-            "type": "string",
-            "pattern": "^F[0-9]{3}-FR-[0-9]{3}$"
-          },
-          "reason": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 280
-          },
-          "effect": {
-            "enum": [
-              "block",
-              "exempt"
-            ]
-          },
-          "match": {
-            "oneOf": [
-              {
-                "type": "object",
-                "additionalProperties": false,
-                "required": [
-                  "pattern"
-                ],
-                "properties": {
-                  "pattern": {
-                    "type": "string",
-                    "pattern": "^[a-z0-9-]{1,64}$"
-                  }
-                }
+        "oneOf": [
+          {
+            "$comment": "a plain rule: WHAT it matches, by one member (F152-FR-016 to F152-FR-019)",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "rule",
+              "owner",
+              "requirement",
+              "reason",
+              "effect",
+              "match"
+            ],
+            "properties": {
+              "rule": {
+                "type": "string",
+                "pattern": "^[a-z0-9-]{1,48}$"
               },
-              {
-                "type": "object",
-                "additionalProperties": false,
-                "required": [
-                  "registeredSecret"
-                ],
-                "properties": {
-                  "registeredSecret": {
-                    "const": true
-                  }
-                }
+              "owner": {
+                "type": "string",
+                "pattern": "^[0-9]{3}$"
               },
-              {
-                "type": "object",
-                "additionalProperties": false,
-                "required": [
-                  "unreadable"
-                ],
-                "properties": {
-                  "unreadable": {
-                    "const": true
-                  }
-                },
-                "$comment": "a hit with matched 'unreadable': a file of the commit the scan could not read (F111-FR-024, fail closed); an engine rule only"
+              "requirement": {
+                "type": "string",
+                "pattern": "^F[0-9]{3}-FR-[0-9]{3}$"
               },
-              {
-                "type": "object",
-                "additionalProperties": false,
-                "required": [
-                  "unmatched"
-                ],
-                "properties": {
-                  "unmatched": {
-                    "const": true
+              "reason": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 280
+              },
+              "effect": {
+                "enum": [
+                  "block",
+                  "exempt"
+                ]
+              },
+              "match": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "pattern"
+                    ],
+                    "properties": {
+                      "pattern": {
+                        "type": "string",
+                        "pattern": "^[a-z0-9-]{1,64}$"
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "registeredSecret"
+                    ],
+                    "properties": {
+                      "registeredSecret": {
+                        "const": true
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "unreadable"
+                    ],
+                    "properties": {
+                      "unreadable": {
+                        "const": true
+                      }
+                    },
+                    "$comment": "a hit with matched 'unreadable': a file of the commit the scan could not read (F111-FR-024, fail closed); an engine rule only"
+                  },
+                  {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": [
+                      "unmatched"
+                    ],
+                    "properties": {
+                      "unmatched": {
+                        "const": true
+                      }
+                    },
+                    "$comment": "the fallback: a hit that no other rule matches (a version skew between the pattern set and the rule data); an engine rule only"
                   }
-                },
-                "$comment": "the fallback: a hit that no other rule matches (a version skew between the pattern set and the rule data); an engine rule only"
+                ]
               }
-            ]
+            }
+          },
+          {
+            "$comment": "a scoped exempt rule (F155-FR-063; data-model.md D12): exempts the shapes of the `cg-*` rules it names under the paths it names, never for a hit matched as `registered-secret`; an engine rule only, read only where commitGate.fixtureExemption is on",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "rule",
+              "owner",
+              "requirement",
+              "reason",
+              "effect",
+              "shapes",
+              "paths",
+              "never"
+            ],
+            "properties": {
+              "rule": {
+                "type": "string",
+                "pattern": "^[a-z0-9-]{1,48}$"
+              },
+              "owner": {
+                "type": "string",
+                "pattern": "^[0-9]{3}$"
+              },
+              "requirement": {
+                "type": "string",
+                "pattern": "^F[0-9]{3}-FR-[0-9]{3}$"
+              },
+              "reason": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 280
+              },
+              "effect": {
+                "const": "exempt"
+              },
+              "shapes": {
+                "type": "array",
+                "minItems": 1,
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "pattern": "^cg-[a-z0-9-]{1,45}$"
+                }
+              },
+              "paths": {
+                "type": "array",
+                "minItems": 1,
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_.*/\\[\\]-]{1,128}$"
+                }
+              },
+              "never": {
+                "const": "registered-secret"
+              }
+            }
           }
-        }
+        ]
       }
     }
   },
-  "$comment": "Loader rules beyond the schema: rule ids are unique across the engine and project files; engine ids start with 'cg-'; a project file may hold only effect 'block' (an 'exempt' rule, an id starting 'cg-', or a pattern that is not a name of the 'values' list of widened-v1.json, or a match 'unreadable' or 'unmatched' refuses the launch with exit 3); a reason the redactor changes is refused."
+  "$comment": "Loader rules beyond the schema: rule ids are unique across the engine and project files; engine ids start with 'cg-'; a project file may hold only effect 'block' (an 'exempt' rule, a scoped exempt rule (`shapes`, `paths`, `never`; an engine rule only, F155-FR-063), an id starting 'cg-', or a pattern that is not a name of the 'values' list of widened-v1.json, or a match 'unreadable' or 'unmatched' refuses the launch with exit 3); a reason the redactor changes is refused."
 }

@@ -1,6 +1,6 @@
 {
   "schema": "specstride.commit-gate-rules/1",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "rules": [
     {
       "rule": "cg-registered-secret",
@@ -191,6 +191,42 @@
       "match": {
         "pattern": "key-name-then-value"
       }
+    },
+    {
+      "rule": "cg-fixture-exempt",
+      "owner": "155",
+      "requirement": "F155-FR-063",
+      "reason": "a value of the shape of a credential pattern under a test or fixture path is fixture data, not a credential; read only where commitGate.fixtureExemption is on, never for a registered secret (F155-FR-063)",
+      "effect": "exempt",
+      "shapes": [
+        "cg-bearer",
+        "cg-sk-prefix",
+        "cg-github-prefix",
+        "cg-key-name-then-value",
+        "cg-private-key-block",
+        "cg-jwt",
+        "cg-aws-access-key-id",
+        "cg-google-access-key-id",
+        "cg-url-embedded-credentials",
+        "cg-slack-prefix",
+        "cg-google-api-key-prefix",
+        "cg-gitlab-prefix",
+        "cg-npm-prefix",
+        "cg-huggingface-prefix",
+        "cg-digitalocean-prefix"
+      ],
+      "paths": [
+        "test/**",
+        "tests/**",
+        "**/test/**",
+        "**/tests/**",
+        "**/__tests__/**",
+        "**/fixtures/**",
+        "**/fixture/**",
+        "**/*.test.*",
+        "**/*.spec.*"
+      ],
+      "never": "registered-secret"
     }
   ]
 }

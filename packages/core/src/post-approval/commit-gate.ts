@@ -97,6 +97,12 @@ export type CommitGateInputs = {
   readonly tickedTasksText: string;
   /** The rule data in force (the engine's, and the project's where added). */
   readonly rules: CommitGateRules;
+  /**
+   * T173 (feature 155, F155-FR-063) — whether the fixture exemption of the
+   * rule data is READ: the switch `commitGate.fixtureExemption`. Absent or
+   * false: every hit is decided as before (F155-FR-001, `parity`).
+   */
+  readonly fixtureExemption?: boolean;
 };
 
 /** A normalized hit: which rule held the commit back, where. */
@@ -152,7 +158,11 @@ export function commitGate(inputs: CommitGateInputs, ports: CommitGatePorts): Co
   const { hits } = ports.scan(filesToScan, overlay);
   const blocked: CommitGateBlockedHit[] = [];
   for (const hit of hits) {
-    const rule = blockingRuleOf({ matched: kindOf(hit), pattern: hit.pattern }, inputs.rules);
+    const rule = blockingRuleOf(
+      { matched: kindOf(hit), pattern: hit.pattern, file: hit.file },
+      inputs.rules,
+      { fixtureExemption: inputs.fixtureExemption === true },
+    );
     if (rule !== null) blocked.push({ rule, file: hit.file, line: hit.line });
   }
   if (blocked.length === 0) return { entered: true, blocked: false };

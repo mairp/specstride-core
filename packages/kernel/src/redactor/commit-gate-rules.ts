@@ -9,6 +9,13 @@
  * `unmatched`), may never exempt, and may never carry an id of the `cg-`
  * namespace: failing closed and carving out are the engine's alone.
  *
+ * T173 (feature 155, F155-FR-063; data-model.md D12) — a second kind of
+ * engine rule, the SCOPED EXEMPT rule: effect `exempt`, the `cg-*` rules it
+ * exempts in `shapes`, the test and fixture paths in `paths`, and
+ * `registered-secret` in `never`. It is read ONLY where the switch
+ * `commitGate.fixtureExemption` is on (the caller says so through the third
+ * argument of `blockingRuleOf`); off, every hit is decided as today.
+ *
  * The decision (`blockingRuleOf`) reads only WHICH rule matched a hit, never
  * the hit's text, and never matches `unmatched` against a hit: the fallback is
  * reached only when NO other rule matched a hit of kind `pattern`, so a pattern
@@ -34,7 +41,7 @@ export type CommitGateRuleMatch =
   | { readonly unmatched: true };
 
 /** One rule of the commit gate (data-model.md E7). */
-export type CommitGateRule = {
+export type CommitGateMatchedRule = {
   /** The id, `cg-<name>` for the engine, the project's own namespace for it. */
   readonly rule: string;
   /** The feature that owns the rule. */
@@ -51,6 +58,48 @@ export type CommitGateRule = {
   /** What the rule matches. */
   readonly match: CommitGateRuleMatch;
 };
+
+/**
+ * T173 — a SCOPED EXEMPT rule of the engine (F155-FR-063; data-model.md D12):
+ * it exempts, under the paths it names, a hit of the shape of any rule its
+ * `shapes` names — never a hit matched as its `never` kind.
+ */
+export type CommitGateScopedExemptRule = {
+  /** The id, `cg-<name>`: an engine rule only. */
+  readonly rule: string;
+  /** The feature that owns the rule. */
+  readonly owner: string;
+  /** The requirement the rule carries out. */
+  readonly requirement: string;
+  /** WHY the rule decides as it does. */
+  readonly reason: string;
+  /** Hold the commit back, or let it through: a scoped rule exempts. */
+  readonly effect: "exempt";
+  /** The `cg-*` rules whose shape the rule exempts. */
+  readonly shapes: readonly string[];
+  /** The test and fixture path patterns (`**` any segments, `*` in one). */
+  readonly paths: readonly string[];
+  /** The kind of hit the rule never exempts. */
+  readonly never: "registered-secret";
+  /**
+   * A scoped rule MATCHES nothing (the schema forbids `match` here): the
+   * member is `never` so a reader of `rules[]` may name `.match` without a
+   * narrowing it never needed before; the matcher reads a scoped rule only
+   * through `isScopedExemptRule`.
+   */
+  readonly match: never;
+};
+
+/** One rule of the commit gate: a matched rule, or a scoped exempt rule. */
+export type CommitGateRule = CommitGateMatchedRule | CommitGateScopedExemptRule;
+
+/** True where a rule is the scoped exempt rule of D12 (T173). */
+export function isScopedExemptRule(rule: CommitGateRule): rule is CommitGateScopedExemptRule {
+  return "shapes" in rule;
+}
+
+/** The id of the fixture exemption rule of the engine data (D12). */
+export const FIXTURE_EXEMPT_RULE = "cg-fixture-exempt" as const;
 
 /** A whole rules document (data-model.md E7). */
 export type CommitGateRules = {
@@ -142,6 +191,39 @@ export function parseCommitGateRules(text: string, origin: CommitGateRulesOrigin
       );
     }
 
+    // T137 (F152-FR-018; T177 of feature 155) — a project rule may only ADD a
+    // block, whatever its form. An exempt rule of the project would weaken or
+    // remove a decision of the engine; the scoped exempt rule of F155-FR-063
+    // is refused here too, BEFORE its fields are read: a project file can
+    // neither switch the exemption on for paths of its own nor widen it.
+    // and an id of the `cg-` namespace would shadow one of the engine's.
+    if (origin === "project" && rule.effect === "exempt") {
+      throw new CommitGateRulesError(
+        origin,
+        `${at}.effect`,
+        "a project rule may only add a block; exempting is the engine's alone",
+      );
+    }
+    // T173 (F155-FR-063) — a scoped exempt rule names, in `shapes`, rules of
+    // the ENGINE's own data that are block rules, so the exemption never
+    // widens by naming a rule that blocks nothing (or that does not exist).
+    if (isScopedExemptRule(rule)) {
+      for (const shape of rule.shapes) {
+        const named = rules.rules.find(
+          (other) => other.rule === shape && !isScopedExemptRule(other) && other.effect === "block",
+        );
+        if (named === undefined) {
+          throw new CommitGateRulesError(
+            origin,
+            `${at}.shapes`,
+            `"${shape}" is no block rule of this document, so the rule cannot exempt its shape`,
+          );
+        }
+      }
+      // The exempt rule of a project is refused below, as today.
+      continue;
+    }
+
     // T020 — the fail-closed matches and the carve-out are the engine's alone.
     if (origin === "project" && ("unreadable" in rule.match || "unmatched" in rule.match)) {
       throw new CommitGateRulesError(
@@ -151,16 +233,7 @@ export function parseCommitGateRules(text: string, origin: CommitGateRulesOrigin
       );
     }
 
-    // T137 (F152-FR-018) — a project rule may only ADD a block. An exempt
-    // rule of the project would weaken or remove a decision of the engine,
-    // and an id of the `cg-` namespace would shadow one of the engine's.
-    if (origin === "project" && rule.effect === "exempt") {
-      throw new CommitGateRulesError(
-        origin,
-        `${at}.effect`,
-        "a project rule may only add a block; exempting is the engine's alone",
-      );
-    }
+    // An id of the `cg-` namespace would shadow one of the engine's.
     if (origin === "project" && rule.rule.startsWith("cg-")) {
       throw new CommitGateRulesError(
         origin,
@@ -306,7 +379,70 @@ export function hashOfCommitGateRules(
 export type CommitGateHit = {
   readonly matched: MatchKind;
   readonly pattern?: string;
+  /** The file the hit came from, repository-relative (T173: the exemption's path). */
+  readonly file?: string;
 };
+
+/** Whether the exemption of F155-FR-063 is read: off unless said so (T173). */
+export type CommitGateExemption = {
+  readonly fixtureExemption: boolean;
+};
+
+/** The exemption as every caller has it by default: off (F155-FR-001, `parity`). */
+export const EXEMPTION_OFF: CommitGateExemption = Object.freeze({ fixtureExemption: false });
+
+/**
+ * T173 — whether a repository-relative path lies under a pattern of a scoped
+ * exempt rule's `paths`: `**` stands for any number of whole segments (none
+ * included), `*` for any run of characters inside one segment.
+ */
+export function pathUnderPattern(path: string, pattern: string): boolean {
+  const match = (p: readonly string[], g: readonly string[]): boolean => {
+    const [head, ...rest] = g;
+    if (head === undefined) return p.length === 0;
+    if (head === "**") return match(p, rest) || (p.length > 0 && match(p.slice(1), g));
+    if (p.length === 0) return false;
+    const literal = head.replace(/[.+^${}()|[\]\\]/g, "\\$&").replaceAll("*", ".*");
+    return new RegExp(`^${literal}$`).test(p[0] ?? "") && match(p.slice(1), rest);
+  };
+  return match(path.split("/"), pattern.split("/"));
+}
+
+/**
+ * T173 (F155-FR-063) — the scoped exempt rule that exempts a hit, or `null`.
+ * FE-1: a hit matched as a registered secret is never exempt. FE-2: a hit of
+ * the shape of a rule in `shapes`, under a path of `paths`. FE-3: otherwise
+ * nothing exempts it. Read only where `exemption.fixtureExemption` is on.
+ */
+export function exemptRuleOf(
+  hit: CommitGateHit,
+  rules: CommitGateRules,
+  exemption: CommitGateExemption = EXEMPTION_OFF,
+): CommitGateScopedExemptRule | null {
+  if (!exemption.fixtureExemption) return null;
+  if (hit.matched === "registered-secret" || hit.file === undefined) return null;
+  // The patterns whose shape a scoped rule may exempt: the `match.pattern` of
+  // each BLOCK rule its `shapes` names, resolved against the document.
+  const patternsOf = (rule: CommitGateScopedExemptRule): Set<string> =>
+    new Set(
+      rule.shapes.flatMap((shape) => {
+        const named = rules.rules.find((other) => other.rule === shape);
+        return named !== undefined && !isScopedExemptRule(named) && "pattern" in named.match
+          ? [named.match.pattern]
+          : [];
+      }),
+    );
+  return (
+    rules.rules.find(
+      (rule): rule is CommitGateScopedExemptRule =>
+        isScopedExemptRule(rule) &&
+        rule.never !== hit.matched &&
+        hit.matched === "pattern" &&
+        patternsOf(rule).has(hit.pattern ?? "") &&
+        rule.paths.some((pattern) => pathUnderPattern(hit.file ?? "", pattern)),
+    ) ?? null
+  );
+}
 
 /** The id of the rule that matches a hit no rule names (T024, fail closed). */
 export const UNMATCHED_HIT_RULE = "cg-unmatched-hit" as const;
@@ -319,8 +455,16 @@ export const UNMATCHED_HIT_RULE = "cg-unmatched-hit" as const;
  * kind `pattern` that no other rule matched, so the commit fails closed when
  * the rule data does not name a pattern yet.
  */
-export function blockingRuleOf(hit: CommitGateHit, rules: CommitGateRules): string | null {
+export function blockingRuleOf(
+  hit: CommitGateHit,
+  rules: CommitGateRules,
+  exemption: CommitGateExemption = EXEMPTION_OFF,
+): string | null {
+  // T173 (F155-FR-063) — the fixture exemption, where it is read: the scoped
+  // rule outranks the block rule of the shape it names (FE-2).
+  if (exemptRuleOf(hit, rules, exemption) !== null) return null;
   const matches = (rule: CommitGateRule): boolean => {
+    if (isScopedExemptRule(rule)) return false;
     const match = rule.match;
     return hit.matched === "pattern"
       ? "pattern" in match && match.pattern === hit.pattern

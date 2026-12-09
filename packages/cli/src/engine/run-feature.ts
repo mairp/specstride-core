@@ -473,6 +473,7 @@ import {
 import {
   blockingRuleOf,
   ENGINE_COMMIT_GATE_RULES_FILE,
+  exemptRuleOf,
 } from "../../../kernel/src/redactor/commit-gate-rules.ts";
 import {
   commitGateRulesForTheLaunch,
@@ -5400,6 +5401,11 @@ export async function runFeature(
   }
   const commitGateRules = commitGateLaunch.rules;
   const commitGateRuleDataHash = commitGateLaunch.hash;
+  // T173 (feature 155, F155-FR-063) — whether the fixture exemption of the
+  // rule data is READ: the switch `commitGate.fixtureExemption`, as resolved.
+  // The rule itself is in the hashed data either way (F152-FR-017); off, the
+  // gate decides as before, and `specstride scan` reports the hit regardless.
+  const commitGateFixtureExemption = rejections155.switches["commitGate.fixtureExemption"].on;
   // T134/T142 (F152-FR-017) — the run record (`run:<runId>:snapshot`,
   // annex B §B.12) pins the canonical hash of the rule data in force at the
   // launch, beside the source hashes. Written once, at the launch, before
@@ -5606,26 +5612,53 @@ export async function runFeature(
           lineIsAdded: isAddedLine,
         },
       );
+      // T176 (feature 155, F155-FR-063) — where the fixture exemption is
+      // READ, a hit the engine's scoped rule exempts is no block here either:
+      // the decision is the rule data's, on every path of the gate. With the
+      // switch off the raw decision stands, untouched (F155-FR-001).
+      const blockingHits =
+        commitGateFixtureExemption === true
+          ? scan.hits.filter((hit) => {
+              // The hit's kind, read off the fields the scan sets (as the
+              // gate's `kindOf` reads them).
+              const matched =
+                hit.unreadable === true || hit.line === 0
+                  ? ("unreadable" as const)
+                  : hit.registeredSecret === true
+                    ? ("registered-secret" as const)
+                    : ("pattern" as const);
+              return (
+                exemptRuleOf(
+                  matched === "pattern"
+                    ? { matched, pattern: hit.pattern ?? "", file: hit.file }
+                    : { matched, file: hit.file },
+                  commitGateRules,
+                  { fixtureExemption: true },
+                ) === null
+              );
+            })
+          : scan.hits;
+      const blocked = blockingHits.length > 0;
       if (timed)
         emit(COMMIT_GATE_ENDED_EVENT_TYPE, {
           phase,
           attempt,
           step,
           durationMs: Date.now() - startedAt,
-          outcome: scan.blocked ? "blocked" : "clear",
-          hits: scan.hits.length,
+          outcome: blocked ? "blocked" : "clear",
+          hits: blockingHits.length,
         });
-      if (scan.blocked) {
+      if (blocked) {
         commitsBlocked += 1;
         // T160 — the safety-net count rises with the switch OFF only; with the
         // switch on, the step-6 path is defensive and a void (a later phase)
         // raises this count, never the pre-commit scan here.
         if (!commitBackpressureOn) commitsLeftUncommitted += 1;
         say(
-          `[${slug}] commit blocked: possible secret in ${[...new Set(scan.hits.map((hit) => hit.file))].join(", ")}`,
+          `[${slug}] commit blocked: possible secret in ${[...new Set(blockingHits.map((hit) => hit.file))].join(", ")}`,
         );
       }
-      return scan as never;
+      return { ...scan, blocked, hits: blockingHits } as never;
     },
   };
 
@@ -5671,9 +5704,10 @@ export async function runFeature(
     const blockedHits = scan.hits.flatMap((hit) => {
       const rule = blockingRuleOf(
         hit.matched === "pattern"
-          ? { matched: hit.matched, pattern: hit.pattern ?? "" }
-          : { matched: hit.matched },
+          ? { matched: hit.matched, pattern: hit.pattern ?? "", file: hit.file }
+          : { matched: hit.matched, file: hit.file },
         commitGateRules,
+        { fixtureExemption: commitGateFixtureExemption },
       );
       return rule === null ? [] : [{ rule, file: hit.file, line: hit.line }];
     });
@@ -8887,6 +8921,7 @@ export async function runFeature(
             tasksPath: relative(workdir, tasksPath),
             tickedTasksText,
             rules: commitGateRules,
+            fixtureExemption: commitGateFixtureExemption,
           },
           {
             // The scan answers hits in the shape of the redactor (a `matched`
@@ -9248,6 +9283,7 @@ export async function runFeature(
             tasksPath: relative(workdir, tasksPath),
             tickedTasksText: readFileSync(tasksPath, "utf8"),
             rules: commitGateRules,
+            fixtureExemption: commitGateFixtureExemption,
           },
           {
             scan: (files, overlay) => {
@@ -10004,6 +10040,7 @@ export async function runFeature(
           tasksPath: relative(workdir, tasksPath),
           tickedTasksText: readFileSync(tasksPath, "utf8"),
           rules: commitGateRules,
+          fixtureExemption: commitGateFixtureExemption,
         },
         {
           scan: (files, overlay) => {

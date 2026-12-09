@@ -463,12 +463,12 @@ Generated from the citations of this file. Every requirement and success criteri
 **Switch**: `commitGate.fixtureExemption` (off; this phase starts only after CQ-155-08's form is answered A; under B Complexity Tracking records the deviation first; under C the phase is not built).
 **Independent test**: on FX-155-CGATE the shape under a test path passes and the same shape under `src/` is blocked.
 
-- [ ] T172 [US8] Write `packages/kernel/test/commit-gate-exempt-155.test.ts`: the failing test of FE-1 to FE-3 on the fake commit-gate fixtures: a `cg-*` shape under a test path is exempt, under `src/` blocked, a registered secret under a test path blocked (F155-FR-063).
-- [ ] T173 [US8] In `packages/kernel/src/redactor/commit-gate-rules.ts` (:154-162) read the effect `exempt` and the fields `shapes`, `paths` and `never` of an engine rule; a project rule with `exempt` is refused as today (F155-FR-063); done when T172 passes.
-- [ ] T174 [US8] In `packages/kernel/data/commit-gate/engine-v1.json` add the rule `cg-fixture-exempt` of data-model.md D12, read only when `commitGate.fixtureExemption` is on (F155-FR-063).
-- [ ] T175 [US8] Write `packages/kernel/test/commit-gate-hash-155.test.ts`: the rule data's hash changes the launch contract's pinned hash (F152-FR-017) (F155-FR-063).
-- [ ] T176 [US8] Write `packages/cli/test/engine/commit-gate-exempt-155.test.ts` on FX-155-CGATE: the approval commit is not blocked by the shape under a test path, and `specstride scan` still reports it (the residual risk's backstop) (F155-FR-063, -064, F155-SC-006).
-- [ ] T177 [US8] Write `packages/kernel/test/commit-gate-project-155.test.ts`: a **guard test** that a project rule may still only add a block (F155-FR-063, -010).
+- [x] T172 [US8] Write `packages/kernel/test/commit-gate-exempt-155.test.ts`: the failing test of FE-1 to FE-3 on the fake commit-gate fixtures: a `cg-*` shape under a test path is exempt, under `src/` blocked, a registered secret under a test path blocked (F155-FR-063).
+- [x] T173 [US8] In `packages/kernel/src/redactor/commit-gate-rules.ts` (:154-162) read the effect `exempt` and the fields `shapes`, `paths` and `never` of an engine rule; a project rule with `exempt` is refused as today (F155-FR-063); done when T172 passes.
+- [x] T174 [US8] In `packages/kernel/data/commit-gate/engine-v1.json` add the rule `cg-fixture-exempt` of data-model.md D12, read only when `commitGate.fixtureExemption` is on (F155-FR-063).
+- [x] T175 [US8] Write `packages/kernel/test/commit-gate-hash-155.test.ts`: the rule data's hash changes the launch contract's pinned hash (F152-FR-017) (F155-FR-063).
+- [x] T176 [US8] Write `packages/cli/test/engine/commit-gate-exempt-155.test.ts` on FX-155-CGATE: the approval commit is not blocked by the shape under a test path, and `specstride scan` still reports it (the residual risk's backstop) (F155-FR-063, -064, F155-SC-006).
+- [x] T177 [US8] Write `packages/kernel/test/commit-gate-project-155.test.ts`: a **guard test** that a project rule may still only add a block (F155-FR-063, -010).
 
 **Checkpoint**: Phase 17. T172, T175 to T177 green.
 
