@@ -14,11 +14,16 @@
  * quota window it waits for the reset and calls the critic again, and never
  * counts the line as a verdict. A pause for quota is not a stop and spends
  * no budget of any kind (Principle XVI): the wait spends nothing, and the
- * attempt's counters are not touched here.
+ * attempt's counters are not touched here. Phase 18 of spec 155 (T179): the
+ * re-call is a fresh session with a fresh nonce (F155-FR-067).
  *
  * Pure functions first; the one with a dependency takes it (`now`, `sleep`).
  */
+import { randomUUID } from "node:crypto";
+
 import { classify } from "@specstride/policy/quota";
+
+import { mintNonce as mintNonceOfTheCore } from "../../../core/src/ep18/critic-strategy.ts";
 
 /** A quota window read from a critic's reply, and how long to wait for it. */
 export type CriticQuotaWindow = {
@@ -116,25 +121,61 @@ export type QuotaWaitDeps = {
    */
   readonly onWaitStart?: (window: CriticQuotaWindow) => void;
   readonly onWaitEnd?: (window: CriticQuotaWindow) => void;
+  /**
+   * Phase 18 of spec 155 (F155-FR-023) — asked before each re-call; `false`
+   * leaves the last reply standing (the bound refused the call: a warning,
+   * no pause, and the quota line is then MALFORMED, F155-FR-065). Absent,
+   * the re-call is made.
+   */
+  readonly mayRecall?: (recall: CriticRecall) => boolean | Promise<boolean>;
+  /** The minter of the re-call's session id (F155-FR-067); `randomUUID` by default. */
+  readonly mintSessionId?: () => string;
+  /** The minter of the re-call's nonce (F155-FR-067); the core's 64 bits by default. */
+  readonly mintNonce?: () => string;
+};
+
+/**
+ * Phase 18 of spec 155 (T179, F155-FR-067) — what every re-call after a wait
+ * is handed: a NEW session id and a NEW nonce, minted here, and the ordinal
+ * of the re-call (1 for the first). The caller builds the prompt of the
+ * re-call for THAT nonce (annex E §E.1: every completion is a fresh session
+ * with its own nonce); the first call is handed `null`.
+ */
+export type CriticRecall = {
+  readonly recall: number;
+  readonly sessionId: string;
+  readonly nonce: string;
+  /** The window the wait was for. */
+  readonly window: CriticQuotaWindow;
 };
 
 /**
  * Calls the critic until it replies something that is not a quota line: on a
- * quota window, says so, waits for the reset and calls again. The prompt and
- * its nonce are the caller's; a second call carries the same prompt, so the
- * verdict stays bound to the nonce the critic was asked with.
+ * quota window, says so, waits for the reset and calls AGAIN, handing the
+ * re-call a new session id and a new nonce (F155-FR-067). The reply is
+ * classified BEFORE anything looks for a verdict in it: a quota line is
+ * never scored (F155-FR-065). A reply the classifier does not recognise is
+ * returned at once, and so is a quota line once `maxWaits` waits were made:
+ * both then stand as the reply and are MALFORMED (F155-FR-065).
  */
 export async function callTheCriticThroughQuota<T>(
-  call: () => Promise<T>,
+  call: (recall: CriticRecall | null) => Promise<T>,
   replyOf: (outcome: T) => string,
   deps: QuotaWaitDeps,
 ): Promise<T> {
   let waits = 0;
+  let outcome = await call(null);
   for (;;) {
-    const outcome = await call();
     const window = criticQuotaWindowOf(replyOf(outcome), deps.now());
     if (window === null || waits >= deps.maxWaits) return outcome;
     waits += 1;
+    // F155-FR-067 — the re-call is a fresh session with its own nonce.
+    const recall: CriticRecall = Object.freeze({
+      recall: waits,
+      sessionId: (deps.mintSessionId ?? randomUUID)(),
+      nonce: (deps.mintNonce ?? mintNonceOfTheCore)(),
+      window,
+    });
     const until =
       window.resetsAt === null ? "" : ` until ${new Date(window.resetsAt).toISOString()}`;
     deps.say(
@@ -146,5 +187,11 @@ export async function callTheCriticThroughQuota<T>(
     } finally {
       deps.onWaitEnd?.(window);
     }
+    // The re-call asks the bound first (plan.md "Narrowing": every optional
+    // call, a quota re-call included, asks `leverBound.allow(role)`); a
+    // refusal leaves the last reply standing. A re-call that is made spends
+    // no count and no budget (F155-FR-023, -066, -071).
+    if (deps.mayRecall !== undefined && !(await deps.mayRecall(recall))) return outcome;
+    outcome = await call(recall);
   }
 }

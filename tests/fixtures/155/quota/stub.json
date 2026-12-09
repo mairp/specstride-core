@@ -13,6 +13,9 @@
         "You've hit your limit · resets 3pm (UTC)",
         "VERDICT <nonce>: APPROVED"
       ],
+      "always": [
+        "You've hit your limit · resets 3pm (UTC)"
+      ],
       "unrecognised": [
         "the critic is thinking about lunch"
       ]

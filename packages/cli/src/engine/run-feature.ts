@@ -445,7 +445,10 @@ import {
   INTEGRITY_EVENT_TYPE,
   verifyApprovalRecord,
 } from "../../../core/src/approval/verify.ts";
-import { registerSingleCriticStrategy } from "../../../core/src/ep18/critic-strategy.ts";
+import {
+  judgePhaseGate,
+  registerSingleCriticStrategy,
+} from "../../../core/src/ep18/critic-strategy.ts";
 import { stepsAfterAnApproval } from "../../../core/src/post-approval/order.ts";
 import {
   blocksOfThePhase,
@@ -2354,6 +2357,13 @@ export type LeverCall155 = {
   readonly signatureSource?: "test-ids" | "all-tasks" | undefined;
   /** Phase 13 — the content hash of that signature (F155-FR-048). */
   readonly signatureHash?: string | undefined;
+  /**
+   * Phase 18 — `quota-recall`: the record of a re-call after a quota wait,
+   * which counts 0 against the cap and the bound (F155-FR-023, -066).
+   */
+  readonly quotaRecall?: boolean | undefined;
+  /** The rule of the bound that let the call through (LB-0 where no bound is declared). */
+  readonly ruleId?: "LB-0" | "LB-1" | "LB-2" | undefined;
 };
 
 /** The bound's answer for one optional call (LB table). */
@@ -2420,8 +2430,24 @@ export type RulingsRootSeam155 = {
   readonly rulingsRoot?: string | undefined;
 };
 
-/** The second argument of `runFeature`: the behavioural seams and the harness's ruling copy. */
-export type RunFeatureSeams = RunFeatureSeams155 & RulingsRootSeam155;
+/**
+ * Phase 18 — the clock of the critic's quota wait (`critic-quota.ts`): the
+ * `now` and the `sleep` the wait uses. Not a behavioural seam: it has no
+ * default and `seamsOf155` keeps it out of `DEFAULT_SEAMS_155`. Absent, the
+ * wait reads the wall clock and sleeps for the window (`Date.now`, a timer).
+ * The tests of FX-155-QUOTA hand a clock that is asleep at once.
+ */
+export type CriticQuotaClockSeam155 = {
+  readonly criticQuotaClock?:
+    | {
+        readonly now: () => number;
+        readonly sleep: (ms: number) => Promise<void>;
+      }
+    | undefined;
+};
+
+/** The second argument of `runFeature`: the behavioural seams, the harness's ruling copy and the quota wait's clock. */
+export type RunFeatureSeams = RunFeatureSeams155 & RulingsRootSeam155 & CriticQuotaClockSeam155;
 
 /** The defaults of the seams: today's behaviour, each one. */
 export const DEFAULT_SEAMS_155: Readonly<
@@ -2478,6 +2504,18 @@ export async function runFeature(
   // shipped record (`rulingOf` reads a `null` root as the shipped one).
   const rulingsRootOfTheSeams = () =>
     seams.rulingsRoot === undefined ? undefined : rulingRootAt(seams.rulingsRoot);
+  // Phase 18 of spec 155 (T179, T182) — the critic's quota wait. In the
+  // default profile it is the wait that is in the tree (T107 of spec 154). Under
+  // `parity` it runs only as its register row rules (F155-FR-074): the row is
+  // CQ-155-09, read from the ruling record (the harness's copy where the
+  // `rulingsRoot` seam gives one); answered A, the wait runs there too, and
+  // any other answer leaves a quota line to the as-is fail-safe (MALFORMED
+  // and rejected, F155-FR-065). The wait's clock is the harness's seam, else
+  // the wall clock and a timer.
+  const criticQuotaClock = seams.criticQuotaClock ?? {
+    now: Date.now,
+    sleep: (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)),
+  };
   const workdir = launch.workdir;
   const featureDirectory = featureDirectoryOf(workdir);
   const slug = featureDirectory.split("/").pop() as string;
@@ -2558,6 +2596,8 @@ export async function runFeature(
     environment: process.env,
   });
   const parityProfile = loopConfig.profile === "parity";
+  const quotaWaitConfirmed =
+    !parityProfile || rulingOf("CQ-155-09", rulingsRootOfTheSeams())?.answer === "A";
   if (parityProfile) {
     parityGitCeiling = dirname(workdir);
     parityRawReply = true;
@@ -2972,9 +3012,21 @@ export async function runFeature(
         ...(call.signatureSource === "test-ids" || call.signatureSource === "all-tasks"
           ? { signatureSource: call.signatureSource, signatureHash: call.signatureHash ?? "" }
           : {}),
+        // Phase 18 (T179, F155-FR-023, -066) — a re-call after a quota wait
+        // is recorded with its role and its outcome and counts 0 against the
+        // cap and the bound (data-model.md D3): it is not a `called` record,
+        // so `leverCountsOf` counts nothing for it.
+        ...(call.quotaRecall === true
+          ? { outcome: "quota-recall" as const, countsAgainst: { cap: 0, bound: 0 } }
+          : {}),
         // DC-4 where only the cap (or the signature source) is on: the call
         // was allowed and is counted; LB-2 where the bound is declared.
-        ruleId: leverBoundLaunch.on ? "LB-2" : "DC-4",
+        ruleId:
+          call.quotaRecall === true
+            ? (call.ruleId ?? (leverBoundLaunch.on ? "LB-1" : "LB-0"))
+            : leverBoundLaunch.on
+              ? "LB-2"
+              : "DC-4",
       });
     },
   });
@@ -8129,6 +8181,10 @@ export async function runFeature(
             // One call of the critic is `judgeOnce`; `callTheCriticThroughQuota`
             // waits for the reset and calls it again (F127-FR-010: a quota
             // window is a pause, never a stop and never a rejection).
+            // Phase 18 of spec 155 — the reply of the critic call the judgement
+            // ended on. The quota wait's classification reads it BEFORE any
+            // verdict is looked for (F155-FR-065).
+            let replyOfTheJudgedCall = "";
             const judgeOnce = async (request: {
               readonly sessionId: string;
               readonly prompt: string;
@@ -8266,6 +8322,151 @@ export async function runFeature(
                 initialRecord: { tools: answer.tools ?? [], sessionId: answer.sessionId },
               };
             };
+
+            const judgeThroughTheQuotaWait: typeof judgePhaseGate = quotaWaitConfirmed
+              ? (gateOfTheJudgement, judgeDependencies) =>
+                  callTheCriticThroughQuota(
+                    (recall) =>
+                      judgePhaseGate(gateOfTheJudgement, {
+                        ...judgeDependencies,
+                        // F155-FR-067 — the re-call's session id and nonce are
+                        // the ones minted for it (`CriticRecall`); the core's
+                        // freshness check of the session stands.
+                        ...(recall === null
+                          ? {}
+                          : {
+                              mintSessionId: () => recall.sessionId,
+                              mintNonce: () => recall.nonce,
+                            }),
+                      }),
+                    // The reply of the last call of the judgement, read
+                    // BEFORE any verdict is looked for (F155-FR-065).
+                    () => replyOfTheJudgedCall,
+                    {
+                      now: criticQuotaClock.now,
+                      sleep: criticQuotaClock.sleep,
+                      say: (line: string) => say(`[${slug}] ${line}`),
+                      maxWaits: 3,
+                      mayRecall: () => {
+                        // F155-FR-023 — the re-call asks the bound first; a
+                        // refusal (LB-3: a warning, no pause) leaves the quota
+                        // line standing, and it is then MALFORMED.
+                        if (!seams155.leverBound.allow("critic").allowed) return false;
+                        // F155-FR-023, -066 — the re-call is RECORDED with its
+                        // role and its outcome, and counts 0 against the cap and
+                        // the bound (data-model.md D3: `quota-recall`), through
+                        // the seam in force: the default seam records nothing
+                        // (LB-0, T032, T034).
+                        seams155.leverBound.record({
+                          role: "critic",
+                          phase,
+                          ordinal,
+                          quotaRecall: true,
+                          ruleId: leverBoundLaunch.on ? "LB-1" : "LB-0",
+                        });
+                        return true;
+                      },
+                      // T107 (F154-FR-041) — the wait for the window's
+                      // reset is the pause: on a `quota_window` with a
+                      // non-null reset, `enterPause` writes the hold of
+                      // the account (once, with that reset) while
+                      // `host.limits` is on, and the resume closes the
+                      // pause after the wait. No model is asked whether to
+                      // wait (F154-FR-047).
+                      onWaitStart: (window) => {
+                        if (!slotsLimitsOn) return;
+                        try {
+                          quotaPause.enterPause(slotPausePorts(), {
+                            runId,
+                            attemptId: `attempt:${String(phase)}:${String(ordinal)}:1`,
+                            role: "critic",
+                            harness: criticHarness,
+                            account: accountOfTheRun ?? "default",
+                            holdOwner: { pid: process.pid, runId },
+                            classification: {
+                              quotaClass:
+                                window.quotaClass === "quota_window"
+                                  ? "quota_window"
+                                  : (window.quotaClass as "quota_window"),
+                              confidence: "text",
+                              resetsAt:
+                                window.resetsAt === null
+                                  ? null
+                                  : new Date(window.resetsAt).toISOString(),
+                              retryable: true,
+                              resetsAtSource: window.resetsAt === null ? null : "parsed_text",
+                              rateLimitType: null,
+                              utilization: null,
+                              evidence: null,
+                              evidenceDropped: "critic-quota-wait",
+                              ruleId: "critic-quota-wait-154",
+                              tableVersion: "154-host",
+                              signals: {},
+                              failed: false,
+                              notes: [],
+                            },
+                            since: new Date().toISOString(),
+                            resumeAt:
+                              window.resetsAt === null
+                                ? null
+                                : new Date(window.resetsAt).toISOString(),
+                            ceilingAt: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+                            probeIndex: 0,
+                            recordPath: slotPauseRecordPath,
+                          });
+                        } catch {
+                          /* the pause is best effort; the wait stands */
+                        }
+                      },
+                      onWaitEnd: (window) => {
+                        if (!slotsLimitsOn) return;
+                        try {
+                          quotaResume.resume(
+                            {
+                              clock: slotPauseClock,
+                              fileWriter: slotPauseFileWriter,
+                              eventWriter: {
+                                emit: (event: PolicyEvent) => emit(event.type, event.payload),
+                              },
+                            },
+                            {
+                              record: {
+                                schema: quotaPause.PAUSE_SCHEMA_ID,
+                                runId,
+                                attemptId: `attempt:${String(phase)}:${String(ordinal)}:1`,
+                                role: "critic",
+                                harness: criticHarness,
+                                class: window.quotaClass,
+                                confidence: "text",
+                                since: new Date(Date.now() - window.waitMs).toISOString(),
+                                resetsAt:
+                                  window.resetsAt === null
+                                    ? null
+                                    : new Date(window.resetsAt).toISOString(),
+                                resumeAt:
+                                  window.resetsAt === null
+                                    ? null
+                                    : new Date(window.resetsAt).toISOString(),
+                                probeIndex: 0,
+                                ceilingAt: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+                              },
+                              recordPath: slotPauseRecordPath,
+                              resumedBy: "resume-time",
+                              pausedMs: window.waitMs,
+                              pausedTime: {
+                                attemptPausedMs: window.waitMs,
+                                runPausedMs: window.waitMs,
+                              },
+                            },
+                            { open: true },
+                          );
+                        } catch {
+                          /* the resume is best effort; the run proceeds */
+                        }
+                      },
+                    },
+                  )
+              : judgePhaseGate;
             const outcomeOfTheCriticCall = await callTheCritic(
               criticCallInputs({
                 workdir,
@@ -8278,121 +8479,30 @@ export async function runFeature(
               }),
               {
                 runId,
+                // Phase 18 of spec 155 (T179, F155-FR-065, -067) — the ONE
+                // judgement of the gate, through the quota wait: a reply the
+                // classifier reads as a quota window is never parsed for a
+                // verdict; the critic is called again as a FRESH session with
+                // a FRESH nonce and the prompt rebuilt for it (the whole
+                // judgement is made again, so the minters and the assembler
+                // of the core run again for the re-call). A reply the
+                // classifier does not recognise, and a quota line after the
+                // wait ceiling, stand as the reply and are MALFORMED.
+                // Under `parity` the wait runs only as its register row
+                // rules (F155-FR-074): CQ-155-09 answered A in the ruling
+                // record; `null` (unconfirmed) leaves the line to the as-is
+                // fail-safe, MALFORMED and rejected (F155-FR-065).
+                judgePhaseGate: judgeThroughTheQuotaWait,
                 judge: {
                   complete: async (request: {
                     readonly sessionId: string;
                     readonly prompt: string;
-                  }) =>
-                    callTheCriticThroughQuota(
-                      () => judgeOnce(request),
-                      (outcome) => outcome.reply,
-                      {
-                        now: Date.now,
-                        sleep: (ms) => new Promise<void>((resolve) => setTimeout(resolve, ms)),
-                        say: (line: string) => say(`[${slug}] ${line}`),
-                        maxWaits: 3,
-                        // T107 (F154-FR-041) — the wait for the window's
-                        // reset is the pause: on a `quota_window` with a
-                        // non-null reset, `enterPause` writes the hold of
-                        // the account (once, with that reset) while
-                        // `host.limits` is on, and the resume closes the
-                        // pause after the wait. No model is asked whether to
-                        // wait (F154-FR-047).
-                        onWaitStart: (window) => {
-                          if (!slotsLimitsOn) return;
-                          try {
-                            quotaPause.enterPause(slotPausePorts(), {
-                              runId,
-                              attemptId: `attempt:${String(phase)}:${String(ordinal)}:1`,
-                              role: "critic",
-                              harness: criticHarness,
-                              account: accountOfTheRun ?? "default",
-                              holdOwner: { pid: process.pid, runId },
-                              classification: {
-                                quotaClass:
-                                  window.quotaClass === "quota_window"
-                                    ? "quota_window"
-                                    : (window.quotaClass as "quota_window"),
-                                confidence: "text",
-                                resetsAt:
-                                  window.resetsAt === null
-                                    ? null
-                                    : new Date(window.resetsAt).toISOString(),
-                                retryable: true,
-                                resetsAtSource: window.resetsAt === null ? null : "parsed_text",
-                                rateLimitType: null,
-                                utilization: null,
-                                evidence: null,
-                                evidenceDropped: "critic-quota-wait",
-                                ruleId: "critic-quota-wait-154",
-                                tableVersion: "154-host",
-                                signals: {},
-                                failed: false,
-                                notes: [],
-                              },
-                              since: new Date().toISOString(),
-                              resumeAt:
-                                window.resetsAt === null
-                                  ? null
-                                  : new Date(window.resetsAt).toISOString(),
-                              ceilingAt: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
-                              probeIndex: 0,
-                              recordPath: slotPauseRecordPath,
-                            });
-                          } catch {
-                            /* the pause is best effort; the wait stands */
-                          }
-                        },
-                        onWaitEnd: (window) => {
-                          if (!slotsLimitsOn) return;
-                          try {
-                            quotaResume.resume(
-                              {
-                                clock: slotPauseClock,
-                                fileWriter: slotPauseFileWriter,
-                                eventWriter: {
-                                  emit: (event: PolicyEvent) => emit(event.type, event.payload),
-                                },
-                              },
-                              {
-                                record: {
-                                  schema: quotaPause.PAUSE_SCHEMA_ID,
-                                  runId,
-                                  attemptId: `attempt:${String(phase)}:${String(ordinal)}:1`,
-                                  role: "critic",
-                                  harness: criticHarness,
-                                  class: window.quotaClass,
-                                  confidence: "text",
-                                  since: new Date(Date.now() - window.waitMs).toISOString(),
-                                  resetsAt:
-                                    window.resetsAt === null
-                                      ? null
-                                      : new Date(window.resetsAt).toISOString(),
-                                  resumeAt:
-                                    window.resetsAt === null
-                                      ? null
-                                      : new Date(window.resetsAt).toISOString(),
-                                  probeIndex: 0,
-                                  ceilingAt: new Date(
-                                    Date.now() + 24 * 60 * 60 * 1000,
-                                  ).toISOString(),
-                                },
-                                recordPath: slotPauseRecordPath,
-                                resumedBy: "resume-time",
-                                pausedMs: window.waitMs,
-                                pausedTime: {
-                                  attemptPausedMs: window.waitMs,
-                                  runPausedMs: window.waitMs,
-                                },
-                              },
-                              { open: true },
-                            );
-                          } catch {
-                            /* the resume is best effort; the run proceeds */
-                          }
-                        },
-                      },
-                    ),
+                  }) => {
+                    const facts = await judgeOnce(request);
+                    // Phase 18 — the reply of the call the judgement ended on.
+                    replyOfTheJudgedCall = facts.reply;
+                    return facts;
+                  },
                   assemble: ({
                     demand,
                     nonce,

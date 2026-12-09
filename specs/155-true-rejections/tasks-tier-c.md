@@ -478,11 +478,11 @@ Generated from the citations of this file. Every requirement and success criteri
 **Switch**: the register row of CQ-155-09 (this phase starts only after it is answered; its state under `parity` stays unconfirmed until then).
 **Independent test**: on FX-155-QUOTA no verdict is counted for the quota line and the next call carries a new nonce.
 
-- [ ] T178 [US8] Write `packages/cli/test/engine/critic-quota-recall-155.test.ts`: the failing test that the re-call after a quota wait carries a new session id, a new nonce and the prompt rebuilt for that nonce (F155-FR-067).
-- [ ] T179 [US8] In `packages/cli/src/engine/critic-quota.ts` (:122-150) and `packages/cli/src/engine/run-feature.ts` `callTheCriticThroughQuota` (:7048-7089) mint the new session id and nonce and rebuild the prompt on every re-call (F155-FR-067); done when T178 passes.
-- [ ] T180 [US8] Write `packages/cli/test/engine/critic-quota-wait-155.test.ts` on FX-155-QUOTA: a quota line is classified before any verdict is looked for, the run pauses, nothing is spent, and the re-call's lever call record counts 0 (F155-FR-065, -066, -023, -071).
-- [ ] T181 [US8] Write `packages/cli/test/engine/critic-quota-malformed-155.test.ts`: an unrecognised reply, and a reply after the wait ceiling, are MALFORMED and count as rejected (F155-FR-065).
-- [ ] T182 [US8] Write `tests/inertness/155/quota-wait-parity.test.ts`: under `parity` the wait runs only as its register row rules, and this test reads the row's answer from the ruling record (F155-FR-074, -068).
+- [x] T178 [US8] Write `packages/cli/test/engine/critic-quota-recall-155.test.ts`: the failing test that the re-call after a quota wait carries a new session id, a new nonce and the prompt rebuilt for that nonce (F155-FR-067).
+- [x] T179 [US8] In `packages/cli/src/engine/critic-quota.ts` (:122-150) and `packages/cli/src/engine/run-feature.ts` `callTheCriticThroughQuota` (:7048-7089) mint the new session id and nonce and rebuild the prompt on every re-call (F155-FR-067); done when T178 passes.
+- [x] T180 [US8] Write `packages/cli/test/engine/critic-quota-wait-155.test.ts` on FX-155-QUOTA: a quota line is classified before any verdict is looked for, the run pauses, nothing is spent, and the re-call's lever call record counts 0 (F155-FR-065, -066, -023, -071).
+- [x] T181 [US8] Write `packages/cli/test/engine/critic-quota-malformed-155.test.ts`: an unrecognised reply, and a reply after the wait ceiling, are MALFORMED and count as rejected (F155-FR-065).
+- [x] T182 [US8] Write `tests/inertness/155/quota-wait-parity.test.ts`: under `parity` the wait runs only as its register row rules, and this test reads the row's answer from the ruling record (F155-FR-074, -068).
 
 **Checkpoint**: Phase 18. T178, T180 to T182 green. **Tier C's gate**: a live trial counting zero occurrences of both classes (F155-SC-006, F155-FR-068).
 

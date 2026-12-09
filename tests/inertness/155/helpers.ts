@@ -84,7 +84,19 @@ if (role === "diagnostician") {
   console.log(JSON.stringify({ type: "result", result: "CASE: GROUNDING\\nName the failing test of the phase." }));
 } else if (critic) {
   const nonce = /VERDICT ([0-9a-f]+): APPROVED/.exec(prompt)[1];
-  if (process.env.STUB_CRITIC_REJECTS === "alternate-unmet") {
+  if (process.env.STUB_CRITIC_VARIANT) {
+    // Phase 18 of spec 155 (FX-155-QUOTA): the critic answers the first line
+    // of its variant (the fixture's critic.variants): once answers a
+    // quota line on its FIRST call of the run and the verdict after; always
+    // answers the quota line on every call; unrecognised answers a line
+    // that is neither on every call. Every call is logged with its session.
+    const lines = JSON.parse(process.env.STUB_CRITIC_LINES);
+    const count = path.join(process.env.HOME, "critic-calls.txt");
+    const n = fs.existsSync(count) ? Number(fs.readFileSync(count, "utf8")) : 0;
+    fs.writeFileSync(count, String(n + 1));
+    const verdict = process.env.STUB_CRITIC_VARIANT === "once" && n > 0;
+    console.log(JSON.stringify({ type: "result", result: verdict ? "Judged.\\nVERDICT " + nonce + ": APPROVED" : lines[0] }));
+  } else if (process.env.STUB_CRITIC_REJECTS === "alternate-unmet") {
     // Phase 5 of spec 155 (T067): the critic REJECTS, and each call names
     // another task UNMET in the status-line form, so the signature of unmet
     // criteria changes from call to call and the diagnostician is due again.
@@ -179,6 +191,8 @@ type StubConfiguration = {
   readonly gate: { readonly files: readonly string[]; readonly test: string };
   /** The declared oracle files the stub proposer edits (FX-155-ORACLE, T158). */
   readonly edits?: readonly string[];
+  /** The critic's scripted answers by variant (FX-155-QUOTA, T178 to T182). */
+  readonly critic?: { readonly variants: Record<string, readonly string[]> };
 };
 
 /** One event of a run's `events.jsonl`. */
@@ -295,6 +309,13 @@ export function fixture155(
     readonly editsTheOracle?: boolean;
     /** The files `stub.json` `edits[]` names are copied in and left as they are. */
     readonly copiesTheOracles?: boolean;
+    /**
+     * The stub critic answers the first line of the fixture's
+     * `stub.json` `critic.variants[<variant>]`: `once` a quota line on its
+     * first call then the verdict; `always` the quota line on every call;
+     * `unrecognised` a line that is neither (phase 18, FX-155-QUOTA).
+     */
+    readonly criticVariant?: "once" | "always" | "unrecognised";
   } = {},
 ): Fixture155 {
   const source = join(FIXTURES_155, name);
@@ -378,6 +399,8 @@ export function fixture155(
     DIAGNOSTICIAN_FAILS: process.env.STUB_DIAGNOSTICIAN_FAILS,
     PLANTS_SECRET: process.env.STUB_PLANTS_SECRET,
     EDITS_ORACLE: process.env.STUB_EDITS_ORACLE,
+    CRITIC_VARIANT: process.env.STUB_CRITIC_VARIANT,
+    CRITIC_LINES: process.env.STUB_CRITIC_LINES,
   };
   process.env.HOME = home;
   process.env.PATH = `${bin}:${before.PATH ?? ""}`;
@@ -391,6 +414,15 @@ export function fixture155(
   if (options.diagnosticianFails === true) process.env.STUB_DIAGNOSTICIAN_FAILS = "1";
   delete process.env.STUB_PLANTS_SECRET;
   delete process.env.STUB_EDITS_ORACLE;
+  delete process.env.STUB_CRITIC_VARIANT;
+  delete process.env.STUB_CRITIC_LINES;
+  if (options.criticVariant !== undefined) {
+    const lines = stub.critic?.variants[options.criticVariant];
+    if (lines === undefined)
+      throw new Error(`the fixture names no critic variant ${options.criticVariant}`);
+    process.env.STUB_CRITIC_VARIANT = options.criticVariant;
+    process.env.STUB_CRITIC_LINES = JSON.stringify(lines);
+  }
   if (options.editsTheOracle === true && (stub.edits ?? []).length > 0) {
     process.env.STUB_EDITS_ORACLE = (stub.edits ?? []).join(",");
   }
@@ -430,6 +462,8 @@ export function fixture155(
     put("STUB_DIAGNOSTICIAN_FAILS", before.DIAGNOSTICIAN_FAILS);
     put("STUB_PLANTS_SECRET", before.PLANTS_SECRET);
     put("STUB_EDITS_ORACLE", before.EDITS_ORACLE);
+    put("STUB_CRITIC_VARIANT", before.CRITIC_VARIANT);
+    put("STUB_CRITIC_LINES", before.CRITIC_LINES);
     rmSync(root, { recursive: true, force: true });
   };
 
