@@ -137,6 +137,19 @@ import {
   type StreakRecord,
 } from "../../../core/src/stop/frozen-signature.ts";
 import { FROZEN_STREAK_CONTINUE } from "../../../core/src/gate/limits.ts";
+// T111, T118 (spec 155) — the end of a run with a frozen phase as the ruling
+// record rules it (CQ-155-02, CQ-155-03), the gist line of a rejection trail
+// (F101-FR-014) and the admission of a phase after a blocked one (PA).
+import { frozenEndOf, type FrozenEnd } from "../../../core/src/stop/frozen-end.ts";
+import { rejectionTrailLine } from "../../../core/src/gate/halts.ts";
+import {
+  admissionOfPhase,
+  blockedOrSkippedDependenciesOf,
+  PREREQUISITE_BLOCKED,
+  type EndedPhase as EndedPhaseOf155,
+  type PhaseAdmission as PhaseAdmissionOf155,
+} from "../../../core/src/engine/phase-admission.ts";
+import { effectiveDependenciesOf } from "../../../core/src/phase-queue/validation-queue.ts";
 import { rulingOf } from "../../../contracts/src/rulings/rulings-155.ts";
 // (F153, phase 23) — the parity run.log composes the banner and the rail the
 // way the as-is engine wrote them, through the faithful banner port.
@@ -252,6 +265,7 @@ import { announcementOf } from "../../../core/src/pass-loop/announce.ts";
 import { boundLineOf, leverBoundOf } from "../../../core/src/lever/bound.ts";
 import { roleCallsCeilingOf } from "@specstride/policy/budget";
 import leverCallSchema from "@specstride/contracts/schemas/155/lever-call.schema.json" with { type: "json" };
+import frozenStreakSchema from "@specstride/contracts/schemas/155/frozen-streak.schema.json" with { type: "json" };
 import { Ajv2020 } from "ajv/dist/2020.js";
 import { proposerAttemptBanner } from "../../../core/src/pass-loop/announce.ts";
 import { ceilingLine } from "../../../core/src/pass-supervision/events.ts";
@@ -4199,12 +4213,171 @@ export async function runFeature(
           lastOrdinal: verdict.lastOrdinal,
         });
   };
+  // T117 (spec 155) — the dependencies of a phase as the canonical model
+  // reads them from the task list's specstride line (F154-FR-056): the
+  // declared list, where the phase declares one. A phase that declares NONE
+  // (`depends-on: []`) is independent BY DECLARATION — the form the fixtures
+  // of spec 155 declare independence with (FX-155-FROZEN's phase 2,
+  // FX-155-DEPS's phase 3, F155-SC-010). PQ-3's implicit dependency on the
+  // phase before it is the validation queue's rule for the parallel loop of
+  // feature 154 and is NOT applied to this admission: applied here, no phase
+  // after a frozen one would ever run, and the run would not "go on" (US4).
+  const dependenciesOfThePhase = (phase: number): readonly number[] => {
+    const declared = phases.find((one) => one.number === phase)?.dependsOn ?? [];
+    return declared.length > 0 ? effectiveDependenciesOf({ phase, dependsOn: declared }) : [];
+  };
+  // The seam of the run loop (T116): PA-1 skips a phase an effective
+  // dependency of which ended blocked or skipped, emits `phase.skipped` with
+  // the reason and names the line; PA-2 lets it run.
+  const phaseAdmissionOfTheRun = (
+    phase: number,
+    ended: readonly EndedPhaseOf155[],
+  ): PhaseAdmissionOf155 => {
+    const admission = admissionOfPhase(phase, dependenciesOfThePhase(phase), ended);
+    if (admission === "run") return admission;
+    const blockedDependencies = blockedOrSkippedDependenciesOf(
+      dependenciesOfThePhase(phase),
+      ended,
+    );
+    emit("phase.skipped", {
+      phase,
+      reason: admission.skip,
+      ruleId: "PA-1",
+      prerequisite: blockedDependencies,
+    });
+    say(
+      `[${slug}] phase ${String(phase)} skipped (${PREREQUISITE_BLOCKED}, PA-1): ` +
+        `it depends on phase ${blockedDependencies.join(", ")}, which ended without an approval`,
+    );
+    return admission;
+  };
   // A seam handed in wins (the trial harness and the seam guard); else, where
   // the switch is on, the engine's own key. With the switch off the default
   // stands: no notice is keyed.
   if (frozenSignatureOn && seams.keyOfTheNotice === undefined) {
     seams155 = seamsOf155({ ...seams, keyOfTheNotice: keyOfTheNotice });
   }
+  // T118 (spec 155) — the end of a run with a frozen phase, READ from the
+  // ruling record in force (the harness's copy where the `rulingsRoot` seam
+  // gives one): CQ-155-03, a row of the record, gives the blocked reason (A:
+  // the proposed `frozen-signature`; B: the existing reason the row names);
+  // CQ-155-02 is answered A by the owner in spec.md "Clarifications" and is
+  // no row of the shipped record (D13 lists CQ-155-03 alone for this switch),
+  // so the stop reason is the proposed `frozen_signature` — the member that
+  // answer rules. Both are proposals of §E.2/§E.3 until the owner versions
+  // them (CQ-155-22) and appear only behind the switch, which is off by
+  // default and under `parity`.
+  const rulingOfTheFrozenEnd = rulingOf("CQ-155-03", rulingsRootOfTheSeams());
+  const frozenEnd: FrozenEnd = frozenEndOf(
+    null,
+    rulingOfTheFrozenEnd?.answer ?? null,
+    rulingOfTheFrozenEnd as never,
+  );
+  // T111 (spec 155) — the trail of the stop (`specstride.frozen-streak/1`,
+  // data-model.md D7): written ONCE, before the phase outcome returns, to
+  // `features/<slug>/stops/phase<N>.json` on the control plane, and validated
+  // at the boundary (F155-FR-008): a trail that does not validate is not
+  // written as the record — the run still ends the phase blocked, with a
+  // warning, and goes on (F155-FR-007). The streak itself is never stored: the
+  // trail names it (the key, K, the first and last ordinal) over the durable
+  // notices, one gist line per attempt of the streak in the form of
+  // F101-FR-014's rejection trail, with the marks the notices print (D4) and
+  // the three decisions that are the owner's.
+  const validateFrozenStreak = new Ajv2020({ strict: true, allErrors: true }).compile(
+    frozenStreakSchema,
+  );
+  // The one ingress of the run (F101-FR-029), in the shape the trail line of
+  // core reads: the gist is critic-class outside text.
+  const trailIngress: Ingress = {
+    enter: (text) => {
+      const result = ingress.document(text, 4096);
+      return result.dropped
+        ? { text: "", dropped: true, mark: "content dropped: the redactor cannot run" }
+        : { text: result.text };
+    },
+  };
+  type FrozenStreakTrail = {
+    readonly schema: "specstride.frozen-streak/1";
+    readonly phase: number;
+    readonly key:
+      | { readonly failingTestIds: readonly string[]; readonly exitCodes: readonly number[] }
+      | { readonly bareNoticeHash: string };
+    readonly k: number;
+    readonly firstOrdinal: number;
+    readonly lastOrdinal: number;
+    readonly marks?: Readonly<Record<string, readonly string[]>>;
+    readonly decisions: readonly ["amend", "split", "refuse"];
+    readonly trail: readonly string[];
+    readonly outcome: "blocked";
+    readonly stopReason: string;
+    readonly ruleId: "FS-2";
+  };
+  const writeTheFrozenStreakTrail = (
+    phase: number,
+    streak: {
+      readonly ruleId: string;
+      readonly key: string;
+      readonly k: number;
+      readonly firstOrdinal: number;
+      readonly lastOrdinal: number;
+    },
+  ): { readonly path: string; readonly stopReason: string; readonly written: boolean } => {
+    const notices = streakRecordsOf(phase, streak.lastOrdinal);
+    // The key as the KY table gave it to the newest notice of the streak: the
+    // failing ids with the exit codes, or the hash of a bare notice's bytes.
+    const newest = seams155.keyOfTheNotice(phase, streak.lastOrdinal);
+    const withAKey = newest !== null && newest.key !== null ? newest : undefined;
+    const key: FrozenStreakTrail["key"] =
+      withAKey?.ruleId === "KY-3A"
+        ? { bareNoticeHash: withAKey.key.replace(/^bytes:/u, "") }
+        : withAKey?.ruleId === "KY-1" || withAKey?.ruleId === "KY-2"
+          ? { failingTestIds: withAKey.ids, exitCodes: withAKey.exitCodes }
+          : // Unreachable for an FS-2 verdict (the newest notice carried the
+            // key the streak counted); the empty key keeps the record valid.
+            { failingTestIds: [], exitCodes: [] };
+    // The marks per failing id, where the notices print them (D4's text form).
+    const marks: Record<string, string[]> = {};
+    for (const record of notices) {
+      if (record.ordinal < streak.firstOrdinal || record.text === undefined) continue;
+      for (const [id, held] of Object.entries(marksOfTheNoticeText(record.text))) {
+        for (const mark of held) {
+          (marks[id] ??= []).push(mark);
+        }
+      }
+    }
+    const trail: FrozenStreakTrail = {
+      schema: "specstride.frozen-streak/1",
+      phase,
+      key,
+      k: streak.k,
+      firstOrdinal: streak.firstOrdinal,
+      lastOrdinal: streak.lastOrdinal,
+      ...(Object.keys(marks).length === 0 ? {} : { marks }),
+      decisions: ["amend", "split", "refuse"],
+      trail: notices
+        .filter((record) => record.ordinal >= streak.firstOrdinal)
+        .map((record) =>
+          rejectionTrailLine(
+            { ordinal: record.ordinal, gist: gistOf(record.text ?? "", phase) },
+            trailIngress,
+          ).trim(),
+        ),
+      outcome: "blocked" as const,
+      stopReason: frozenEnd.stopReason,
+      ruleId: "FS-2" as const,
+    };
+    const path = inControl(join("features", slug, "stops", `phase${String(phase)}.json`));
+    if (!validateFrozenStreak(trail)) {
+      const errors = JSON.stringify(validateFrozenStreak.errors);
+      say(
+        `[${slug}] warning: the frozen-streak trail of phase ${String(phase)} does not validate; ` +
+          `not written (F155-FR-007): ${errors}`,
+      );
+      return { path, stopReason: frozenEnd.stopReason, written: false };
+    }
+    write(path, `${JSON.stringify(trail, null, 2)}\n`);
+    return { path, stopReason: frozenEnd.stopReason, written: true };
+  };
 
   /* --- the redactor: the prompt of the critic and the commit share it - */
 
@@ -9198,21 +9371,47 @@ export async function runFeature(
     // K consecutive gate deaths of the phase carry one key (F155-FR-037). The
     // phase ends here, not approved: no planner `next`, no archive (the
     // archive rule of the last attempt is F101-FR-014's, B-0336), no count
-    // beyond the rejection's own (F155-FR-038, -044). Until Phase 11 (T113,
-    // T118) maps it to the phase outcome `blocked` with its trail and the
-    // ruled blocked reason, the phase ends as a halt does, with engine exit 2
-    // and the stop reason CQ-155-02 ruled (A: `frozen_signature`); the run
-    // loop ends the run on it as on any halt.
+    // beyond the rejection's own (F155-FR-038, -044), and the attempt of this
+    // rejection stays what the order closed it as, a `gate-failed` rejection.
+    // T113, T118 — the phase ends with the EXISTING outcome `blocked`: the
+    // loop maps this answer to it, the run loop goes on with the next
+    // admissible phase (T116, T117) and ends the run by PA-9. Before the
+    // outcome returns, the trail of the stop is written (T111, F155-FR-040).
     if (decision.go === "end-phase") {
+      // T111 — the trail is written BEFORE the outcome returns (F155-FR-040).
+      const trail = writeTheFrozenStreakTrail(phase, decision.streak);
       say(
         `[${slug}] phase ${String(phase)} ended by the frozen-signature stop (${decision.streak.ruleId}): ` +
           `${String(decision.streak.k)} consecutive equal gate failures, attempts ` +
           `${String(decision.streak.firstOrdinal)}–${String(decision.streak.lastOrdinal)}; not approved`,
       );
+      say(
+        `[${slug}] phase ${String(phase)} blocked (${frozenEnd.blockedReason ?? frozenEnd.stopReason}): ` +
+          `the run goes on; the decisions amend, split, refuse are the owner's (${trail.path})`,
+      );
+      // The phase ends with the existing outcome `blocked` (F155-FR-038): the
+      // end event of a phase names it, as it names an approval.
+      emit("phase.ended", {
+        outcome: "blocked",
+        phase,
+        attempt: ordinal,
+        title: titleOf(phase),
+      });
       return {
-        go: "halt" as const,
-        exitCode: FROZEN_SIGNATURE_ENGINE_EXIT,
-        stopReason: FROZEN_SIGNATURE_STOP_REASON,
+        go: "end-phase" as const,
+        exitCode: frozenEnd.engineExit,
+        stopReason: frozenEnd.stopReason,
+        ...(frozenEnd.blockedReason === null
+          ? {}
+          : {
+              blocked: {
+                reason: frozenEnd.blockedReason,
+                needs:
+                  `phase ${String(phase)}: ${String(decision.streak.k)} consecutive equal gate failures ` +
+                  `(attempts ${String(decision.streak.firstOrdinal)}–${String(decision.streak.lastOrdinal)}), ` +
+                  `not approved — amend, split or refuse the phase (${trail.path})`,
+              },
+            }),
       };
     }
     // F152-FR-006 — the halt of the commit-gate table is a BLOCKED path: the
@@ -9610,7 +9809,13 @@ export async function runFeature(
   const result: {
     readonly exitCode: number;
     readonly stopReason?: string;
-    readonly end: { readonly ended?: string; readonly refusal?: string; readonly message?: string };
+    readonly end: {
+      readonly ended?: string;
+      readonly refusal?: string;
+      readonly message?: string;
+      readonly blocked?: { readonly reason: string; readonly needs: string };
+      readonly skipped?: readonly { readonly phase: number; readonly reason?: string }[];
+    };
   } =
     reScanHaltByPhase.size > 0
       ? await (async () => {
@@ -9655,6 +9860,14 @@ export async function runFeature(
             emitIntegrityEvent: (event) => emit(event.type, event as never),
             position: { phases: phaseNumbers, readApproval: readApproval as never },
             runLoop: {
+              // T117 (spec 155) — the admission of a phase after a blocked one
+              // (F155-FR-041): given ONLY where `loop.stop.frozenSignature` is on
+              // (else no phase ends `blocked` and the seam's default runs every
+              // phase, the T032 guard). PA over the dependencies the canonical
+              // model reads from the task list; a phase PA-1 refuses is skipped
+              // with its reason, never worked as if its prerequisite were met,
+              // and the event `phase.skipped` (proposed, CQ-155-16) names it.
+              ...(frozenSignatureOn ? { phaseAdmission: phaseAdmissionOfTheRun } : {}),
               releaseVerification: () =>
                 Promise.resolve({
                   passed: true,
@@ -9869,6 +10082,22 @@ export async function runFeature(
           stopReason?: string;
           end: { ended?: string; refusal?: string; message?: string };
         });
+  // T118 (spec 155) — a run with a frozen phase ends by PA-9 (F155-FR-042)
+  // through the EXISTING `blocked` event: the blocked reason and what the run
+  // needs, both read from the ruling record (CQ-155-03) — the shape every
+  // blocked path of annex E §E.2 emits, so a reader derives `blocked-on-human`
+  // from it as from any blocked run. Engine exit 2 and the stop reason are
+  // the digest's, below. No `run.ended` of `all_approved` was emitted for
+  // this run, so it never reads `finished`.
+  const runEndedBlocked = result.end.ended === "halted" ? result.end.blocked : undefined;
+  if (runEndedBlocked !== undefined) {
+    emit("blocked", {
+      reason: runEndedBlocked.reason,
+      needs: runEndedBlocked.needs,
+      ruleId: "PA-9",
+    });
+    say(`[${slug}] blocked: ${runEndedBlocked.reason}: ${runEndedBlocked.needs}`);
+  }
   // F101-FR-032 — a refused START is named on the product output: before this
   // fix the run ended exit 3 with the `[LOOP]` and `[DIGEST]` lines alone, so
   // the operator learned neither which phases were refused nor the remedy the

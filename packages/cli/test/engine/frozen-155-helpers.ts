@@ -1,5 +1,6 @@
 /**
- * The shared setup of the frozen-signature tests of spec 155 (T109, T110):
+ * The shared setup of the frozen-signature tests of spec 155 (T109, T110,
+ * T112, T114, T119 to T122):
  * the frozen fixture with `loop.stop.frozenSignature` (and `markerNotOk`, so
  * the key is the failing id) asked on, and a copy of the ruling record with
  * the four rows the switch needs answered A — CQ-155-03, -16, -20, -21 —
@@ -149,4 +150,72 @@ export function noticesOf(
       return match === null ? [] : [{ ordinal: Number(match[1]), text: record.text }];
     })
     .sort((left, right) => left.ordinal - right.ordinal);
+}
+
+/** The path of the trail of the frozen-signature stop on the control plane (data-model.md D7). */
+export function trailPathOf(phase: number): string {
+  return `/features/001-one/stops/phase${String(phase)}.json`;
+}
+
+/** The trail of the frozen-signature stop of a phase, as the run wrote it; absent where none was written. */
+export function trailOf(
+  f: ReturnType<typeof fixture155>,
+  phase: number,
+):
+  | { readonly path: string; readonly text: string; readonly record: Record<string, unknown> }
+  | undefined {
+  const held = f.records().find((r) => r.path.endsWith(trailPathOf(phase)));
+  if (held === undefined) return undefined;
+  return {
+    path: held.path,
+    text: held.text,
+    record: JSON.parse(held.text) as Record<string, unknown>,
+  };
+}
+
+/**
+ * The calls the stub answered, per phase, in call order: every prompt the
+ * engine sends names the phase it is about in its task section
+ * (`## Phase <N>:`), whatever the role.
+ */
+export function callsByPhase(f: ReturnType<typeof fixture155>, phase: number): readonly string[] {
+  return f
+    .prompts()
+    .filter((call) => new RegExp(`^## Phase ${String(phase)}:`, "mu").test(call.prompt))
+    .map((call) => call.role);
+}
+
+/** The events of the run in time order, from the first event of the given type and phase on. */
+export function eventsAfter(
+  f: ReturnType<typeof fixture155>,
+  type: string,
+  phase: number,
+): readonly ReturnType<typeof f.events>[number][] {
+  const all = f.events().sort((left, right) => (left.at ?? "").localeCompare(right.at ?? ""));
+  const at = all.findIndex((event) => event.type === type && event.data.phase === phase);
+  return at < 0 ? [] : all.slice(at + 1);
+}
+
+/** What the engine printed about the end of a run: the `[DIGEST ...]` line, without the run id and the cost. */
+export function digestOf(
+  output: string,
+): { readonly exit: number; readonly stop: string } | undefined {
+  const line = output
+    .split("\n")
+    .map((l) => l.replace(/^\[001-one\] /u, ""))
+    .find((l) => /^DIGEST exit=/u.test(l));
+  if (line === undefined) return undefined;
+  const match = /^DIGEST exit=(\d+) stop=(\S+)/u.exec(line);
+  return match === null ? undefined : { exit: Number(match[1]), stop: match[2]! };
+}
+
+/**
+ * The run state a reader derives from what the run left (annex E §E.2):
+ * `finished` only where the run ended all-approved (exit 0); `blocked-on-human`
+ * where the run emitted the event `blocked`; else `failed` (a halt).
+ */
+export function runStateOf(f: ReturnType<typeof fixture155>): string {
+  if (f.events().some((event) => event.type === "blocked")) return "blocked-on-human";
+  const digest = digestOf(f.output());
+  return digest?.exit === 0 ? "finished" : "failed";
 }

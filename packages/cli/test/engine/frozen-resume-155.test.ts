@@ -127,11 +127,18 @@ test("T109 a kill after the third notice and before the phase's end: the resumed
     assert.deepEqual(started, [1, 2, 3, 3]);
     assert.equal(ledgerOf(f, 1).phaseAttemptOrdinal, 3);
     // One proposer pass for the resumed attempt; the diagnostician is not
-    // called again (its diagnosis stands); the stop makes no call.
+    // called again (its diagnosis stands); the stop makes no call. The calls
+    // after it are the run going on with phase 2 (T113, T116: the run no
+    // longer halts on the stop) — none of them for the frozen phase.
     const after = f.prompts().slice(promptsBeforeTheResume);
     assert.deepEqual(
-      after.map((prompt) => prompt.role),
+      after.filter((prompt) => /^## Phase 1:/mu.test(prompt.prompt)).map((prompt) => prompt.role),
       ["proposer"],
+    );
+    assert.deepEqual(
+      after.filter((prompt) => /^## Phase 2:/mu.test(prompt.prompt)).map((prompt) => prompt.role),
+      ["proposer", "critic"],
+      "the run went on with the independent phase after the frozen one",
     );
   } finally {
     f.restore();
