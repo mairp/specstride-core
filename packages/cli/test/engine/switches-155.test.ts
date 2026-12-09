@@ -119,7 +119,12 @@ test("T017: a null ruling refuses `on` with the configuration warning (F155-FR-0
   const f = fixture(everySwitchOn());
   try {
     const config = rejectionsConfigurationOf({ home: f.home, workdir: f.dir, environment: ENV });
-    const gated = SWITCHES_155.filter((row) => row.rulings.length > 0);
+    // A switch is gated while at least one of its rulings is open in the shipped record.
+    const record = JSON.parse(readFileSync(RULINGS, "utf8")) as {
+      rows: Record<string, { answer: string | null }>;
+    };
+    const isOpen = (ruling: string): boolean => record.rows[ruling]?.answer === null;
+    const gated = SWITCHES_155.filter((row) => row.rulings.some(isOpen));
     assert.deepEqual(
       gated.map((row) => row.key),
       [
@@ -128,27 +133,33 @@ test("T017: a null ruling refuses `on` with the configuration warning (F155-FR-0
         "loop.diagnostician.idsOnly",
         "loop.diagnostician.cap",
         "launch.sliceCheck",
-        "commitGate.fixtureExemption",
       ],
     );
     for (const row of gated) {
       const reading = config.switches[row.key as Switch155Key];
       assert.equal(reading.askedOn, true);
-      assert.equal(reading.on, false, `${row.key} refuses on while its ruling is null`);
+      assert.equal(reading.on, false, `${row.key} refuses on while a ruling is open`);
       assert.equal(reading.why, "ruling-open");
-      assert.deepEqual([...reading.openRulings], [...row.rulings]);
+      assert.deepEqual([...reading.openRulings], row.rulings.filter(isOpen));
       const warning = config.warnings.find((line) => line.includes(`\`${row.key}\``));
       assert.ok(warning, `a configuration warning names ${row.key}`);
-      for (const ruling of row.rulings) assert.match(warning, new RegExp(ruling));
+      for (const ruling of row.rulings.filter(isOpen)) assert.match(warning, new RegExp(ruling));
       assert.match(warning, /reads off/);
     }
     assert.equal(config.warnings.length, gated.length, "one warning per refused switch");
-    // A switch that needs no ruling reads on when asked.
-    for (const row of SWITCHES_155.filter((candidate) => candidate.rulings.length === 0)) {
+    // A switch that needs no ruling, or whose rulings the owner answered
+    // (commitGate.fixtureExemption: CQ-155-08 A on 2026-12-09), reads on when asked.
+    for (const row of SWITCHES_155.filter((candidate) => !gated.includes(candidate))) {
       const reading = config.switches[row.key as Switch155Key];
-      assert.equal(reading.on, true, `${row.key} needs no ruling and reads on when asked`);
+      assert.equal(reading.on, true, `${row.key} has no open ruling and reads on when asked`);
       assert.equal(reading.why, "on");
     }
+    assert.ok(
+      SWITCHES_155.some(
+        (row) => row.key === "commitGate.fixtureExemption" && row.rulings.length > 0,
+      ),
+      "the answered switch still names its ruling",
+    );
   } finally {
     rmSync(f.root, { recursive: true, force: true });
   }

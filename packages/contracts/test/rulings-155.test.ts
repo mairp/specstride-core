@@ -3,8 +3,11 @@
  * -011): `packages/contracts/data/rulings-155.json` validates against
  * `schemas/155/rulings-155.schema.json` (an independent Ajv over the schema
  * file, not the module's own validator), holds the 13 rows of D13 with every
- * answer `null`, `rulingOf` returns `null` for each, and a copy under a
- * temporary root is read in its place — without the module writing anything.
+ * answer `null` but the two the owner answered on 2026-12-09 (CQ-155-08 and
+ * CQ-155-09: A, the spec's expected answer, recorded by the owner's delegate
+ * on the owner's instruction), `rulingOf` returns `null` for each open row
+ * and the answer for each answered one, and a copy under a temporary root is
+ * read in its place — without the module writing anything.
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -81,20 +84,34 @@ test("T015: the record validates against rulings-155.schema.json (F155-FR-008)",
   );
 });
 
-test("T013: the record holds the 13 rows of data-model.md D13, each answer null and ruledOn null", () => {
+/** The rows the owner answered on 2026-12-09, with the answer recorded in both places (D13). */
+const ANSWERED_155: Readonly<Record<string, { answer: string; ruledOn: string }>> = {
+  "CQ-155-08": { answer: "A", ruledOn: "2026-12-09" },
+  "CQ-155-09": { answer: "A", ruledOn: "2026-12-09" },
+};
+
+test("T013: the record holds the 13 rows of data-model.md D13, answered only where the owner ruled", () => {
   const record = readRecord();
   assert.deepEqual(Object.keys(record.rows), D13_ROWS);
   assert.deepEqual([...RULING_ROWS_155], D13_ROWS);
   for (const row of D13_ROWS) {
-    assert.equal(record.rows[row]?.["answer"], null, `${row}: answer`);
-    assert.equal(record.rows[row]?.["ruledOn"], null, `${row}: ruledOn`);
+    const answered = ANSWERED_155[row];
+    assert.equal(record.rows[row]?.["answer"], answered?.answer ?? null, `${row}: answer`);
+    assert.equal(record.rows[row]?.["ruledOn"], answered?.ruledOn ?? null, `${row}: ruledOn`);
   }
   // The diagnostician cap's default is the `value` of CQ-155-24, open: null.
   assert.equal(record.rows["CQ-155-24"]?.["value"], null);
 });
 
-test("T015: rulingOf returns null for every row of the shipped record (F155-FR-011)", () => {
-  for (const row of RULING_ROWS_155) assert.equal(rulingOf(row), null, row);
+test("T015: rulingOf returns null for every open row and the answer for every answered one (F155-FR-011)", () => {
+  for (const row of RULING_ROWS_155) {
+    const answered = ANSWERED_155[row];
+    assert.deepEqual(
+      rulingOf(row),
+      answered ? { row, answer: answered.answer, ruledOn: answered.ruledOn, value: null } : null,
+      row,
+    );
+  }
   assert.throws(() => rulingOf("CQ-155-99" as never), RangeError);
 });
 
