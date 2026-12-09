@@ -314,13 +314,13 @@ Generated from the citations of this file. Every requirement and success criteri
 **Switch**: `loop.diagnostician.idsOnly` (off; refuses `on` until CQ-155-04 is answered; under B this phase's wiring is not used).
 **Independent test**: on FX-155-TAP with a trial ruling of A, the recorded diagnostician prompt holds ids and exit codes and no marker line, tail or stream text (F155-SC-008).
 
-- [ ] T095 [US3] Write `packages/core/test/diagnostician-input-155.test.ts`: the failing test of `reducedForTheDiagnostician(notice)`: `### <id> — exit <n>` and the failing ids, one per line; no marker line, tail or stream text (F155-FR-030).
-- [ ] T096 [US3] Write `packages/core/src/recovery/diagnostician-input.ts` `reducedForTheDiagnostician(notice)` using `failingTestIdsOf` (F155-FR-030, -075); done when T095 passes.
-- [ ] T097 [US3] In `packages/cli/src/engine/run-feature.ts` `diagnoseThePhase` (:4127) pass `feedback` through the `diagnosticianInputOf` seam for a gate-death record when the switch is on (F155-FR-030).
-- [ ] T098 [US3] In `packages/cli/src/engine/run-feature.ts` `diagnoseThePhase` (:4128-4130) pass each gate-death `history` entry through the same seam (F155-FR-030).
-- [ ] T099 [US3] Write `packages/cli/test/engine/diagnostician-ids-only-155.test.ts` on FX-155-TAP with the trial ruling of CQ-155-04 set to A in a temporary ruling record: the recorded prompt holds ids and exit codes only, in 100 % of the calls (F155-SC-008, F155-FR-030).
-- [ ] T100 [US3] Write `packages/cli/test/engine/diagnostician-ids-only-ruling-155.test.ts`: with the ruling `null` the switch refuses `on` and the prompt is today's (F155-FR-030, -011).
-- [ ] T101 [US3] Write `packages/cli/test/engine/critic-input-unchanged-155.test.ts`: a **guard test** that the critic's and the accelerated attempt's inputs are byte-identical with the switch on and off (F155-FR-030, -004).
+- [x] T095 [US3] Write `packages/core/test/diagnostician-input-155.test.ts`: the failing test of `reducedForTheDiagnostician(notice)`: `### <id> — exit <n>` and the failing ids, one per line; no marker line, tail or stream text (F155-FR-030).
+- [x] T096 [US3] Write `packages/core/src/recovery/diagnostician-input.ts` `reducedForTheDiagnostician(notice)` using `failingTestIdsOf` (F155-FR-030, -075); done when T095 passes.
+- [x] T097 [US3] In `packages/cli/src/engine/run-feature.ts` `diagnoseThePhase` (:4127) pass `feedback` through the `diagnosticianInputOf` seam for a gate-death record when the switch is on (F155-FR-030).
+- [x] T098 [US3] In `packages/cli/src/engine/run-feature.ts` `diagnoseThePhase` (:4128-4130) pass each gate-death `history` entry through the same seam (F155-FR-030).
+- [x] T099 [US3] Write `packages/cli/test/engine/diagnostician-ids-only-155.test.ts` on FX-155-TAP with the trial ruling of CQ-155-04 set to A in a temporary ruling record: the recorded prompt holds ids and exit codes only, in 100 % of the calls (F155-SC-008, F155-FR-030).
+- [x] T100 [US3] Write `packages/cli/test/engine/diagnostician-ids-only-ruling-155.test.ts`: with the ruling `null` the switch refuses `on` and the prompt is today's (F155-FR-030, -011).
+- [x] T101 [US3] Write `packages/cli/test/engine/critic-input-unchanged-155.test.ts`: a **guard test** that the critic's and the accelerated attempt's inputs are byte-identical with the switch on and off (F155-FR-030, -004).
 
 **Checkpoint**: Phase 9. T095, T099 to T101 green.
 

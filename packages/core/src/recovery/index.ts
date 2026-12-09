@@ -16,3 +16,4 @@
 export * from "./markers.ts";
 export * as diagnostician from "./diagnostician.ts";
 export * as accelerator from "./accelerator.ts";
+export * from "./diagnostician-input.ts";

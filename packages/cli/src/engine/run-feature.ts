@@ -120,7 +120,7 @@ import {
 } from "@specstride/verification";
 // F153-FR-061 (`parity` profile) — the as-is phase context the parity proposer
 // prompt embeds (the block `## Verification obligations` opens).
-import { renderPhaseContext } from "@specstride/verification";
+import { renderPhaseContext, failingTestIdsOf, idOfMarkerLine } from "@specstride/verification";
 // (F153, phase 23) — the parity run.log composes the banner and the rail the
 // way the as-is engine wrote them, through the faithful banner port.
 import { pythonJson } from "@specstride/verification";
@@ -366,6 +366,13 @@ import {
   type AcceleratedAttemptOutcome,
   type AccelerationFacts,
 } from "../../../core/src/recovery/accelerator.ts";
+// T097, T098 (spec 155) — the diagnostician's reduced input (F155-FR-030).
+import {
+  reducedForTheDiagnostician,
+  type DigestReaderForReduction,
+} from "../../../core/src/recovery/diagnostician-input.ts";
+// The kind of a rejection notice (a gate death carries a digest; F155-FR-030).
+import { noticeKindOf } from "../../../core/src/report/rejection-classes.ts";
 import { recoveryCyclePlanner } from "../../../core/src/ep18/planner-recovery.ts";
 import { DSH_PIN } from "../../../adapter-dsh/src/descriptor/data.ts";
 import {
@@ -3191,6 +3198,34 @@ export async function runFeature(
       writeScopesOfThePhase: writeScopesOfThePhaseEngine,
     });
   }
+
+  /* --- T097, T098 (spec 155) — the diagnostician's reduced input (F155-FR-030) */
+
+  // Under answer A of CQ-155-04 the diagnostician receives the digest of a
+  // gate-death notice reduced to its failing test ids and exit codes, and no
+  // marker line, tail or stream text: in its current feedback and in every
+  // gate-death entry of its rejection history (F117-FR-022 as amended). The
+  // ids are the canonical list of `failingTestIdsOf`, each as the runner
+  // printed it. A record of another kind (a critic's verdict, a MALFORMED
+  // reply, a commit block) and a notice without a digest pass as today.
+  const idsOnlyOn = rejections155.switches["loop.diagnostician.idsOnly"].on;
+  const digestReaders155: DigestReaderForReduction = {
+    failingTestIdsOf,
+    idOfMarkerLine,
+  };
+  const reducedGateDeathOf = (record: string): string | null =>
+    noticeKindOf(record) === "gate-failed"
+      ? reducedForTheDiagnostician(record, digestReaders155)
+      : null;
+  // A seam handed in wins (the seam guard, T032); else, where the switch is
+  // on, the engine's own reduction. With the switch off the default stands:
+  // the diagnostician reads the feedback record as it is.
+  if (idsOnlyOn && seams.diagnosticianInputOf === undefined) {
+    seams155 = seamsOf155({
+      ...seams,
+      diagnosticianInputOf: (record: string): string => reducedGateDeathOf(record) ?? record,
+    });
+  }
   if (recordedLoop === undefined || recordedLoop.strategy === "micro") {
     for (const phase of phases.map((held) => held.number)) {
       const { hash } = writeCheckManifest({
@@ -4527,13 +4562,20 @@ export async function runFeature(
             phase,
             ordinal,
             phaseEvidence: readIfThere(evidencePathOf(phase)),
-            // T031 (spec 155) — the diagnostician's view of each record:
-            // the identity by default (D9's reduction arrives in Phase 9).
+            // T097 (spec 155, F155-FR-030) — the feedback that led to this
+            // diagnosis through the `diagnosticianInputOf` seam: the identity
+            // by default; under `loop.diagnostician.idsOnly` a gate-death
+            // record reduced to its failing test ids and exit codes.
             feedback: seams155.diagnosticianInputOf(newest?.text ?? ""),
-            history: records.map(
-              (record) =>
-                `attempt ${String(record.ordinal)}: ${gistOf(seams155.diagnosticianInputOf(record.text), phase)}`,
-            ),
+            // T098 (spec 155, F155-FR-030, F117-FR-022) — each entry of the
+            // rejection history through the same seam. A record the seam left
+            // as it is keeps today's entry (its gist, F101-FR-022); a record
+            // the seam reduced (a gate death under the switch) stands whole:
+            // its ids and exit codes, which the gist would cut to one line.
+            history: records.map((record) => {
+              const view = seams155.diagnosticianInputOf(record.text);
+              return `attempt ${String(record.ordinal)}: ${view === record.text ? gistOf(view, phase) : view}`;
+            }),
             files: filesForTheDiagnostician(phase),
             phaseSection: sectionOf(phase),
             blockSet: "new",
