@@ -31,7 +31,11 @@ for (const name of ["frozen", "tap"] as const) {
       assert.equal(exit, baseline.exit, "the run ends as with the feature absent");
       const differences = differencesFromTheBaseline(f, baseline, { noticeDigestMayDiffer: true });
       assert.deepEqual(differences, [], describe(differences));
-      assert.deepEqual(f.prompts().map((p) => p.role), baseline.prompts, "the same calls");
+      assert.deepEqual(
+        f.prompts().map((p) => p.role),
+        baseline.prompts,
+        "the same calls",
+      );
       assert.deepEqual(f.commits(), baseline.commits, "the same commits");
       // The runs hold red-gate notices, so the digest allowance is exercised.
       const notices = f.records().filter(({ path }) => NOTICE_PATH.test(path));
@@ -56,7 +60,10 @@ test("T034 the allowance is the digest alone: a notice differing outside it is a
     "- x",
     "",
   ].join("\n");
-  const widened = notice.replace("### CMD-x — exit 1", "### CMD-x — exit 1\n\nFailing assertions / tests:\n\n- `not ok 1 - a`");
+  const widened = notice.replace(
+    "### CMD-x — exit 1",
+    "### CMD-x — exit 1\n\nFailing assertions / tests:\n\n- `not ok 1 - a`",
+  );
   assert.equal(withoutDigest(widened), withoutDigest(notice), "the digest may differ");
   assert.notEqual(
     withoutDigest(notice.replace("- x", "- y")),

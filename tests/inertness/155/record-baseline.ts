@@ -8,7 +8,9 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const [tree, out] = process.argv.slice(2) as [string, string];
-const { fixture155 } = (await import(join(tree, "tests/inertness/155/helpers.ts"))) as typeof import("./helpers.ts");
+const { fixture155 } = (await import(
+  join(tree, "tests/inertness/155/helpers.ts")
+)) as typeof import("./helpers.ts");
 mkdirSync(out, { recursive: true });
 for (const [name, profile] of [
   ["frozen", undefined],

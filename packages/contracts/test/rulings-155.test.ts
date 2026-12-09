@@ -60,14 +60,25 @@ function readRecord(): { schema: string; rows: Record<string, Record<string, unk
 }
 
 test("T015: the record validates against rulings-155.schema.json (F155-FR-008)", () => {
-  const ajv = new Ajv2020({ allErrors: true, strict: true, allowUnionTypes: true, validateFormats: false });
+  const ajv = new Ajv2020({
+    allErrors: true,
+    strict: true,
+    allowUnionTypes: true,
+    validateFormats: false,
+  });
   const validate = ajv.compile(JSON.parse(readFileSync(SCHEMA_PATH, "utf8")));
   const record = readRecord();
   assert.equal(validate(record), true, JSON.stringify(validate.errors));
   assert.equal(record.schema, "specstride.rulings-155/1");
   // The schema refuses a row it does not name, and a row without its answer.
-  assert.equal(validate({ ...record, rows: { ...record.rows, "CQ-155-99": record.rows["CQ-155-03"] } }), false);
-  assert.equal(validate({ ...record, rows: { ...record.rows, "CQ-155-03": { ruledOn: null } } }), false);
+  assert.equal(
+    validate({ ...record, rows: { ...record.rows, "CQ-155-99": record.rows["CQ-155-03"] } }),
+    false,
+  );
+  assert.equal(
+    validate({ ...record, rows: { ...record.rows, "CQ-155-03": { ruledOn: null } } }),
+    false,
+  );
 });
 
 test("T013: the record holds the 13 rows of data-model.md D13, each answer null and ruledOn null", () => {
@@ -136,11 +147,14 @@ test("T015: a copy that does not validate is refused with its path, never guesse
     const copy = readRecord();
     copy.rows["CQ-155-24"] = { answer: 3 as unknown as string, ruledOn: null };
     writeFileSync(join(dir, RULINGS_155_FILE), JSON.stringify(copy));
-    assert.throws(() => rulingRecordOf(root), (error: unknown) => {
-      assert.ok(error instanceof RulingRecordError);
-      assert.match(error.message, new RegExp(RULINGS_155_FILE));
-      return true;
-    });
+    assert.throws(
+      () => rulingRecordOf(root),
+      (error: unknown) => {
+        assert.ok(error instanceof RulingRecordError);
+        assert.match(error.message, new RegExp(RULINGS_155_FILE));
+        return true;
+      },
+    );
     writeFileSync(join(dir, RULINGS_155_FILE), "{ not json");
     assert.throws(() => rulingOf("CQ-155-24", root), RulingRecordError);
   } finally {

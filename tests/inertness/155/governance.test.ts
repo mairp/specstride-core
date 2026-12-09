@@ -58,7 +58,11 @@ test("T036 the tap fixture keeps the governance: one nonce-bound critic call per
     assert.equal(failedGates.length, 1, "the red gate of attempt 1");
     assert.equal(passedGates.length, 1, "the green gate of attempt 2");
     assert.equal(criticCalls.length, passedGates.length, "one critic call per passed gate");
-    assert.equal(criticPrompts.length, criticCalls.length, "the stub answered each critic call once");
+    assert.equal(
+      criticPrompts.length,
+      criticCalls.length,
+      "the stub answered each critic call once",
+    );
     // No critic call before the gate passed: a red gate is never judged.
     const firstPass = events.indexOf(passedGates[0]!);
     const firstCritic = events.indexOf(criticCalls[0]!);
@@ -96,9 +100,19 @@ test("T036 the tap fixture keeps the governance: one nonce-bound critic call per
       const end = events.findIndex((e, i) => i > at && e.type === "verification.ended");
       assert.ok(end > at, "every verification span ends");
       const span = events.slice(at + 1, end);
-      const started = [...new Set(span.filter((e) => e.type === "check.started").map((e) => String(e.data.checkId)))].sort();
-      const ended = [...new Set(span.filter((e) => e.type === "check.ended").map((e) => String(e.data.checkId)))].sort();
-      assert.deepEqual(started, declared, `span ${String(spans + 1)} starts every declared command`);
+      const started = [
+        ...new Set(
+          span.filter((e) => e.type === "check.started").map((e) => String(e.data.checkId)),
+        ),
+      ].sort();
+      const ended = [
+        ...new Set(span.filter((e) => e.type === "check.ended").map((e) => String(e.data.checkId))),
+      ].sort();
+      assert.deepEqual(
+        started,
+        declared,
+        `span ${String(spans + 1)} starts every declared command`,
+      );
       assert.deepEqual(ended, declared, `span ${String(spans + 1)} ends every declared command`);
       spans += 1;
     }

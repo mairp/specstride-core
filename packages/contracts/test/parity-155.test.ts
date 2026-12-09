@@ -44,7 +44,8 @@ const ROWS_155: ReadonlyArray<{ number: number; key: string; fields: string }> =
   {
     number: 154,
     key: "loop.rejections.reportRows",
-    fields: "the five source-class rows, `unclassified`, the notice rows, the frozen-run rows, the shares",
+    fields:
+      "the five source-class rows, `unclassified`, the notice rows, the frozen-run rows, the shares",
   },
   { number: 155, key: "budget.lever.bound", fields: "the launch line, the lever call record" },
   { number: 156, key: "loop.digest.markerNotOk", fields: "the `not ok` marker lines" },
@@ -132,9 +133,11 @@ test("T012: `frozen_signature` is not a stop reason of stop-reasons.json (CQ-155
 });
 
 test("T012: `frozen-signature` is not a blocked reason of run-state-machine.json (CQ-155-03 is open)", () => {
-  const blocked = (data("run-state-machine.json") as {
-    blockedReasons: Array<Record<string, string>>;
-  }).blockedReasons;
+  const blocked = (
+    data("run-state-machine.json") as {
+      blockedReasons: Array<Record<string, string>>;
+    }
+  ).blockedReasons;
   assert.ok(blocked.length > 0);
   const reasons = blocked.map((row) => (row["Blocked reason"] ?? "").replace(/`/g, ""));
   assert.ok(!reasons.includes("frozen-signature"), reasons.join(", "));
@@ -161,7 +164,10 @@ test("T012: the event types of closed-set-deltas.md row 8 are in no set of close
   for (const set of closedSets.closedSets) {
     for (const literal of proposed) {
       assert.ok(!(set.literals ?? []).includes(literal), `set ${set.number} holds ${literal}`);
-      assert.ok(!(set.members ?? "").includes(`\`${literal}\``), `set ${set.number} names ${literal}`);
+      assert.ok(
+        !(set.members ?? "").includes(`\`${literal}\``),
+        `set ${set.number} names ${literal}`,
+      );
     }
   }
 });

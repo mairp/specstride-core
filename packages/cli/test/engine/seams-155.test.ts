@@ -119,7 +119,10 @@ test("T032 with every seam handed in at its default, the same events and records
     assert.equal(exit, baseline.exit);
     const differences = differencesFromTheBaseline(f, baseline);
     assert.deepEqual(differences, [], describe(differences));
-    assert.deepEqual(f.prompts().map((p) => p.role), baseline.prompts);
+    assert.deepEqual(
+      f.prompts().map((p) => p.role),
+      baseline.prompts,
+    );
     assert.deepEqual(recordsOfD2D3D6D7(f), []);
     // The seams with a place today were asked there: three gate deaths ask
     // the signature source; the one diagnosis of the phase asks the cap and

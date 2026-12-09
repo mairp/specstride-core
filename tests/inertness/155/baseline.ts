@@ -32,7 +32,8 @@ export function baselineOf(name: string, profile: "default" | "parity" = "defaul
 }
 
 /** The record paths of a red-gate notice: the live feedback and its set-aside copy. */
-export const NOTICE_PATH = /\/features\/001-one\/(?:feedback|set-aside\/phase\d+)\/phase\d+\.\d+\.md$/;
+export const NOTICE_PATH =
+  /\/features\/001-one\/(?:feedback|set-aside\/phase\d+)\/phase\d+\.\d+\.md$/;
 
 /**
  * A red-gate notice without its digest: the text between `## What actually
@@ -41,11 +42,18 @@ export const NOTICE_PATH = /\/features\/001-one\/(?:feedback|set-aside\/phase\d+
  * the digest), so T034 lets a notice differ by its digest and nothing else.
  */
 export function withoutDigest(text: string): string {
-  return text.replace(/## What actually failed\n[\s\S]*?(?=\n## |$)/, "## What actually failed\n@digest\n");
+  return text.replace(
+    /## What actually failed\n[\s\S]*?(?=\n## |$)/,
+    "## What actually failed\n@digest\n",
+  );
 }
 
 /** One difference between a run and its baseline. */
-export type Difference = { readonly where: string; readonly baseline: string; readonly run: string };
+export type Difference = {
+  readonly where: string;
+  readonly baseline: string;
+  readonly run: string;
+};
 
 /**
  * Every difference between a run and its baseline, after the one
@@ -70,7 +78,11 @@ export function differencesFromTheBaseline(
   }
   for (let at = 0; at < Math.max(runLines.length, baseLines.length); at += 1) {
     if (runLines[at] !== baseLines[at]) {
-      out.push({ where: `event line ${String(at + 1)}`, baseline: baseLines[at] ?? "(none)", run: runLines[at] ?? "(none)" });
+      out.push({
+        where: `event line ${String(at + 1)}`,
+        baseline: baseLines[at] ?? "(none)",
+        run: runLines[at] ?? "(none)",
+      });
     }
   }
   const view = (path: string, text: string): string => {
@@ -79,7 +91,9 @@ export function differencesFromTheBaseline(
       ? withoutDigest(normalised)
       : normalised;
   };
-  const runRecords = new Map(run.records().map(({ path, text }) => [normalisePath(path), view(path, text)]));
+  const runRecords = new Map(
+    run.records().map(({ path, text }) => [normalisePath(path), view(path, text)]),
+  );
   const baseRecords = new Map(
     baseline.records.map(({ path, text }) => [normalisePath(path), view(path, text)]),
   );
@@ -97,7 +111,10 @@ export function differencesFromTheBaseline(
 export function describe(differences: readonly Difference[]): string {
   return differences
     .slice(0, 5)
-    .map((d) => `${d.where}\n  baseline: ${d.baseline.slice(0, 300)}\n  run:      ${d.run.slice(0, 300)}`)
+    .map(
+      (d) =>
+        `${d.where}\n  baseline: ${d.baseline.slice(0, 300)}\n  run:      ${d.run.slice(0, 300)}`,
+    )
     .join("\n");
 }
 
@@ -124,9 +141,7 @@ export function recordsOfD2D3D6D7(run: Fixture155): readonly string[] {
     if (/\/stops\/phase\d+\.json$/.test(path) || /\/stops\//.test(path)) found.push(`D7 ${path}`);
     if (/"leverBound"|^bound: per attempt/m.test(text)) found.push(`D2 ${path}`);
     if (/"kind"\s*:\s*"lever"/.test(text)) found.push(`D3 ${path}`);
-    if (
-      /specstride\.(lever-bound|lever-call|baseline-capture|frozen-streak)\/1/.test(text)
-    ) {
+    if (/specstride\.(lever-bound|lever-call|baseline-capture|frozen-streak)\/1/.test(text)) {
       found.push(`schema ${path}`);
     }
   }

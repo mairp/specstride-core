@@ -21,7 +21,10 @@ import { fixture155, SWITCH_KEYS_155 } from "./helpers.ts";
 import { baselineOf, describe, differencesFromTheBaseline, recordsOfD2D3D6D7 } from "./baseline.ts";
 
 test("T035 the harness asks the 13 switches of spec 155", () => {
-  assert.deepEqual([...SWITCH_KEYS_155], SWITCHES_155.map((row) => row.key));
+  assert.deepEqual(
+    [...SWITCH_KEYS_155],
+    SWITCHES_155.map((row) => row.key),
+  );
 });
 
 for (const name of ["frozen", "tap"] as const) {
@@ -46,7 +49,11 @@ for (const name of ["frozen", "tap"] as const) {
       assert.equal(exit, baseline.exit);
       const differences = differencesFromTheBaseline(f, baseline);
       assert.deepEqual(differences, [], describe(differences));
-      assert.deepEqual(f.prompts().map((p) => p.role), baseline.prompts, "no call of the feature");
+      assert.deepEqual(
+        f.prompts().map((p) => p.role),
+        baseline.prompts,
+        "no call of the feature",
+      );
       assert.deepEqual(f.commits(), baseline.commits);
       assert.deepEqual(recordsOfD2D3D6D7(f), [], "no record or event of the feature");
     } finally {

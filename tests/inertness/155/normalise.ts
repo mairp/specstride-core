@@ -10,7 +10,10 @@
 /** The run-varying fields, in the order they are replaced. */
 const RULES: readonly (readonly [RegExp, string])[] = [
   // wall-clock instants, in every spelling a record carries them
-  [/"(at|createdAt|startedAt|endedAt|capturedAt|writtenAt|approvedAt|timestamp|ts|time|recordedAt|madeAt|updatedAt|startedAtMs|endedAtMs)":"[^"]*"/g, '"$1":"@at"'],
+  [
+    /"(at|createdAt|startedAt|endedAt|capturedAt|writtenAt|approvedAt|timestamp|ts|time|recordedAt|madeAt|updatedAt|startedAtMs|endedAtMs)":"[^"]*"/g,
+    '"$1":"@at"',
+  ],
   [/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z/g, "@instant"],
   // an instant as epoch seconds (the as-is gate record of the `parity` layout)
   [/"(capturedAt|at|startedAt|endedAt)":(\s?)\d{9,13}\b/g, '"$1":$2@epoch'],

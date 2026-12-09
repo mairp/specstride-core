@@ -89,7 +89,9 @@ export type Ruling155 = {
 /** A record that does not validate against `specstride.rulings-155/1`. */
 export class RulingRecordError extends Error {
   constructor(place: string, detail: string) {
-    super(`the ruling record ${place} does not validate against ${RULINGS_155_SCHEMA_ID}: ${detail}`);
+    super(
+      `the ruling record ${place} does not validate against ${RULINGS_155_SCHEMA_ID}: ${detail}`,
+    );
     this.name = "RulingRecordError";
   }
 }

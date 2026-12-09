@@ -55,7 +55,11 @@ function answeredRulingsRoot(root: string): string {
     rows: Record<string, Record<string, unknown>>;
   };
   for (const row of Object.keys(record.rows)) {
-    record.rows[row] = { answer: "A", ruledOn: "2026-12-08", ...(row === "CQ-155-24" ? { value: 3 } : {}) };
+    record.rows[row] = {
+      answer: "A",
+      ruledOn: "2026-12-08",
+      ...(row === "CQ-155-24" ? { value: 3 } : {}),
+    };
   }
   writeFileSync(join(dir, "rulings-155.json"), JSON.stringify(record, null, 2));
   return dir;

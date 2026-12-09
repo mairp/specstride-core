@@ -58,7 +58,11 @@ for (const name of ["recorded-153-workspace", "recorded-152-workspace"] as const
       assert.ok(existsSync(file), `${row.path} exists`);
       const bytes = readFileSync(file);
       assert.equal(bytes.length, row.bytes, `${row.path}: bytes`);
-      assert.equal(createHash("sha256").update(bytes).digest("hex"), row.sha256, `${row.path}: sha256`);
+      assert.equal(
+        createHash("sha256").update(bytes).digest("hex"),
+        row.sha256,
+        `${row.path}: sha256`,
+      );
     }
     // Nothing of the copy is outside its table, apart from the README itself.
     assert.deepEqual(
@@ -73,7 +77,12 @@ test("T021 recorded-153-workspace: the README names the run directory attributab
   const root = join(HERE, "recorded-153-workspace");
   const readme = readFileSync(join(root, "README.md"), "utf8");
   const unattributable = "run-74fe8b5c-c84c-4797-a970-5ba7e6e2f4c5";
-  assert.match(readme, new RegExp(`${unattributable}[\\s\\S]*attributable to \\*\\*neither\\*\\*|attributable to \\*\\*neither\\*\\*[\\s\\S]*${unattributable}`));
+  assert.match(
+    readme,
+    new RegExp(
+      `${unattributable}[\\s\\S]*attributable to \\*\\*neither\\*\\*|attributable to \\*\\*neither\\*\\*[\\s\\S]*${unattributable}`,
+    ),
+  );
   // The named run is in the copy, has no snapshot and no feature link.
   assert.ok(existsSync(join(root, "runs", unattributable, "events.jsonl")));
   assert.equal(existsSync(join(root, "runs", unattributable, "snapshot.json")), false);
