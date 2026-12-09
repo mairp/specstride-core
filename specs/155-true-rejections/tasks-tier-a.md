@@ -369,16 +369,16 @@ Generated from the citations of this file. Every requirement and success criteri
 **Switch**: none (the trial changes one switch per arm; the record turns nothing on).
 **Independent test**: the replay of 153 counts 117 attempts against 319 under the rule (F155-SC-001).
 
-- [ ] T123 Write `tests/rejections/155/replay-153.test.ts`: an engine replay of the post-rejection order over the frozen notices of `recorded-153-workspace/` with K = 3 and the trial ruling CQ-155-20 = A in a temporary ruling record (the record holds bare notices, the form M1 was measured in; under B the count is not reproduced and the test says so): the rule fires on phases 4 and 12 at attempt 3 and on no phase that approved within 3 attempts; 8 phases end by it; 117 attempts against 319, asserted as a count (F155-SC-001).
-- [ ] T124 Write `tests/rejections/155/replay-152.test.ts`: the same over `recorded-152-workspace/`: 59 against 73 (F155-SC-001).
-- [ ] T125 Write `tests/rejections/155/replay-off.test.ts`: the replay of 153 with every switch off writes records byte-identical to today's (F155-SC-002).
-- [ ] T126 In `scripts/trial.mjs` add `--case <FX-id>` to run one fixture of the file `--fixtures` names (F155-FR-011).
-- [ ] T127 In `scripts/trial.mjs` add `--tier A` to run every switch of tier A in turn, one switch per arm (F155-FR-011).
-- [ ] T128 In `scripts/trial.mjs` add `--ruling CQ-155-nn=X`: writes a temporary ruling record into the fixture's control root, read through `rulingOf`'s root; the repository's record is never written (F155-FR-011).
-- [ ] T129 Write `scripts/test/trial-155.test.mjs`: `--case`, `--tier` and `--ruling` work on FX-155-FROZEN and the repository's `rulings-155.json` is unchanged afterwards (F155-FR-011).
-- [ ] T130 Run `node scripts/trial.mjs --tier A --fixtures specs/155-true-rejections/contracts/fixtures-155.json` with the trial rulings of quickstart.md and commit the records under `specs/155-true-rejections/trials/` (F155-FR-011, F155-SC-013).
-- [ ] T131 Write `specs/155-true-rejections/verified.md` in the form of `specs/154-concurrency-and-parallelism/verified.md`: the rows each arm measured, TRI-1 to TRI-3, the fixtures not exercised named, the trial rulings used, and the sentence that the record turns nothing on (F155-FR-009, -011).
-- [ ] T132 Write `tests/rejections/155/wording.test.ts`: the trial records, `verified.md`, the report's rows and the bound line contain no forecast word (F155-FR-009, -076).
+- [x] T123 Write `tests/rejections/155/replay-153.test.ts`: an engine replay of the post-rejection order over the frozen notices of `recorded-153-workspace/` with K = 3 and the trial ruling CQ-155-20 = A in a temporary ruling record (the record holds bare notices, the form M1 was measured in; under B the count is not reproduced and the test says so): the rule fires on phases 4 and 12 at attempt 3 and on no phase that approved within 3 attempts; 8 phases end by it; 117 attempts against 319, asserted as a count (F155-SC-001).
+- [x] T124 Write `tests/rejections/155/replay-152.test.ts`: the same over `recorded-152-workspace/`: 59 against 73 (F155-SC-001).
+- [x] T125 Write `tests/rejections/155/replay-off.test.ts`: the replay of 153 with every switch off writes records byte-identical to today's (F155-SC-002).
+- [x] T126 In `scripts/trial.mjs` add `--case <FX-id>` to run one fixture of the file `--fixtures` names (F155-FR-011).
+- [x] T127 In `scripts/trial.mjs` add `--tier A` to run every switch of tier A in turn, one switch per arm (F155-FR-011).
+- [x] T128 In `scripts/trial.mjs` add `--ruling CQ-155-nn=X`: writes a temporary ruling record into the fixture's control root, read through `rulingOf`'s root; the repository's record is never written (F155-FR-011).
+- [x] T129 Write `scripts/test/trial-155.test.mjs`: `--case`, `--tier` and `--ruling` work on FX-155-FROZEN and the repository's `rulings-155.json` is unchanged afterwards (F155-FR-011).
+- [x] T130 Run `node scripts/trial.mjs --tier A --fixtures specs/155-true-rejections/contracts/fixtures-155.json` with the trial rulings of quickstart.md and commit the records under `specs/155-true-rejections/trials/` (F155-FR-011, F155-SC-013).
+- [x] T131 Write `specs/155-true-rejections/verified.md` in the form of `specs/154-concurrency-and-parallelism/verified.md`: the rows each arm measured, TRI-1 to TRI-3, the fixtures not exercised named, the trial rulings used, and the sentence that the record turns nothing on (F155-FR-009, -011).
+- [x] T132 Write `tests/rejections/155/wording.test.ts`: the trial records, `verified.md`, the report's rows and the bound line contain no forecast word (F155-FR-009, -076).
 
 **Checkpoint**: Phase 12. T123 to T125, T129, T132 green; the trial records exist. **Tier A's gate**: the owner reads `verified.md` and writes a register row per switch (after CQ-155-19's reconciliation); tier B is built next.
 

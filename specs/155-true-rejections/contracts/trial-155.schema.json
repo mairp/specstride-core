@@ -1,0 +1,301 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "specstride.trial-155/1",
+  "title": "Trial record of spec 155 (F155-FR-009, -011; quickstart.md \"The tier-A record\")",
+  "description": "One trial of a switch of feature 155 on the stub engine: a run of the fixture set with every switch off, then with only that switch on, read with the three marks TRI-1 to TRI-3. PROPOSAL of spec 155, written by `scripts/trial.mjs` (T126 to T130) under `specs/155-true-rejections/trials/<switch>.json`. Its rows are counts under stated rules and invariants: no saving, no forecast (F155-FR-009). The trial shows safety, not a default: the record turns nothing on; a switch turns on only when the owner reads the record and writes the register row (CQ-155-17 A). The schema enumerates no exit code, no run state, no stop reason and no attempt kind: those stay free strings (F155-FR-002).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "switch",
+    "tier",
+    "story",
+    "fixtureSet",
+    "fixtures",
+    "trialRulings",
+    "rulingsAskedByFlag",
+    "rulingRecord",
+    "firstCase",
+    "arms",
+    "ruleTests",
+    "breachInvariantsFailed",
+    "closedSets",
+    "pass",
+    "passMarkRuleId",
+    "switchRefusedOn",
+    "turnsNothingOn"
+  ],
+  "properties": {
+    "schema": { "const": "specstride.trial-155/1" },
+    "switch": {
+      "type": "string",
+      "pattern": "^[a-z]+(?:\\.[a-zA-Z]+)+$",
+      "description": "The one switch the trial changes, e.g. `loop.stop.frozenSignature`."
+    },
+    "tier": {
+      "enum": ["A", null],
+      "description": "`A` when `--tier A` ran the switch; `null` for a single `--switch`."
+    },
+    "story": {
+      "enum": ["P1", "P2", "P3", "P4", null],
+      "description": "The user story the switch serves (F155-FR-011), or `null` for a single `--switch`."
+    },
+    "fixtureSet": {
+      "type": "string",
+      "description": "The fixture file run twice, e.g. `11 fixtures of 155-true-rejections`."
+    },
+    "fixtures": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["exercised", "notExercised"],
+      "properties": {
+        "exercised": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "dir"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^FX-155-[A-Z0-9]+$" },
+              "dir": { "type": "string" }
+            }
+          }
+        },
+        "notExercised": {
+          "type": "array",
+          "description": "The fixtures of the file the trial could not run, each with its reason. No row stands in for them.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "reason"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^FX-155-[A-Z0-9]+$" },
+              "reason": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "trialRulings": {
+      "type": "array",
+      "description": "The trial-only stand-ins for the owner's answers (`--ruling`), written into a temporary ruling record under the fixture's trial control root. The repository's record is never written.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["row", "answer"],
+        "properties": {
+          "row": { "type": "string", "pattern": "^CQ-155-\\d{2}$" },
+          "answer": { "type": "string", "pattern": "^[A-Z]$" }
+        }
+      }
+    },
+    "rulingsAskedByFlag": {
+      "type": "array",
+      "description": "The rows a `--ruling` flag named; the other trial rulings are the switch's own rows answered A.",
+      "items": { "type": "string", "pattern": "^CQ-155-\\d{2}$" }
+    },
+    "rulingRecord": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["repositoryRecord", "sha256Before", "sha256After", "written"],
+      "description": "The repository's ruling record: its sha256 before and after the trial, and that it was not written.",
+      "properties": {
+        "repositoryRecord": { "type": "string" },
+        "sha256Before": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "sha256After": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "written": { "const": false }
+      }
+    },
+    "firstCase": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "attemptsRecorded", "attemptsUnderRule", "phasesEndedByTheRule"],
+      "description": "The engine replay of the frozen record of feature 153 under K = 3 with CQ-155-20 = A (F155-SC-001; M1a): a count under the stated rule, never a forecast.",
+      "properties": {
+        "name": { "type": "string" },
+        "attemptsRecorded": { "type": "integer", "minimum": 0 },
+        "attemptsUnderRule": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["switchOff", "switchOn"],
+          "properties": {
+            "switchOff": { "type": "integer", "minimum": 0 },
+            "switchOn": { "type": "integer", "minimum": 0 }
+          }
+        },
+        "phasesEndedByTheRule": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["switchOff", "switchOn"],
+          "properties": {
+            "switchOff": { "type": "integer", "minimum": 0 },
+            "switchOn": { "type": "integer", "minimum": 0 }
+          }
+        }
+      }
+    },
+    "arms": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "description": "Two arms: the fixtures with every switch off, then with only the named switch on. Stub agents; the same seed of session ids.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["switchValue", "seed", "fixtures"],
+        "properties": {
+          "switchValue": { "type": "boolean" },
+          "seed": { "type": "string" },
+          "fixtures": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "id",
+                "dir",
+                "refusedOn"
+              ],
+              "properties": {
+                "id": { "type": "string", "pattern": "^FX-155-[A-Z0-9]+$" },
+                "dir": { "type": "string" },
+                "exit": { "type": "integer" },
+                "stopReason": { "type": "string" },
+                "runState": { "type": "string" },
+                "attemptsStarted": { "type": "integer", "minimum": 0 },
+                "passes": { "type": "integer", "minimum": 0 },
+                "calls": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["proposer", "critic", "diagnostician"],
+                  "description": "The calls the stub answered, by role: cost in calls (no usage record exists, M5).",
+                  "properties": {
+                    "proposer": { "type": "integer", "minimum": 0 },
+                    "critic": { "type": "integer", "minimum": 0 },
+                    "diagnostician": { "type": "integer", "minimum": 0 }
+                  }
+                },
+                "criticCalls": { "type": "integer", "minimum": 0 },
+                "notices": { "type": "integer", "minimum": 0 },
+                "noticesWithDigest": { "type": "integer", "minimum": 0 },
+                "notOkMarkerLines": { "type": "integer", "minimum": 0 },
+                "marksLines": { "type": "integer", "minimum": 0 },
+                "baselineCaptures": { "type": "integer", "minimum": 0 },
+                "frozenTrails": { "type": "integer", "minimum": 0 },
+                "leverCallRecords": { "type": "integer", "minimum": 0 },
+                "phasesBlocked": { "type": "integer", "minimum": 0 },
+                "phasesSkipped": { "type": "integer", "minimum": 0 },
+                "boundLines": { "type": "integer", "minimum": 0 },
+                "attemptsRecorded": { "type": "integer", "minimum": 0 },
+                "attemptsUnderRule": { "type": "integer", "minimum": 0 },
+                "phasesEndedByTheRule": { "type": "integer", "minimum": 0 },
+                "ruling20": { "enum": ["A", "B", null] },
+                "refusedOn": {
+                  "type": "array",
+                  "description": "The configuration warnings that say the switch reads off because a ruling it needs is open (F155-FR-011).",
+                  "items": { "type": "string" }
+                }
+              },
+              "allOf": [
+                {
+                  "if": { "properties": { "dir": { "type": "string", "pattern": "^tests/fixtures/" } } },
+                  "then": {
+                    "required": [
+                      "exit",
+                      "stopReason",
+                      "runState",
+                      "attemptsStarted",
+                      "passes",
+                      "calls",
+                      "criticCalls",
+                      "notices",
+                      "noticesWithDigest",
+                      "notOkMarkerLines",
+                      "marksLines",
+                      "baselineCaptures",
+                      "frozenTrails",
+                      "leverCallRecords",
+                      "phasesBlocked",
+                      "phasesSkipped",
+                      "boundLines"
+                    ]
+                  }
+                },
+                {
+                  "if": { "properties": { "dir": { "type": "string", "pattern": "^packages/cli/test/fixtures/" } } },
+                  "then": { "required": ["attemptsRecorded", "attemptsUnderRule", "phasesEndedByTheRule", "ruling20"] }
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    "ruleTests": {
+      "type": "array",
+      "description": "Every rule test of the switch's rule sets (TRI-2), and the three marks themselves, with their outcomes.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["ruleId", "passed"],
+        "properties": {
+          "ruleId": { "type": "string", "pattern": "^(RA|RC|LB|BM|OS|KY|FS|PA|DS|DC|SX|TRI)-[0-9][A-Z]?$" },
+          "passed": { "type": "boolean" }
+        }
+      }
+    },
+    "breachInvariantsFailed": {
+      "type": "array",
+      "description": "The governance invariants of TRI-1 that failed in the switch-on arm; empty when none did.",
+      "items": { "type": "string" }
+    },
+    "closedSets": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "exitCodesAreSubset",
+        "stopReasonsAreSubset",
+        "runStatesAreSubset",
+        "exitCodes",
+        "stopReasons",
+        "runStates",
+        "plusRuledMembers"
+      ],
+      "description": "TRI-3: each set with the switch on must be a subset of the set with it off, plus the one ruled member the stop proposes (CQ-155-02 A). The members are free strings.",
+      "properties": {
+        "exitCodesAreSubset": { "type": "boolean" },
+        "stopReasonsAreSubset": { "type": "boolean" },
+        "runStatesAreSubset": { "type": "boolean" },
+        "exitCodes": { "$ref": "#/$defs/observed" },
+        "stopReasons": { "$ref": "#/$defs/observed" },
+        "runStates": { "$ref": "#/$defs/observed" },
+        "plusRuledMembers": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "pass": {
+      "type": "boolean",
+      "description": "Pass = TRI-1 and TRI-2 and TRI-3. A pass mark of safety only: it is not a default."
+    },
+    "passMarkRuleId": { "type": "string", "pattern": "^TRI-[A-Za-z0-9-]+$" },
+    "switchRefusedOn": {
+      "type": "array",
+      "description": "Every configuration warning of the switch-on arm that says the switch reads off.",
+      "items": { "type": "string" }
+    },
+    "turnsNothingOn": {
+      "const": true,
+      "description": "The record turns nothing on (CQ-155-17 A): the owner reads it and writes the register row."
+    }
+  },
+  "$defs": {
+    "observed": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["off", "on"],
+      "properties": {
+        "off": { "type": "array", "items": { "type": "string" } },
+        "on": { "type": "array", "items": { "type": "string" } }
+      }
+    }
+  }
+}

@@ -20,6 +20,7 @@ owner applies the amendment row that adds it (spec.md "Cross-spec amendments"; C
 | `rule-tables/diagnostician-cap-table.json` | DC-1…DC-4 | F155-FR-049 |
 | `rule-tables/slice-check-table.json` | SX-0…SX-6 | F155-FR-056…-062 |
 | `schemas/*.schema.json` | 10 records (draft 2020-12): `report-rows-155`, `lever-bound`, `lever-call`, `notice-digest`, `baseline-capture`, `frozen-streak`, `slice-check`, `oracle-declaration`, `events-155`, `rulings-155` | F155-FR-008 |
+| `trial-155.schema.json` | `specstride.trial-155/1`, the record of one trial of a switch on the stub engine (`scripts/trial.mjs --tier A`, T126 to T130); validated before it is written under `trials/` | F155-FR-009, -011; F155-SC-013 |
 | `fixtures-155.json` | FX-155-REPLAY, -REPLAY152, -TAP, -FROZEN, -MOVING, -DEPS, -BOUND, -SLICE, -ORACLE, -CGATE, -QUOTA | F155-SC-001…-017 |
 
 The tables use the house op-tree of `specstride.table/1` (`packages/kernel/src/table/load.ts`:
