@@ -34,6 +34,7 @@ import { isAbsolute, join } from "node:path";
 
 import { parallelPlan } from "@specstride/contracts";
 
+import { SLICE_FINDING_MEMBER } from "../draft/complete.ts";
 import type { Condition, ConditionTiming } from "../../executor/types.ts";
 import { PreconditionCheckRegistry, type EvaluationContext } from "../../kinds/registry.ts";
 import { DEFAULT_CHECKS } from "../default-registries.ts";
@@ -260,6 +261,64 @@ export type LeverBoundAnnouncement = {
 /** The schema id of the lever bound record of spec 155 (`lever-bound.schema.json`). */
 export const LEVER_BOUND_SCHEMA_ID = "specstride.lever-bound/1";
 
+/**
+ * T164 (feature 155, F155-FR-062) — the slice findings of a contract, as the
+ * dry run prints them: one line per finding the slice check wrote (a finding
+ * of `findings[]` that carries the `x-` member of the check), with its id,
+ * its severity, its source line and its provenance (the table and its
+ * version, the rule, what it read, the ruling its id depends on) and its
+ * error class. A contract the check did not run on gives no line.
+ */
+export function sliceFindingLinesOf(contract: Record<string, unknown>): readonly string[] {
+  const findings = Array.isArray(contract.findings)
+    ? (contract.findings as Record<string, unknown>[])
+    : [];
+  const lines: string[] = [];
+  for (const finding of findings) {
+    const detail = finding[SLICE_FINDING_MEMBER];
+    if (typeof detail !== "object" || detail === null) continue;
+    const {
+      ruleId = "",
+      errorClass = null,
+      provenance = {},
+    } = detail as {
+      readonly ruleId?: string;
+      readonly errorClass?: string | null;
+      readonly provenance?: Record<string, unknown>;
+    };
+    const source = (finding.source ?? {}) as { readonly path?: string; readonly line?: number };
+    const message = String(finding.message ?? "").replace(
+      / \[launch\.slice-check SX-[0-6];[^\]]*\]$/u,
+      "",
+    );
+    lines.push(
+      `slice-check finding=${String(finding.id ?? "")} severity=${String(finding.severity ?? "")} ` +
+        `rule=${ruleId} class=${errorClass ?? "-"} source=${String(source.path ?? "")}:${String(source.line ?? "")} ` +
+        `table=${String(provenance.table ?? "")}@${String(provenance.tableVersion ?? "")} ` +
+        `read=${String(provenance.read ?? "")} ruling=${String(provenance.ruling ?? "")}: ${message}`,
+    );
+  }
+  return lines;
+}
+
+/** True where a slice finding of the contract is an open blocker: the launch is refused. */
+export function sliceBlockerIsOpen(contract: Record<string, unknown>): boolean {
+  const findings = Array.isArray(contract.findings)
+    ? (contract.findings as Record<string, unknown>[])
+    : [];
+  return findings.some(
+    (one) =>
+      one.severity === "blocker" &&
+      one.status === "open" &&
+      typeof one[SLICE_FINDING_MEMBER] === "object" &&
+      one[SLICE_FINDING_MEMBER] !== null,
+  );
+}
+
+/** The refusal line of a dry run a slice blocker stops (exit 20). */
+export const SLICE_CHECK_REFUSE_LINE =
+  '[SPECSTRIDE-REFUSE] action=launch reason=slice-check next="contract derive"' as const;
+
 /** The refusal lines of a dry run without a promoted launch contract (exit 20). */
 function noContractLines(): readonly string[] {
   return [
@@ -282,6 +341,20 @@ export async function dryRun(input: DryRunInput): Promise<DryRunOutcome> {
     return { exit: DRY_RUN_EXIT_CODES.noContract, lines: noContractLines() };
   }
   const contract = reading.record as Record<string, unknown>;
+
+  // T164 (feature 155, F155-FR-056, -062) — the slice findings: every one is
+  // printed with its id, its source line and its provenance, whatever the
+  // status of the contract; an OPEN BLOCKER stops the dry run here (exit 20)
+  // before any launch check runs. No comment, mode or setting clears it: the
+  // line is read from the contract as written, and only the draft's own
+  // finding can change.
+  const sliceLines = sliceFindingLinesOf(contract);
+  if (sliceBlockerIsOpen(contract)) {
+    return {
+      exit: DRY_RUN_EXIT_CODES.noContract,
+      lines: [...sliceLines, SLICE_CHECK_REFUSE_LINE, `next: ${DRY_RUN_NEXT}`],
+    };
+  }
 
   // A contract that is not PROMOTED is no promoted launch contract (exit 20).
   if (contract.status !== "validated") {
@@ -374,6 +447,9 @@ export async function dryRun(input: DryRunInput): Promise<DryRunOutcome> {
         : `launch-check ${evaluation.id} ${evaluation.detail}`,
     );
   }
+  // T164 (feature 155, F155-FR-062) — the slice findings that refuse nothing
+  // (a warning, an unchecked reason) are lines of the report too.
+  lines.push(...sliceLines);
 
   // T064 (spec 155; F155-FR-021) — the bound line of the dry run: the SAME
   // line, from the SAME record, as the launch prints (`boundLineOf`). With

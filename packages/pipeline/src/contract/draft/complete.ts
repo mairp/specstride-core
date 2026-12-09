@@ -46,6 +46,13 @@ import { relative, sep } from "node:path";
 import type { LaunchContractDraft, CoverageEntry, DraftFinding } from "./build.ts";
 import { BOOTSTRAP_FINDING_ID, timingOf } from "./build.ts";
 import type { SourceRecord } from "../inventory/sources.ts";
+// T163 (feature 155) — the types of the pure slice check of core; a TYPE
+// import only: pipeline takes no run-time dependency on core here, the
+// caller hands the results in (as it hands the oracles of T156).
+import type {
+  SliceCheckResult,
+  SliceFinding,
+} from "../../../../core/src/slice-check/slice-check.ts";
 import type { StageKindRegistry } from "../../kinds/registry.ts";
 import { idFromName } from "../inventory/features.ts";
 import { contractStateName } from "../layout.ts";
@@ -110,6 +117,14 @@ export type CompletionInput = {
    * `oracles[]`, no source, the completion of today.
    */
   readonly declaredOracles?: readonly DeclaredOracle[];
+  /**
+   * T163 (feature 155, F155-FR-056, -062) — the slice check of every phase,
+   * handed ONLY with the switch `launch.sliceCheck` on (a switch that reads
+   * off while its ruling CQ-155-07 is `null`, F155-FR-011): the result of
+   * `sliceCheckOf` per phase, in phase order. Absent → no slice finding,
+   * no `sliceCheck` block, the completion of today.
+   */
+  readonly sliceCheck?: readonly SliceCheckResult[];
 };
 
 /** One oracle the plan declares, with what the derivation read of its file. */
@@ -122,7 +137,56 @@ export type CompletedDraft = Omit<LaunchContractDraft, "sources"> & {
   readonly sources: readonly SourceRecord[];
   /** The pinned oracle declarations (`specstride.oracle-declaration/1`), when any. */
   readonly oracles?: readonly OracleDeclarationRecord[];
+  /** The slice check block (`specstride.slice-check/1`), only with the switch on (T163). */
+  readonly sliceCheck?: SliceCheckBlock;
 };
+
+/** The schema id of the slice check block of a contract (CQ-155-16: a proposal). */
+export const SLICE_CHECK_BLOCK_SCHEMA_ID = "specstride.slice-check/1" as const;
+
+/** The `sliceCheck` block of data-model.md D10: per phase, the rule ids and the unchecked reasons. */
+export type SliceCheckBlock = {
+  readonly schema: typeof SLICE_CHECK_BLOCK_SCHEMA_ID;
+  readonly phases: readonly {
+    readonly phase: number;
+    readonly ruleIds: readonly string[];
+    readonly unchecked: readonly { readonly check: "oracle" | "model"; readonly reason: string }[];
+  }[];
+};
+
+/**
+ * The `x-` member of a contract finding that is a slice finding: the
+ * finding's provenance and its error class (F155-FR-061, -062). The finding
+ * schema of 107 is closed and allows a key under `x-`; F107's provenance
+ * member is the judgment answer's, which a slice finding has none of.
+ */
+export const SLICE_FINDING_MEMBER = "x-specstride-slice-check" as const;
+
+/** One slice finding in the contract's `findings[]`: F107's finding shape and its `x-` provenance. */
+export type SliceFindingRecord = Omit<SliceFinding, "ruleId" | "errorClass" | "provenance"> & {
+  readonly [SLICE_FINDING_MEMBER]: {
+    readonly ruleId: SliceFinding["ruleId"];
+    readonly errorClass: SliceFinding["errorClass"];
+    readonly provenance: SliceFinding["provenance"];
+  };
+};
+
+/** F107's finding shape of one slice finding (the `x-` member carries its class and provenance). */
+export function sliceFindingRecordOf(finding: SliceFinding): SliceFindingRecord {
+  const { ruleId, errorClass, provenance, ...shape } = finding;
+  return {
+    ...shape,
+    [SLICE_FINDING_MEMBER]: { ruleId, errorClass, provenance },
+  };
+}
+
+/** The `sliceCheck` block of the per-phase results (`specstride.slice-check/1`). */
+export function sliceCheckBlockOf(results: readonly SliceCheckResult[]): SliceCheckBlock {
+  return {
+    schema: SLICE_CHECK_BLOCK_SCHEMA_ID,
+    phases: results.map((one) => one.recordOf()),
+  };
+}
 
 /** The id of the finding a declaration whose task is unknown writes. */
 export const DECLARED_ORACLE_TASK_UNKNOWN_FINDING = "oracle-task-unknown" as const;
@@ -448,6 +512,17 @@ export function completeDraft(input: CompletionInput): CompletionResult & {
     }
   }
 
+  // (g) THE SLICE CHECK (feature 155, T163; F155-FR-056, -062) — handed
+  //     only with the switch `launch.sliceCheck` on: the findings of every
+  //     phase join `findings[]` in F107's shape (their provenance under the
+  //     `x-` member, their message naming it) and the `sliceCheck` block is
+  //     written. A blocker refuses promotion through the existing readiness
+  //     rule (`findings.no-open-blocker`); the completion approves nothing.
+  const sliceResults = input.sliceCheck ?? [];
+  for (const result of sliceResults) {
+    for (const finding of result.findings) findings.push(sliceFindingRecordOf(finding));
+  }
+
   return {
     draft: {
       ...draft,
@@ -458,6 +533,7 @@ export function completeDraft(input: CompletionInput): CompletionResult & {
       status: "draft",
       // The proposals of CQ-155-16 exist only where an oracle is declared.
       ...(oracles.length > 0 ? { oracles } : {}),
+      ...(sliceResults.length > 0 ? { sliceCheck: sliceCheckBlockOf(sliceResults) } : {}),
     },
     documents,
   };
