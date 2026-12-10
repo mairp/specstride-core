@@ -160,6 +160,15 @@ if (role === "diagnostician") {
     console.log(JSON.stringify({ type: "result", result: "ok" }));
     process.exit(0);
   }
+  // Phase 19 of spec 155 (T188, V-21): the stub proposer WRITES the files the
+  // test names (a test whose title and path the proposer chose), so the gate
+  // prints them back and the notice has to frame them.
+  if (process.env.STUB_PROPOSER_WRITES) {
+    for (const file of JSON.parse(process.env.STUB_PROPOSER_WRITES)) {
+      fs.mkdirSync(path.dirname(file.path), { recursive: true });
+      fs.writeFileSync(file.path, file.text);
+    }
+  }
   fs.mkdirSync(path.dirname(evidence), { recursive: true });
   fs.writeFileSync(evidence, "Phase " + phase + " done\\n");
   const tasksPath = "specs/001-one/tasks.md";
@@ -316,6 +325,11 @@ export function fixture155(
      * `unrecognised` a line that is neither (phase 18, FX-155-QUOTA).
      */
     readonly criticVariant?: "once" | "always" | "unrecognised";
+    /**
+     * Files the stub proposer writes on each of its passes, in the working
+     * tree: `{ path, text }[]` (phase 19, T188 — the proposer's channel).
+     */
+    readonly proposerWrites?: readonly { readonly path: string; readonly text: string }[];
   } = {},
 ): Fixture155 {
   const source = join(FIXTURES_155, name);
@@ -401,6 +415,7 @@ export function fixture155(
     EDITS_ORACLE: process.env.STUB_EDITS_ORACLE,
     CRITIC_VARIANT: process.env.STUB_CRITIC_VARIANT,
     CRITIC_LINES: process.env.STUB_CRITIC_LINES,
+    PROPOSER_WRITES: process.env.STUB_PROPOSER_WRITES,
   };
   process.env.HOME = home;
   process.env.PATH = `${bin}:${before.PATH ?? ""}`;
@@ -416,6 +431,9 @@ export function fixture155(
   delete process.env.STUB_EDITS_ORACLE;
   delete process.env.STUB_CRITIC_VARIANT;
   delete process.env.STUB_CRITIC_LINES;
+  delete process.env.STUB_PROPOSER_WRITES;
+  if (options.proposerWrites !== undefined)
+    process.env.STUB_PROPOSER_WRITES = JSON.stringify(options.proposerWrites);
   if (options.criticVariant !== undefined) {
     const lines = stub.critic?.variants[options.criticVariant];
     if (lines === undefined)
@@ -464,6 +482,7 @@ export function fixture155(
     put("STUB_EDITS_ORACLE", before.EDITS_ORACLE);
     put("STUB_CRITIC_VARIANT", before.CRITIC_VARIANT);
     put("STUB_CRITIC_LINES", before.CRITIC_LINES);
+    put("STUB_PROPOSER_WRITES", before.PROPOSER_WRITES);
     rmSync(root, { recursive: true, force: true });
   };
 

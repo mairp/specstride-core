@@ -492,14 +492,14 @@ Generated from the citations of this file. Every requirement and success criteri
 **Switch**: none.
 **Checkpoint**: every test of this phase green.
 
-- [ ] T183 [US9] Write `tests/inertness/155/one-critic.test.ts`: in every configuration of this feature's switches, one critic call exists per judged gate and no second critic-class call record exists for a gate (F155-FR-069, -070).
-- [ ] T184 Write `tests/rejections/155/channel-v16.test.ts`: the streak restarts only by rule, and the quota re-call and the narrowing spend no count and no budget (F155-FR-071).
-- [ ] T185 Write `tests/rejections/155/channel-v17.test.ts`: every bound record and line is in calls and cost; no token unit appears (F155-FR-072).
-- [ ] T186 Write `tests/rejections/155/channel-v19.test.ts`: the stop lands between attempts with its records durable, and no supervisor relaunches it (F155-FR-073).
-- [ ] T187 Write `tests/rejections/155/channel-v20.test.ts`: every switch of this feature is off in both suites (F155-FR-074).
-- [ ] T188 Write `tests/rejections/155/channel-v21.test.ts`: test titles and paths written by a stub proposer enter the notice only through the one ingress, framed and capped, and reach the diagnostician as ids only under CQ-155-04 A (F155-FR-075).
-- [ ] T189 Write `tests/rejections/155/channel-v27.test.ts`: no run file is attributed by hash alone and no share is printed as a speed-up (F155-FR-076).
-- [ ] T190 Write `tests/rejections/155/no-classifier.test.ts`: a **guard test** that no model call classifies a rejection: every class of the report and every mark comes from a table with a rule id (F155-FR-005, -003).
+- [x] T183 [US9] Write `tests/inertness/155/one-critic.test.ts`: in every configuration of this feature's switches, one critic call exists per judged gate and no second critic-class call record exists for a gate (F155-FR-069, -070).
+- [x] T184 Write `tests/rejections/155/channel-v16.test.ts`: the streak restarts only by rule, and the quota re-call and the narrowing spend no count and no budget (F155-FR-071).
+- [x] T185 Write `tests/rejections/155/channel-v17.test.ts`: every bound record and line is in calls and cost; no token unit appears (F155-FR-072).
+- [x] T186 Write `tests/rejections/155/channel-v19.test.ts`: the stop lands between attempts with its records durable, and no supervisor relaunches it (F155-FR-073).
+- [x] T187 Write `tests/rejections/155/channel-v20.test.ts`: every switch of this feature is off in both suites (F155-FR-074).
+- [x] T188 Write `tests/rejections/155/channel-v21.test.ts`: test titles and paths written by a stub proposer enter the notice only through the one ingress, framed and capped, and reach the diagnostician as ids only under CQ-155-04 A (F155-FR-075).
+- [x] T189 Write `tests/rejections/155/channel-v27.test.ts`: no run file is attributed by hash alone and no share is printed as a speed-up (F155-FR-076).
+- [x] T190 Write `tests/rejections/155/no-classifier.test.ts`: a **guard test** that no model call classifies a rejection: every class of the report and every mark comes from a table with a rule id (F155-FR-005, -003).
 
 ## Phase 20: Polish — fixtures, trials, register-row drafts
 
