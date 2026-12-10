@@ -507,24 +507,24 @@ Generated from the citations of this file. Every requirement and success criteri
 **Switch**: none.
 **Checkpoint**: the full test set of this feature passes serially (`node tests/isolate.ts <node> --test tests/rejections/155/*.test.ts tests/inertness/155/*.test.ts`), and no switch is on.
 
-- [ ] T191 Write `docs/options/true-rejections.md`: each of the 13 switches, its default, its `parity` value, the ruling it waits on and the register row it needs; no saving promised (F155-FR-001, -009, -011).
-- [ ] T192 Write `specs/155-true-rejections/register-rows-draft.md`: one draft register row per switch naming its output fields (spec.md "Rows of the `parity` profile"), with no id (CQ-155-19 A) (F155-FR-001, -045).
-- [ ] T193 Write `specs/155-true-rejections/amendments-draft.md`: the 19 amendment rows of spec.md with the text each needs, the ruling it waits on, and the version bump of CQ-155-22 (F155-FR-002).
-- [ ] T194 Write `specs/155-true-rejections/residual-risks.md`: the fixture exemption's residual risk in the form of spec 153's L-1 and L-2, and that the class is not at zero if CQ-155-08 is answered C (F155-FR-064).
-- [ ] T195 Extend `tests/fixtures/155/README.md` with the trial rulings each fixture needs and the command of quickstart.md that runs it (F155-FR-011).
-- [ ] T196 Write `tests/rejections/155/fixtures-index.test.ts`: every fixture of `contracts/fixtures-155.json` exists and every F155-SC-001 to -017 is served by a fixture or named a live-trial criterion (F155-SC-011, -012) (F155-FR-011).
-- [ ] T197 Write `tests/rejections/155/schemas-boundary.test.ts`: every record this feature writes on the fixtures validates against its schema of `packages/contracts/schemas/155/` (F155-FR-008).
-- [ ] T198 Write `tests/rejections/155/degrade.test.ts`: a digest that cannot be built keeps the frame and the placeholder; a baseline not captured prints `not captured`; a report row that cannot be derived prints "not derivable"; a slice check that cannot read the model records `unchecked`; none stops a run (F155-FR-007).
-- [ ] T199 Write `tests/rejections/155/pure-tables.test.ts`: the modules of plan.md "Core purity" import neither `node:fs` nor `node:child_process` (F155-FR-003).
-- [ ] T200 Write `tests/rejections/155/narrowing.test.ts`: no comment, mode or setting raises K, the cap or the bound, or bypasses the slice check (F155-FR-010, -056).
-- [ ] T201 Write `tests/rejections/155/governance-final.test.ts`: re-runs `tests/inertness/155/governance.test.ts` with every switch of tiers A and B on under trial rulings: the critic is the only source of a verdict, the gate runs in full, one approval and one commit per approved phase (F155-FR-004, -006).
-- [ ] T202 Write `tests/rejections/155/no-new-exit-code.test.ts`: the exit codes observed on every fixture with every switch on under trial rulings are members of `packages/contracts/data/exit-codes.json` (F155-FR-002).
-- [ ] T203 Write `tests/rejections/155/tiers.test.ts`: the order of `tasks.md` phases matches plan.md "Phases in build order" and no tier B or C switch reads `on` in `parity-profile.json` (F155-FR-011).
-- [ ] T204 Re-run `node scripts/trial.mjs --tier A --fixtures specs/155-true-rejections/contracts/fixtures-155.json` after Phases 13 to 19 and append to `specs/155-true-rejections/verified.md` that the tier-A records are unchanged (F155-FR-011).
-- [ ] T205 Write `specs/155-true-rejections/live-trial-b.md`: the live trial of tier B as the owner runs it (one feature, tier B's switches on, the report of P1), the rows it must state (F155-SC-011, -012), and that it forecasts nothing (F155-FR-009, -011).
-- [ ] T206 Write `specs/155-true-rejections/live-trial-c.md`: the fake-then-live trial of tier C (F155-SC-006, F155-FR-068).
-- [ ] T207 Update `specs/155-true-rejections/quickstart.md` with the real output of steps 1 to 6 from T130 (F155-FR-011).
-- [ ] T208 Write `tests/rejections/155/coverage.test.ts`: every F155-FR-001 to -076 is cited by a task of `specs/155-true-rejections/tasks.md` and by a test file of this feature (F155-FR-003).
+- [x] T191 Write `docs/options/true-rejections.md`: each of the 13 switches, its default, its `parity` value, the ruling it waits on and the register row it needs; no saving promised (F155-FR-001, -009, -011).
+- [x] T192 Write `specs/155-true-rejections/register-rows-draft.md`: one draft register row per switch naming its output fields (spec.md "Rows of the `parity` profile"), with no id (CQ-155-19 A) (F155-FR-001, -045).
+- [x] T193 Write `specs/155-true-rejections/amendments-draft.md`: the 19 amendment rows of spec.md with the text each needs, the ruling it waits on, and the version bump of CQ-155-22 (F155-FR-002).
+- [x] T194 Write `specs/155-true-rejections/residual-risks.md`: the fixture exemption's residual risk in the form of spec 153's L-1 and L-2, and that the class is not at zero if CQ-155-08 is answered C (F155-FR-064).
+- [x] T195 Extend `tests/fixtures/155/README.md` with the trial rulings each fixture needs and the command of quickstart.md that runs it (F155-FR-011).
+- [x] T196 Write `tests/rejections/155/fixtures-index.test.ts`: every fixture of `contracts/fixtures-155.json` exists and every F155-SC-001 to -017 is served by a fixture or named a live-trial criterion (F155-SC-011, -012) (F155-FR-011).
+- [x] T197 Write `tests/rejections/155/schemas-boundary.test.ts`: every record this feature writes on the fixtures validates against its schema of `packages/contracts/schemas/155/` (F155-FR-008).
+- [x] T198 Write `tests/rejections/155/degrade.test.ts`: a digest that cannot be built keeps the frame and the placeholder; a baseline not captured prints `not captured`; a report row that cannot be derived prints "not derivable"; a slice check that cannot read the model records `unchecked`; none stops a run (F155-FR-007).
+- [x] T199 Write `tests/rejections/155/pure-tables.test.ts`: the modules of plan.md "Core purity" import neither `node:fs` nor `node:child_process` (F155-FR-003).
+- [x] T200 Write `tests/rejections/155/narrowing.test.ts`: no comment, mode or setting raises K, the cap or the bound, or bypasses the slice check (F155-FR-010, -056).
+- [x] T201 Write `tests/rejections/155/governance-final.test.ts`: re-runs `tests/inertness/155/governance.test.ts` with every switch of tiers A and B on under trial rulings: the critic is the only source of a verdict, the gate runs in full, one approval and one commit per approved phase (F155-FR-004, -006).
+- [x] T202 Write `tests/rejections/155/no-new-exit-code.test.ts`: the exit codes observed on every fixture with every switch on under trial rulings are members of `packages/contracts/data/exit-codes.json` (F155-FR-002).
+- [x] T203 Write `tests/rejections/155/tiers.test.ts`: the order of `tasks.md` phases matches plan.md "Phases in build order" and no tier B or C switch reads `on` in `parity-profile.json` (F155-FR-011).
+- [x] T204 Re-run `node scripts/trial.mjs --tier A --fixtures specs/155-true-rejections/contracts/fixtures-155.json` after Phases 13 to 19 and append to `specs/155-true-rejections/verified.md` that the tier-A records are unchanged (F155-FR-011).
+- [x] T205 Write `specs/155-true-rejections/live-trial-b.md`: the live trial of tier B as the owner runs it (one feature, tier B's switches on, the report of P1), the rows it must state (F155-SC-011, -012), and that it forecasts nothing (F155-FR-009, -011).
+- [x] T206 Write `specs/155-true-rejections/live-trial-c.md`: the fake-then-live trial of tier C (F155-SC-006, F155-FR-068).
+- [x] T207 Update `specs/155-true-rejections/quickstart.md` with the real output of steps 1 to 6 from T130 (F155-FR-011).
+- [x] T208 Write `tests/rejections/155/coverage.test.ts`: every F155-FR-001 to -076 is cited by a task of `specs/155-true-rejections/tasks.md` and by a test file of this feature (F155-FR-003).
 
 **Checkpoint**: Phase 20. The full test set of this feature is green serially; `parity-profile.json` shows every switch of this feature `off`; the owner holds the register-row drafts, the amendment drafts and the trial records.
 

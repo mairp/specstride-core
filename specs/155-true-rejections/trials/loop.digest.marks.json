@@ -62,8 +62,8 @@
   "rulingsAskedByFlag": [],
   "rulingRecord": {
     "repositoryRecord": "packages/contracts/data/rulings-155.json",
-    "sha256Before": "27b2ae5d59c36441778ed610561af1bdc41e9040e1bcc6ca4bcfa7a8d6a16a11",
-    "sha256After": "27b2ae5d59c36441778ed610561af1bdc41e9040e1bcc6ca4bcfa7a8d6a16a11",
+    "sha256Before": "5269b9921f0f6f85ee55ed16f086b83dc424246f81600c592882edb78e05e287",
+    "sha256After": "5269b9921f0f6f85ee55ed16f086b83dc424246f81600c592882edb78e05e287",
     "written": false
   },
   "firstCase": {

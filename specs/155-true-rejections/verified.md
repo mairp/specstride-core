@@ -120,3 +120,28 @@ switches of tiers B and C (`loop.diagnostician.signatureSource`,
 `loop.diagnostician.cap`, `loop.feedback.handoffOutput`,
 `loop.feedback.groundingDocs`, `loop.feedback.oracle`, `launch.sliceCheck`,
 `commitGate.fixtureExemption`) have no record here and are not turned on.
+
+## Re-run after Phases 13 to 19 (T204, 2026-12-10)
+
+The command of T130 was run again on the final tree, after Phases 13 to 19 and before the polish of
+Phase 20: `node scripts/trial.mjs --tier A --fixtures
+specs/155-true-rejections/contracts/fixtures-155.json`. Exit 0; six records written under `trials/`;
+every pass mark is `TRI-pass` (TRI-1, TRI-2 and TRI-3 true in each); `not exercised by this trial:
+none` in each; the repository's ruling record was not written. The full output is
+`.specstride/features/155-true-rejections/gates/proofs/p20-tier-a-rerun.txt`.
+
+**The tier-A records are unchanged.** The six files were compared with the versions Phase 12
+committed (`git diff`, kept as `gates/proofs/p20-t204-trials.diff`): every measured row is equal —
+the six pass marks, the first case (117 attempts against 319 on 153, 8 phases ended by the rule;
+59 against 73 on 152), the fixtures exercised, the rows that differ per fixture, the exit codes,
+stop reasons and run states of TRI-3, the cost rows and the trial rulings. The diff holds ONE kind
+of change: `rulingRecord.sha256Before` and `rulingRecord.sha256After` (six files, twelve lines),
+because the shipped `packages/contracts/data/rulings-155.json` changed since Phase 12 — the owner
+answered CQ-155-08 and CQ-155-09 on 2026-12-09 and rows CQ-155-25 to -27 were raised — while both
+hashes remain equal to each other in every record: the trial read the record and did not write it.
+
+Each record still holds `turnsNothingOn: true`. Every switch stays **off by default, off under
+`parity`, and off until the owner reads its record and writes the register row** (F155-FR-001,
+-011; CQ-155-17 A). Three tier-A rows are written (`amendments.md`: DV-132 to DV-134); the drafts
+of the other ten are in `register-rows-draft.md`. This re-run is a count under the stated rule on
+the stub engine; it forecasts nothing (F155-FR-009).
