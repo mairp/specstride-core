@@ -1,0 +1,16 @@
+{
+  "runId": "run-ea367726-8d90-4f4f-9211-04c91f37aac8",
+  "strategy": "micro",
+  "level": "L1",
+  "manifestHashes": {
+    "1": "359350c7589f970bbdd8e9097463ac959a9acfec46bc05f47016d4fb49ffea39",
+    "2": "359350c7589f970bbdd8e9097463ac959a9acfec46bc05f47016d4fb49ffea39",
+    "3": "359350c7589f970bbdd8e9097463ac959a9acfec46bc05f47016d4fb49ffea39",
+    "4": "359350c7589f970bbdd8e9097463ac959a9acfec46bc05f47016d4fb49ffea39",
+    "5": "359350c7589f970bbdd8e9097463ac959a9acfec46bc05f47016d4fb49ffea39",
+    "6": "359350c7589f970bbdd8e9097463ac959a9acfec46bc05f47016d4fb49ffea39",
+    "7": "359350c7589f970bbdd8e9097463ac959a9acfec46bc05f47016d4fb49ffea39"
+  },
+  "source": "default",
+  "replayedOnResume": false
+}

@@ -1,0 +1,703 @@
+{
+  "schema": "specstride.trial-155/1",
+  "switch": "loop.digest.marks",
+  "tier": "A",
+  "story": "P3",
+  "fixtureSet": "11 fixtures of 155-true-rejections",
+  "fixtures": {
+    "exercised": [
+      {
+        "id": "FX-155-REPLAY",
+        "dir": "packages/cli/test/fixtures/rejections/recorded-153-workspace/"
+      },
+      {
+        "id": "FX-155-REPLAY152",
+        "dir": "packages/cli/test/fixtures/rejections/recorded-152-workspace/"
+      },
+      {
+        "id": "FX-155-TAP",
+        "dir": "tests/fixtures/155/tap/"
+      },
+      {
+        "id": "FX-155-FROZEN",
+        "dir": "tests/fixtures/155/frozen/"
+      },
+      {
+        "id": "FX-155-MOVING",
+        "dir": "tests/fixtures/155/moving/"
+      },
+      {
+        "id": "FX-155-DEPS",
+        "dir": "tests/fixtures/155/deps/"
+      },
+      {
+        "id": "FX-155-BOUND",
+        "dir": "tests/fixtures/155/bound/"
+      },
+      {
+        "id": "FX-155-SLICE",
+        "dir": "tests/fixtures/155/slice/"
+      },
+      {
+        "id": "FX-155-ORACLE",
+        "dir": "tests/fixtures/155/oracle/"
+      },
+      {
+        "id": "FX-155-CGATE",
+        "dir": "tests/fixtures/155/cgate/"
+      },
+      {
+        "id": "FX-155-QUOTA",
+        "dir": "tests/fixtures/155/quota/"
+      }
+    ],
+    "notExercised": []
+  },
+  "trialRulings": [
+    {
+      "row": "CQ-155-26",
+      "answer": "A"
+    }
+  ],
+  "rulingsAskedByFlag": [],
+  "rulingRecord": {
+    "repositoryRecord": "packages/contracts/data/rulings-155.json",
+    "sha256Before": "5269b9921f0f6f85ee55ed16f086b83dc424246f81600c592882edb78e05e287",
+    "sha256After": "5269b9921f0f6f85ee55ed16f086b83dc424246f81600c592882edb78e05e287",
+    "written": false
+  },
+  "firstCase": {
+    "name": "engine replay of 153 under K = 3, CQ-155-20 = A (a count under the stated rule, never a forecast)",
+    "attemptsRecorded": 319,
+    "attemptsUnderRule": {
+      "switchOff": 319,
+      "switchOn": 117
+    },
+    "phasesEndedByTheRule": {
+      "switchOff": 0,
+      "switchOn": 8
+    }
+  },
+  "arms": [
+    {
+      "switchValue": false,
+      "seed": "155-trial-seed-1",
+      "fixtures": [
+        {
+          "id": "FX-155-REPLAY",
+          "dir": "packages/cli/test/fixtures/rejections/recorded-153-workspace/",
+          "attemptsRecorded": 319,
+          "attemptsUnderRule": 319,
+          "phasesEndedByTheRule": 0,
+          "ruling20": null,
+          "refusedOn": []
+        },
+        {
+          "id": "FX-155-REPLAY152",
+          "dir": "packages/cli/test/fixtures/rejections/recorded-152-workspace/",
+          "attemptsRecorded": 73,
+          "attemptsUnderRule": 73,
+          "phasesEndedByTheRule": 0,
+          "ruling20": null,
+          "refusedOn": []
+        },
+        {
+          "id": "FX-155-TAP",
+          "dir": "tests/fixtures/155/tap/",
+          "exit": 0,
+          "stopReason": "none",
+          "runState": "finished",
+          "attemptsStarted": 2,
+          "passes": 2,
+          "calls": {
+            "proposer": 2,
+            "critic": 1,
+            "diagnostician": 1
+          },
+          "criticCalls": 1,
+          "notices": 1,
+          "noticesWithDigest": 1,
+          "notOkMarkerLines": 0,
+          "marksLines": 0,
+          "baselineCaptures": 0,
+          "frozenTrails": 0,
+          "leverCallRecords": 0,
+          "phasesBlocked": 0,
+          "phasesSkipped": 0,
+          "boundLines": 0,
+          "refusedOn": []
+        },
+        {
+          "id": "FX-155-FROZEN",
+          "dir": "tests/fixtures/155/frozen/",
+          "exit": 2,
+          "stopReason": "max_rejects",
+          "runState": "failed",
+          "attemptsStarted": 3,
+          "passes": 3,
+          "calls": {
+            "proposer": 3,
+            "critic": 0,
+            "diagnostician": 1
+          },
+          "criticCalls": 0,
+          "notices": 3,
+          "noticesWithDigest": 3,
+          "notOkMarkerLines": 0,
+          "marksLines": 0,
+          "baselineCaptures": 0,
+          "frozenTrails": 0,
+          "leverCallRecords": 0,
+          "phasesBlocked": 0,
+          "phasesSkipped": 0,
+          "boundLines": 0,
+          "refusedOn": []
+        },
+        {
+          "id": "FX-155-MOVING",
+          "dir": "tests/fixtures/155/moving/",
+          "exit": 2,
+          "stopReason": "max_rejects",
+          "runState": "failed",
+          "attemptsStarted": 3,
+          "passes": 3,
+          "calls": {
+            "proposer": 3,
+            "critic": 0,
+            "diagnostician": 1
+          },
+          "criticCalls": 0,
+          "notices": 3,
+          "noticesWithDigest": 3,
+          "notOkMarkerLines": 0,
+          "marksLines": 0,
+          "baselineCaptures": 0,
+          "frozenTrails": 0,
+          "leverCallRecords": 0,
+          "phasesBlocked": 0,
+          "phasesSkipped": 0,
+          "boundLines": 0,
+          "refusedOn": []
+        },
+        {
+          "id": "FX-155-DEPS",
+          "dir": "tests/fixtures/155/deps/",
+          "exit": 2,
+          "stopReason": "max_rejects",
+          "runState": "failed",
+          "attemptsStarted": 3,
+          "passes": 3,
+          "calls": {
+            "proposer": 3,
+            "critic": 0,
+            "diagnostician": 1
+          },
+          "criticCalls": 0,
+          "notices": 3,
+          "noticesWithDigest": 3,
+          "notOkMarkerLines": 0,
+          "marksLines": 0,
+          "baselineCaptures": 0,
+          "frozenTrails": 0,
+          "leverCallRecords": 0,
+          "phasesBlocked": 0,
+          "phasesSkipped": 0,
+          "boundLines": 0,
+          "refusedOn": []
+        },
+        {
+          "id": "FX-155-BOUND",
+          "dir": "tests/fixtures/155/bound/",
+          "exit": 2,
+          "stopReason": "max_rejects",
+          "runState": "failed",
+          "attemptsStarted": 3,
+          "passes": 3,
+          "calls": {
+            "proposer": 3,
+            "critic": 0,
+            "diagnostician": 1
+          },
+          "criticCalls": 0,
+          "notices": 3,
+          "noticesWithDigest": 3,
+          "notOkMarkerLines": 0,
+          "marksLines": 0,
+          "baselineCaptures": 0,
+          "frozenTrails": 0,
+          "leverCallRecords": 0,
+          "phasesBlocked": 0,
+          "phasesSkipped": 0,
+          "boundLines": 0,
+          "refusedOn": []
+        },
+        {
+          "id": "FX-155-SLICE",
+          "dir": "tests/fixtures/155/slice/",
+          "exit": 0,
+          "stopReason": "none",
+          "runState": "finished",
+          "attemptsStarted": 1,
+          "passes": 1,
+          "calls": {
+            "proposer": 1,
+            "critic": 1,
+            "diagnostician": 0
+          },
+          "criticCalls": 1,
+          "notices": 0,
+          "noticesWithDigest": 0,
+          "notOkMarkerLines": 0,
+          "marksLines": 0,
+          "baselineCaptures": 0,
+          "frozenTrails": 0,
+          "leverCallRecords": 0,
+          "phasesBlocked": 0,
+          "phasesSkipped": 0,
+          "boundLines": 0,
+          "refusedOn": []
+        },
+        {
+          "id": "FX-155-ORACLE",
+          "dir": "tests/fixtures/155/oracle/",
+          "exit": 0,
+          "stopReason": "none",
+          "runState": "finished",
+          "attemptsStarted": 1,
+          "passes": 1,
+          "calls": {
+            "proposer": 1,
+            "critic": 1,
+            "diagnostician": 0
+          },
+          "criticCalls": 1,
+          "notices": 0,
+          "noticesWithDigest": 0,
+          "notOkMarkerLines": 0,
+          "marksLines": 0,
+          "baselineCaptures": 0,
+          "frozenTrails": 0,
+          "leverCallRecords": 0,
+          "phasesBlocked": 0,
+          "phasesSkipped": 0,
+          "boundLines": 0,
+          "refusedOn": []
+        },
+        {
+          "id": "FX-155-CGATE",
+          "dir": "tests/fixtures/155/cgate/",
+          "exit": 0,
+          "stopReason": "none",
+          "runState": "finished",
+          "attemptsStarted": 1,
+          "passes": 1,
+          "calls": {
+            "proposer": 1,
+            "critic": 1,
+            "diagnostician": 0
+          },
+          "criticCalls": 1,
+          "notices": 0,
+          "noticesWithDigest": 0,
+          "notOkMarkerLines": 0,
+          "marksLines": 0,
+          "baselineCaptures": 0,
+          "frozenTrails": 0,
+          "leverCallRecords": 0,
+          "phasesBlocked": 0,
+          "phasesSkipped": 0,
+          "boundLines": 0,
+          "refusedOn": []
+        },
+        {
+          "id": "FX-155-QUOTA",
+          "dir": "tests/fixtures/155/quota/",
+          "exit": 0,
+          "stopReason": "none",
+          "runState": "finished",
+          "attemptsStarted": 1,
+          "passes": 1,
+          "calls": {
+            "proposer": 1,
+            "critic": 1,
+            "diagnostician": 0
+          },
+          "criticCalls": 1,
+          "notices": 0,
+          "noticesWithDigest": 0,
+          "notOkMarkerLines": 0,
+          "marksLines": 0,
+          "baselineCaptures": 0,
+          "frozenTrails": 0,
+          "leverCallRecords": 0,
+          "phasesBlocked": 0,
+          "phasesSkipped": 0,
+          "boundLines": 0,
+          "refusedOn": []
+        }
+      ]
+    },
+    {
+      "switchValue": true,
+      "seed": "155-trial-seed-1",
+      "fixtures": [
+        {
+          "id": "FX-155-REPLAY",
+          "dir": "packages/cli/test/fixtures/rejections/recorded-153-workspace/",
+          "attemptsRecorded": 319,
+          "attemptsUnderRule": 319,
+          "phasesEndedByTheRule": 0,
+          "ruling20": null,
+          "refusedOn": []
+        },
+        {
+          "id": "FX-155-REPLAY152",
+          "dir": "packages/cli/test/fixtures/rejections/recorded-152-workspace/",
+          "attemptsRecorded": 73,
+          "attemptsUnderRule": 73,
+          "phasesEndedByTheRule": 0,
+          "ruling20": null,
+          "refusedOn": []
+        },
+        {
+          "id": "FX-155-TAP",
+          "dir": "tests/fixtures/155/tap/",
+          "exit": 0,
+          "stopReason": "none",
+          "runState": "finished",
+          "attemptsStarted": 2,
+          "passes": 2,
+          "calls": {
+            "proposer": 2,
+            "critic": 1,
+            "diagnostician": 1
+          },
+          "criticCalls": 1,
+          "notices": 1,
+          "noticesWithDigest": 1,
+          "notOkMarkerLines": 0,
+          "marksLines": 0,
+          "baselineCaptures": 1,
+          "frozenTrails": 0,
+          "leverCallRecords": 0,
+          "phasesBlocked": 0,
+          "phasesSkipped": 0,
+          "boundLines": 0,
+          "refusedOn": []
+        },
+        {
+          "id": "FX-155-FROZEN",
+          "dir": "tests/fixtures/155/frozen/",
+          "exit": 2,
+          "stopReason": "max_rejects",
+          "runState": "failed",
+          "attemptsStarted": 3,
+          "passes": 3,
+          "calls": {
+            "proposer": 3,
+            "critic": 0,
+            "diagnostician": 1
+          },
+          "criticCalls": 0,
+          "notices": 3,
+          "noticesWithDigest": 3,
+          "notOkMarkerLines": 0,
+          "marksLines": 0,
+          "baselineCaptures": 1,
+          "frozenTrails": 0,
+          "leverCallRecords": 0,
+          "phasesBlocked": 0,
+          "phasesSkipped": 0,
+          "boundLines": 0,
+          "refusedOn": []
+        },
+        {
+          "id": "FX-155-MOVING",
+          "dir": "tests/fixtures/155/moving/",
+          "exit": 2,
+          "stopReason": "max_rejects",
+          "runState": "failed",
+          "attemptsStarted": 3,
+          "passes": 3,
+          "calls": {
+            "proposer": 3,
+            "critic": 0,
+            "diagnostician": 1
+          },
+          "criticCalls": 0,
+          "notices": 3,
+          "noticesWithDigest": 3,
+          "notOkMarkerLines": 0,
+          "marksLines": 0,
+          "baselineCaptures": 1,
+          "frozenTrails": 0,
+          "leverCallRecords": 0,
+          "phasesBlocked": 0,
+          "phasesSkipped": 0,
+          "boundLines": 0,
+          "refusedOn": []
+        },
+        {
+          "id": "FX-155-DEPS",
+          "dir": "tests/fixtures/155/deps/",
+          "exit": 2,
+          "stopReason": "max_rejects",
+          "runState": "failed",
+          "attemptsStarted": 3,
+          "passes": 3,
+          "calls": {
+            "proposer": 3,
+            "critic": 0,
+            "diagnostician": 1
+          },
+          "criticCalls": 0,
+          "notices": 3,
+          "noticesWithDigest": 3,
+          "notOkMarkerLines": 0,
+          "marksLines": 0,
+          "baselineCaptures": 1,
+          "frozenTrails": 0,
+          "leverCallRecords": 0,
+          "phasesBlocked": 0,
+          "phasesSkipped": 0,
+          "boundLines": 0,
+          "refusedOn": []
+        },
+        {
+          "id": "FX-155-BOUND",
+          "dir": "tests/fixtures/155/bound/",
+          "exit": 2,
+          "stopReason": "max_rejects",
+          "runState": "failed",
+          "attemptsStarted": 3,
+          "passes": 3,
+          "calls": {
+            "proposer": 3,
+            "critic": 0,
+            "diagnostician": 1
+          },
+          "criticCalls": 0,
+          "notices": 3,
+          "noticesWithDigest": 3,
+          "notOkMarkerLines": 0,
+          "marksLines": 0,
+          "baselineCaptures": 1,
+          "frozenTrails": 0,
+          "leverCallRecords": 0,
+          "phasesBlocked": 0,
+          "phasesSkipped": 0,
+          "boundLines": 0,
+          "refusedOn": []
+        },
+        {
+          "id": "FX-155-SLICE",
+          "dir": "tests/fixtures/155/slice/",
+          "exit": 0,
+          "stopReason": "none",
+          "runState": "finished",
+          "attemptsStarted": 1,
+          "passes": 1,
+          "calls": {
+            "proposer": 1,
+            "critic": 1,
+            "diagnostician": 0
+          },
+          "criticCalls": 1,
+          "notices": 0,
+          "noticesWithDigest": 0,
+          "notOkMarkerLines": 0,
+          "marksLines": 0,
+          "baselineCaptures": 1,
+          "frozenTrails": 0,
+          "leverCallRecords": 0,
+          "phasesBlocked": 0,
+          "phasesSkipped": 0,
+          "boundLines": 0,
+          "refusedOn": []
+        },
+        {
+          "id": "FX-155-ORACLE",
+          "dir": "tests/fixtures/155/oracle/",
+          "exit": 0,
+          "stopReason": "none",
+          "runState": "finished",
+          "attemptsStarted": 1,
+          "passes": 1,
+          "calls": {
+            "proposer": 1,
+            "critic": 1,
+            "diagnostician": 0
+          },
+          "criticCalls": 1,
+          "notices": 0,
+          "noticesWithDigest": 0,
+          "notOkMarkerLines": 0,
+          "marksLines": 0,
+          "baselineCaptures": 1,
+          "frozenTrails": 0,
+          "leverCallRecords": 0,
+          "phasesBlocked": 0,
+          "phasesSkipped": 0,
+          "boundLines": 0,
+          "refusedOn": []
+        },
+        {
+          "id": "FX-155-CGATE",
+          "dir": "tests/fixtures/155/cgate/",
+          "exit": 0,
+          "stopReason": "none",
+          "runState": "finished",
+          "attemptsStarted": 1,
+          "passes": 1,
+          "calls": {
+            "proposer": 1,
+            "critic": 1,
+            "diagnostician": 0
+          },
+          "criticCalls": 1,
+          "notices": 0,
+          "noticesWithDigest": 0,
+          "notOkMarkerLines": 0,
+          "marksLines": 0,
+          "baselineCaptures": 1,
+          "frozenTrails": 0,
+          "leverCallRecords": 0,
+          "phasesBlocked": 0,
+          "phasesSkipped": 0,
+          "boundLines": 0,
+          "refusedOn": []
+        },
+        {
+          "id": "FX-155-QUOTA",
+          "dir": "tests/fixtures/155/quota/",
+          "exit": 0,
+          "stopReason": "none",
+          "runState": "finished",
+          "attemptsStarted": 1,
+          "passes": 1,
+          "calls": {
+            "proposer": 1,
+            "critic": 1,
+            "diagnostician": 0
+          },
+          "criticCalls": 1,
+          "notices": 0,
+          "noticesWithDigest": 0,
+          "notOkMarkerLines": 0,
+          "marksLines": 0,
+          "baselineCaptures": 1,
+          "frozenTrails": 0,
+          "leverCallRecords": 0,
+          "phasesBlocked": 0,
+          "phasesSkipped": 0,
+          "boundLines": 0,
+          "refusedOn": []
+        }
+      ]
+    }
+  ],
+  "ruleTests": [
+    {
+      "ruleId": "BM-1",
+      "passed": true
+    },
+    {
+      "ruleId": "BM-2",
+      "passed": true
+    },
+    {
+      "ruleId": "BM-3",
+      "passed": true
+    },
+    {
+      "ruleId": "BM-1",
+      "passed": true
+    },
+    {
+      "ruleId": "BM-2",
+      "passed": true
+    },
+    {
+      "ruleId": "BM-3",
+      "passed": true
+    },
+    {
+      "ruleId": "OS-1",
+      "passed": true
+    },
+    {
+      "ruleId": "OS-2",
+      "passed": true
+    },
+    {
+      "ruleId": "OS-3",
+      "passed": true
+    },
+    {
+      "ruleId": "OS-1",
+      "passed": true
+    },
+    {
+      "ruleId": "OS-2",
+      "passed": true
+    },
+    {
+      "ruleId": "OS-3",
+      "passed": true
+    },
+    {
+      "ruleId": "TRI-1",
+      "passed": true
+    },
+    {
+      "ruleId": "TRI-2",
+      "passed": true
+    },
+    {
+      "ruleId": "TRI-3",
+      "passed": true
+    }
+  ],
+  "breachInvariantsFailed": [],
+  "closedSets": {
+    "exitCodesAreSubset": true,
+    "stopReasonsAreSubset": true,
+    "exitCodes": {
+      "off": [
+        "0",
+        "2"
+      ],
+      "on": [
+        "0",
+        "2"
+      ]
+    },
+    "stopReasons": {
+      "off": [
+        "max_rejects"
+      ],
+      "on": [
+        "max_rejects"
+      ]
+    },
+    "runStates": {
+      "off": [
+        "failed",
+        "finished"
+      ],
+      "on": [
+        "failed",
+        "finished"
+      ]
+    },
+    "plusRuledMembers": [
+      "stop reason frozen_signature",
+      "run state blocked-on-human"
+    ],
+    "runStatesAreSubset": true
+  },
+  "pass": true,
+  "passMarkRuleId": "TRI-pass",
+  "switchRefusedOn": [],
+  "turnsNothingOn": true
+}

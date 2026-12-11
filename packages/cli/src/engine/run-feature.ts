@@ -37,7 +37,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { homedir, tmpdir } from "node:os";
-import { dirname, isAbsolute, join, relative, resolve } from "node:path";
+import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { controlRootOfWorkspace, workspaceIdOfWorkspace } from "./workspace-control-root.ts";
 // F153-FR-061 (`parity` profile) — the as-is proposer prompt the parity
@@ -120,7 +120,38 @@ import {
 } from "@specstride/verification";
 // F153-FR-061 (`parity` profile) — the as-is phase context the parity proposer
 // prompt embeds (the block `## Verification obligations` opens).
-import { renderPhaseContext } from "@specstride/verification";
+import {
+  renderPhaseContext,
+  failingTestIdsOf,
+  idOfMarkerLine,
+  keyOf,
+  namedFailingTestsOf,
+  type NoticeKeyRulings,
+  type NoticeMarks,
+  type NoticeMark,
+} from "@specstride/verification";
+// T108 (spec 155) — the frozen-signature stop: the FS table over the durable
+// notices, and the two ruling rows the key reads.
+import {
+  frozenSignatureOf,
+  noticeOrdinalsOf,
+  type StreakRecord,
+} from "../../../core/src/stop/frozen-signature.ts";
+import { FROZEN_STREAK_CONTINUE } from "../../../core/src/gate/limits.ts";
+// T111, T118 (spec 155) — the end of a run with a frozen phase as the ruling
+// record rules it (CQ-155-02, CQ-155-03), the gist line of a rejection trail
+// (F101-FR-014) and the admission of a phase after a blocked one (PA).
+import { frozenEndOf, type FrozenEnd } from "../../../core/src/stop/frozen-end.ts";
+import { rejectionTrailLine } from "../../../core/src/gate/halts.ts";
+import {
+  admissionOfPhase,
+  blockedOrSkippedDependenciesOf,
+  PREREQUISITE_BLOCKED,
+  type EndedPhase as EndedPhaseOf155,
+  type PhaseAdmission as PhaseAdmissionOf155,
+} from "../../../core/src/engine/phase-admission.ts";
+import { effectiveDependenciesOf } from "../../../core/src/phase-queue/validation-queue.ts";
+import { rulingOf } from "../../../contracts/src/rulings/rulings-155.ts";
 // (F153, phase 23) — the parity run.log composes the banner and the rail the
 // way the as-is engine wrote them, through the faithful banner port.
 import { pythonJson } from "@specstride/verification";
@@ -135,7 +166,7 @@ import { runTheCheckManifest, type BatchEntry } from "@specstride/check-runner";
 // fields.
 import { checkEndedData, checkStartedData } from "../../../check-runner/src/events/check-events.ts";
 import { type RunnerResult as CheckRunnerResult } from "../../../check-runner/src/result/result.ts";
-import { canonicalRecordHash } from "@specstride/kernel/hasher";
+import { canonicalRecordHash, contentHash } from "@specstride/kernel/hasher";
 import { startPassGuard, writePassGuardScript } from "./pass-guard.ts";
 import {
   isIgnored,
@@ -149,7 +180,16 @@ import { addedLinesAgainstHead, isAddedLine } from "./commit-lines.ts";
 import { approvalCommitStanding } from "./approval-commit.ts";
 import { restoreMissingState, snapshotWorkspaceState, stateRestoredNote } from "./state-guard.ts";
 import { isParallelConfigurationError, launchTheParallelLayer } from "./parallel-launch.ts";
-import { proposerNameOf } from "./loop-config.ts";
+import {
+  FROZEN_SIGNATURE_K_DEFAULT,
+  leverBoundLaunchOf,
+  proposerNameOf,
+  rejectionsConfigurationOf,
+  rejectionsConfigurationOfResolved,
+  rulingRootAt,
+  type RejectionsConfiguration155,
+} from "./loop-config.ts";
+import { resolveConfiguration } from "@specstride/config";
 import { theParallelHomeOfARun } from "./parallel-group.ts";
 import {
   parallelLoopLineField,
@@ -209,6 +249,7 @@ import {
   buildGroundingSnapshot,
   looselyCited,
 } from "../../../core/src/critic-input/grounding/snapshot.ts";
+import { namedDocsPaths } from "../../../core/src/critic-input/grounding/resolve.ts";
 import { criterionIdsOf } from "../../../core/src/prompt/providers/feedback.ts";
 import type { HarnessPort } from "@specstride/contracts/ep/harness";
 import { RUN_TOKEN_VAR, START_TIME_TOLERANCE_MS } from "../run-control/signal-owned.ts";
@@ -223,6 +264,17 @@ import {
 import { mapResult, noEvidenceLine } from "../../../core/src/pass-loop/result-map.ts";
 import { setAsideBlockRecords } from "../../../core/src/post-approval/commit-gate.ts";
 import { announcementOf } from "../../../core/src/pass-loop/announce.ts";
+import { boundLineOf, leverBoundOf } from "../../../core/src/lever/bound.ts";
+import {
+  diagnosticianCapLineOf,
+  diagnosticianCapOf,
+} from "../../../core/src/lever/diagnostician-cap.ts";
+import { signatureSourceOf } from "../../../core/src/gate/signature-source.ts";
+import { roleCallsCeilingOf } from "@specstride/policy/budget";
+import leverCallSchema from "@specstride/contracts/schemas/155/lever-call.schema.json" with { type: "json" };
+import frozenStreakSchema from "@specstride/contracts/schemas/155/frozen-streak.schema.json" with { type: "json" };
+import oracleDeclarationSchema from "@specstride/contracts/schemas/155/oracle-declaration.schema.json" with { type: "json" };
+import { Ajv2020 } from "ajv/dist/2020.js";
 import { proposerAttemptBanner } from "../../../core/src/pass-loop/announce.ts";
 import { ceilingLine } from "../../../core/src/pass-supervision/events.ts";
 import type { Announcement } from "../../../core/src/pass-loop/announce.ts";
@@ -288,6 +340,12 @@ import { runDshCriticAsync } from "../../../adapter-dsh/src/critic/index.ts";
 import { runDshProposerAsync } from "../../../adapter-dsh/src/proposer/index.ts";
 import { createIngress } from "../../../observability/src/ingress/ingress.ts";
 import { checkOutputPortOf, redGateFeedbackOf, type FailedGateCommand } from "./gate-feedback.ts";
+import {
+  captureTheBaseline,
+  readBaselineCapture,
+  type BaselineCaptureOutcome,
+  type BaselineCaptureRecord,
+} from "./baseline-capture.ts";
 import { GRAMMARS } from "../../../spec-formats/src/adapters/index.ts";
 import { tickFile, tickText } from "../../../spec-formats/src/tick.ts";
 import { buildCriticArgv, buildProposerArgv } from "../../../adapter-claude/src/invoke-proposer.ts";
@@ -327,6 +385,7 @@ import {
   emptyMarkers,
   recoveryMarkers,
   aDiagnosisIsDue as theDiagnosisRule,
+  signatureOf,
   theDiagnosticianIsEnabled,
   type RecoveryMarkers,
 } from "../../../core/src/recovery/markers.ts";
@@ -349,6 +408,13 @@ import {
   type AcceleratedAttemptOutcome,
   type AccelerationFacts,
 } from "../../../core/src/recovery/accelerator.ts";
+// T097, T098 (spec 155) — the diagnostician's reduced input (F155-FR-030).
+import {
+  reducedForTheDiagnostician,
+  type DigestReaderForReduction,
+} from "../../../core/src/recovery/diagnostician-input.ts";
+// The kind of a rejection notice (a gate death carries a digest; F155-FR-030).
+import { noticeKindOf } from "../../../core/src/report/rejection-classes.ts";
 import { recoveryCyclePlanner } from "../../../core/src/ep18/planner-recovery.ts";
 import { DSH_PIN } from "../../../adapter-dsh/src/descriptor/data.ts";
 import {
@@ -367,7 +433,11 @@ import { redGateCountOf } from "../../../core/src/gate/red-gate-budget.ts";
 // keeps only what is the composition root's: its two counters and its `say`.
 import { commitScanOf } from "../../../core/src/commit-scan/scan.ts";
 import { readCounts } from "../../../core/src/carry/counters.ts";
-import { writeHandoffForAPass, type PlannedUnit } from "../../../core/src/carry/handoff.ts";
+import {
+  writeHandoffForAPass,
+  type HandoffDigest,
+  type PlannedUnit,
+} from "../../../core/src/carry/handoff.ts";
 import { startWasRefused } from "../../../core/src/approval/ticked-without-record.ts";
 import { approvalRecordPath, writeApprovalRecord } from "../../../core/src/approval/record.ts";
 import {
@@ -375,7 +445,10 @@ import {
   INTEGRITY_EVENT_TYPE,
   verifyApprovalRecord,
 } from "../../../core/src/approval/verify.ts";
-import { registerSingleCriticStrategy } from "../../../core/src/ep18/critic-strategy.ts";
+import {
+  judgePhaseGate,
+  registerSingleCriticStrategy,
+} from "../../../core/src/ep18/critic-strategy.ts";
 import { stepsAfterAnApproval } from "../../../core/src/post-approval/order.ts";
 import {
   blocksOfThePhase,
@@ -403,17 +476,25 @@ import {
 import {
   blockingRuleOf,
   ENGINE_COMMIT_GATE_RULES_FILE,
+  exemptRuleOf,
 } from "../../../kernel/src/redactor/commit-gate-rules.ts";
 import {
   commitGateRulesForTheLaunch,
   commitGateRulesHashNow,
 } from "../../../core/src/post-approval/commit-gate-launch.ts";
 import type { SourceCheckQuestion } from "../../../core/src/pass-loop/source-check.ts";
+import {
+  declaredOraclesOf,
+  oracleDeclarationOf,
+  DECLARED_ORACLE_DECLARATION_SCHEMA,
+  type OracleDeclarationRecord,
+} from "../../../pipeline/src/contract/draft/oracles.ts";
 import { SnapshotWriteError, writeRunSnapshot } from "../run-control/snapshot-writer.ts";
-import { currentSourceHashes } from "../run-control/source-compare.ts";
+import { currentSourceHashes, hashSourceFile } from "../run-control/source-compare.ts";
 import { readStopRequestFromFile } from "../run-control/records.ts";
 import { COMMIT_BLOCKED_EVENT_TYPE } from "../../../kernel/src/redactor/scan.ts";
 import type { EngineLaunch } from "../router/engine-args.ts";
+import type { NoticeKey } from "../../../verification/src/summary/failing-test-ids.ts";
 import { loopConfigurationOf } from "./loop-config.ts";
 import { coordinatorOf, type PhaseDeclaration } from "./phase-trees.ts";
 import {
@@ -482,6 +563,9 @@ const PROPOSER_TOOLS: readonly string[] = Object.freeze([
 
 /** The most of the change a critic prompt carries, in bytes. */
 const CHANGE_CAP_BYTES = 200_000;
+/** T153 (spec 155, F155-FR-054) — the heading of the docs block of the critic prompt. */
+const DOCS_GROUNDING_HEADING =
+  "# Grounding: the documentation files the tasks name (read-only)" as const;
 
 /** A new file larger than this is named to the critic and not shown, in bytes. */
 const NEW_FILE_CAP_BYTES = 40_000;
@@ -2206,8 +2290,232 @@ export function theInPassScanLine(namesIt: boolean): string {
     : "";
 }
 
-/** The engine launcher of the front door (F119-FR-002). */
-export async function runFeature(launch: EngineLaunch): Promise<number> {
+/* ------------------------------------------------------------------ *
+ * T031 of spec 155 — the seams of plan.md "Seams added to `runFeature`".
+ * Every seam is optional, typed, and defaults to today's behaviour, so each
+ * later phase of spec 155 replaces one seam and nothing else moves. The
+ * guard test `packages/cli/test/engine/seams-155.test.ts` (T032) proves that
+ * a run with every seam at its default writes the same events and records.
+ * ------------------------------------------------------------------ */
+
+/** The key of one red-gate notice (`keyOf`, KY table), or `null`. */
+export type NoticeKey155 = NoticeKey;
+
+/**
+ * T108 (spec 155) — the stop reason the frozen-signature stop ends with: the
+ * member CQ-155-02 ruled (A: `frozen_signature`, spec.md "Clarifications").
+ * A PROPOSAL until the owner versions it into §E.3 and `stop-reasons.json`
+ * (CQ-155-22): it appears only behind `loop.stop.frozenSignature`, which is
+ * off by default and under `parity` (F155-SC-017), so T012 holds.
+ */
+export const FROZEN_SIGNATURE_STOP_REASON = "frozen_signature" as const;
+/** T108 (spec 155) — the engine exit of the stop: that of a blocked run (F155-FR-039, CQ-155-02 A). */
+export const FROZEN_SIGNATURE_ENGINE_EXIT = 2 as const;
+
+/**
+ * T108 (spec 155) — the marks a notice PRINTS (D4's text form, T090), read
+ * back from its lines: `marks: baseline <id>, …`, `marks: out-of-scope …`,
+ * `marks: scope not derivable …`, each as the runner printed the id. The
+ * `keyOf` of the KY table reads them (KY-1, KY-4). A notice written with the
+ * marks off prints none, so no id is marked and `baseline: not captured`
+ * stands (plan.md "Baseline failures and the key").
+ */
+function marksOfTheNoticeText(notice: string): NoticeMarks {
+  const marks: Record<string, NoticeMark[]> = {};
+  let fenced = false;
+  for (const line of notice.replace(/\r\n?/g, "\n").split("\n")) {
+    if (line.startsWith("```")) {
+      fenced = !fenced;
+      continue;
+    }
+    if (fenced) continue;
+    const listed = /^marks: (baseline|out-of-scope|scope not derivable) (.+?)\s*$/.exec(line);
+    if (listed === null) continue;
+    const mark =
+      listed[1] === "scope not derivable" ? "scope-not-derivable" : (listed[1] as NoticeMark);
+    for (const id of listed[2]!.split(", ")) {
+      (marks[id] ??= []).push(mark);
+    }
+  }
+  return marks;
+}
+
+/** The baseline capture record of a phase (`specstride.baseline-capture/1`, data-model.md D6). */
+export type BaselineCapture155 = BaselineCaptureRecord;
+
+/** The roles a lever counts calls of (data-model.md D2, D3). */
+export type LeverRole155 = "proposer" | "critic" | "diagnostician";
+
+/** One call a lever records against the bound (`specstride.lever-call/1`, D3). */
+export type LeverCall155 = {
+  readonly role: LeverRole155;
+  readonly phase: number;
+  readonly ordinal: number;
+  /** Whether the call was made and answered (`called`) or made and failed (`failed`); default `called`. */
+  readonly outcome?: "called" | "failed" | undefined;
+  /** Phase 13 — the source of the signature the diagnostician was called for (F155-FR-048). */
+  readonly signatureSource?: "test-ids" | "all-tasks" | undefined;
+  /** Phase 13 — the content hash of that signature (F155-FR-048). */
+  readonly signatureHash?: string | undefined;
+  /**
+   * Phase 18 — `quota-recall`: the record of a re-call after a quota wait,
+   * which counts 0 against the cap and the bound (F155-FR-023, -066).
+   */
+  readonly quotaRecall?: boolean | undefined;
+  /** The rule of the bound that let the call through (LB-0 where no bound is declared). */
+  readonly ruleId?: "LB-0" | "LB-1" | "LB-2" | undefined;
+};
+
+/** The bound's answer for one optional call (LB table). */
+export type LeverAllowance155 =
+  | { readonly allowed: true }
+  | { readonly allowed: false; readonly ruleId: string; readonly warning: string };
+
+/** The lever bound (LB table and the ledger; F155-FR-020…-024). */
+export type LeverBound155 = {
+  readonly allow: (role: LeverRole155) => LeverAllowance155;
+  readonly record: (call: LeverCall155) => void;
+};
+
+/** Where the signature of unmet criteria is read from (DS table; F155-FR-046). */
+export type SignatureSource155 = "test-ids" | "all-tasks" | "as-is";
+
+/** What the cap is told about the call it is asked about (DC table). */
+export type DiagnosticianCallFacts155 = {
+  /** The signature equals the one recorded as diagnosed for the phase (DC-1). */
+  readonly signatureDiagnosed: boolean;
+};
+
+/** The verdict of the diagnostician cap (DC table; F155-FR-049). */
+export type DiagnosticianCallVerdict155 =
+  | { readonly call: true; readonly ruleId?: "DC-4" | "LB-0" | undefined }
+  | { readonly call: false; readonly ruleId: string; readonly reason: string };
+
+/** The kinds of a rejection a signature source is asked about. */
+export type RejectionKind155 = "rejected" | "malformed" | "gate-failed" | "commit-blocked";
+
+/** The seams of spec 155 (plan.md "Seams"), each optional. */
+export type RunFeatureSeams155 = {
+  /** Phase 7 — the key of the notice of an attempt (`failing-test-ids.ts`). Default: none. */
+  readonly keyOfTheNotice?: ((phase: number, ordinal: number) => NoticeKey155 | null) | undefined;
+  /** Phase 8 — the baseline capture of the phase. Default: `not-captured`. */
+  readonly baselineOfThePhase?:
+    ((phase: number) => BaselineCapture155 | "not-captured") | undefined;
+  /** Phase 8 — the write scopes of the phase's tasks (canonical model). Default: none. */
+  readonly writeScopesOfThePhase?: ((phase: number) => readonly string[]) | undefined;
+  /** Phase 9 — the diagnostician's view of a feedback record. Default: identity. */
+  readonly diagnosticianInputOf?: ((record: string) => string) | undefined;
+  /** Phase 5 — the lever bound. Default: every call allowed, nothing counted (LB-0). */
+  readonly leverBound?: LeverBound155 | undefined;
+  /** Phase 13 — the source of the signature of unmet criteria. Default: `as-is` (DS-0). */
+  readonly signatureSourceOf?:
+    ((record: { readonly text: string }, kind: RejectionKind155) => SignatureSource155) | undefined;
+  /**
+   * Phase 13 — the diagnostician cap, consulted AFTER the rule of the
+   * diagnosis said a call is due. Default: the call goes ahead (today).
+   */
+  readonly diagnosticianCallAllowed?:
+    ((phase: number, facts?: DiagnosticianCallFacts155) => DiagnosticianCallVerdict155) | undefined;
+};
+
+/**
+ * Phase 8 — the directory of the trial harness's copy of the ruling record
+ * (`rulings-155.json`; T015: "a copy under a temporary root is read in its
+ * place"), which the reading of the 13 switches consults in place of the
+ * shipped record. Not a behavioural seam: it has no default and `seamsOf155`
+ * keeps it out of `DEFAULT_SEAMS_155`. Absent, the shipped record stands
+ * (`packages/contracts/data/rulings-155.json`).
+ */
+export type RulingsRootSeam155 = {
+  readonly rulingsRoot?: string | undefined;
+};
+
+/**
+ * Phase 18 — the clock of the critic's quota wait (`critic-quota.ts`): the
+ * `now` and the `sleep` the wait uses. Not a behavioural seam: it has no
+ * default and `seamsOf155` keeps it out of `DEFAULT_SEAMS_155`. Absent, the
+ * wait reads the wall clock and sleeps for the window (`Date.now`, a timer).
+ * The tests of FX-155-QUOTA hand a clock that is asleep at once.
+ */
+export type CriticQuotaClockSeam155 = {
+  readonly criticQuotaClock?:
+    | {
+        readonly now: () => number;
+        readonly sleep: (ms: number) => Promise<void>;
+      }
+    | undefined;
+};
+
+/** The second argument of `runFeature`: the behavioural seams, the harness's ruling copy and the quota wait's clock. */
+export type RunFeatureSeams = RunFeatureSeams155 & RulingsRootSeam155 & CriticQuotaClockSeam155;
+
+/** The defaults of the seams: today's behaviour, each one. */
+export const DEFAULT_SEAMS_155: Readonly<
+  Required<{ [K in keyof RunFeatureSeams155]: NonNullable<RunFeatureSeams155[K]> }>
+> = Object.freeze({
+  // Today no notice is keyed: nothing compares notices.
+  keyOfTheNotice: () => null,
+  // Today no baseline is captured.
+  baselineOfThePhase: () => "not-captured" as const,
+  // Today no write scope is derived for a mark.
+  writeScopesOfThePhase: () => Object.freeze([]),
+  // Today the diagnostician reads the feedback record as it is.
+  diagnosticianInputOf: (record: string) => record,
+  // LB-0 — no bound declared: no line, no count; every call goes ahead.
+  leverBound: Object.freeze({
+    allow: () => Object.freeze({ allowed: true as const }),
+    record: () => {},
+  }),
+  // DS-0 — F101-FR-019 as it stands.
+  signatureSourceOf: () => "as-is" as const,
+  // Today a due diagnosis is called.
+  diagnosticianCallAllowed: () => Object.freeze({ call: true as const }),
+});
+
+/** The seams in force: each given seam, else its default. */
+export function seamsOf155(given: RunFeatureSeams155 = {}): typeof DEFAULT_SEAMS_155 {
+  return Object.freeze({
+    keyOfTheNotice: given.keyOfTheNotice ?? DEFAULT_SEAMS_155.keyOfTheNotice,
+    baselineOfThePhase: given.baselineOfThePhase ?? DEFAULT_SEAMS_155.baselineOfThePhase,
+    writeScopesOfThePhase: given.writeScopesOfThePhase ?? DEFAULT_SEAMS_155.writeScopesOfThePhase,
+    diagnosticianInputOf: given.diagnosticianInputOf ?? DEFAULT_SEAMS_155.diagnosticianInputOf,
+    leverBound: given.leverBound ?? DEFAULT_SEAMS_155.leverBound,
+    signatureSourceOf: given.signatureSourceOf ?? DEFAULT_SEAMS_155.signatureSourceOf,
+    diagnosticianCallAllowed:
+      given.diagnosticianCallAllowed ?? DEFAULT_SEAMS_155.diagnosticianCallAllowed,
+  });
+}
+
+/**
+ * The engine launcher of the front door (F119-FR-002). `seams` are the
+ * optional seams of spec 155 (T031); absent, every one is its default.
+ */
+export async function runFeature(
+  launch: EngineLaunch,
+  seams: RunFeatureSeams = {},
+): Promise<number> {
+  // T062, T063 (spec 155) — the lever bound is wired AFTER the configuration
+  // (`rejectionsConfigurationOf` below reads the real merge of feature 110)
+  // and after `emit`, `say` and `inControl` exist; the seam in force is
+  // decided there. Until then the seams are the given ones.
+  let seams155 = seamsOf155(seams);
+  // T108 (spec 155) — the ruling record in force for the key of a notice:
+  // the harness's copy where the `rulingsRoot` seam gives one, else the
+  // shipped record (`rulingOf` reads a `null` root as the shipped one).
+  const rulingsRootOfTheSeams = () =>
+    seams.rulingsRoot === undefined ? undefined : rulingRootAt(seams.rulingsRoot);
+  // Phase 18 of spec 155 (T179, T182) — the critic's quota wait. In the
+  // default profile it is the wait that is in the tree (T107 of spec 154). Under
+  // `parity` it runs only as its register row rules (F155-FR-074): the row is
+  // CQ-155-09, read from the ruling record (the harness's copy where the
+  // `rulingsRoot` seam gives one); answered A, the wait runs there too, and
+  // any other answer leaves a quota line to the as-is fail-safe (MALFORMED
+  // and rejected, F155-FR-065). The wait's clock is the harness's seam, else
+  // the wall clock and a timer.
+  const criticQuotaClock = seams.criticQuotaClock ?? {
+    now: Date.now,
+    sleep: (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)),
+  };
   const workdir = launch.workdir;
   const featureDirectory = featureDirectoryOf(workdir);
   const slug = featureDirectory.split("/").pop() as string;
@@ -2288,6 +2596,8 @@ export async function runFeature(launch: EngineLaunch): Promise<number> {
     environment: process.env,
   });
   const parityProfile = loopConfig.profile === "parity";
+  const quotaWaitConfirmed =
+    !parityProfile || rulingOf("CQ-155-09", rulingsRootOfTheSeams())?.answer === "A";
   if (parityProfile) {
     parityGitCeiling = dirname(workdir);
     parityRawReply = true;
@@ -2333,6 +2643,9 @@ export async function runFeature(launch: EngineLaunch): Promise<number> {
   });
 
   const inControl = (path: string): string => join(controlRoot, path);
+  // The red-gate notices of the phase attempts (`phase<N>.<k>.md`), the
+  // durable records the frozen-signature stop reads (T108, spec 155).
+  const feedbackDirectory = inControl(join("features", slug, "feedback"));
   const write = (path: string, text: string): void => {
     mkdirSync(dirname(path), { recursive: true });
     writeFileSync(path, text);
@@ -2421,6 +2734,29 @@ export async function runFeature(launch: EngineLaunch): Promise<number> {
         // where they stand; the launch itself never fails on this.
       }
     }
+    // T105, T108 (spec 155) — the same reset sets the NOTICES of the phase
+    // attempts aside the same way (F155-FR-043): the red-gate notices of
+    // `features/<slug>/feedback/` move by rename into `feedback/reset-<at>/`.
+    // The streak of the frozen-signature stop is derived from the notices a
+    // listing of that directory names at its top level, so after the reset
+    // it reads none from before — and the first attempt after the reset
+    // writes `phase<N>.1.md` beside the set-aside ones, never over the
+    // notice of the attempt 1 before it.
+    const feedbackResetDirectory = inControl(
+      join("features", slug, "feedback", `reset-${atOfTheReset}`),
+    );
+    if (existsSync(feedbackDirectory)) {
+      try {
+        mkdirSync(feedbackResetDirectory, { recursive: true });
+        for (const name of readdirSync(feedbackDirectory)) {
+          if (name.startsWith("reset-")) continue;
+          renameSync(join(feedbackDirectory, name), join(feedbackResetDirectory, name));
+        }
+      } catch {
+        // Best effort, as above: a reset that cannot move the notices leaves
+        // them where they stand; the launch itself never fails on this.
+      }
+    }
     void setAsideBlockRecords(gatePorts, atOfTheReset);
   }
 
@@ -2494,6 +2830,350 @@ export async function runFeature(launch: EngineLaunch): Promise<number> {
       /* a failed write is counted and ignored by the projection (F144-FR-008) */
     }
   };
+
+  /* --- T062, T063 (spec 155) — the lever bound (F155-FR-020…-024) ------- */
+
+  // The configuration of spec 155 of this run, through the REAL merge. A
+  // configuration that cannot be read leaves the bound off with one line on
+  // the output stream, and the run goes on (F155-FR-007).
+  let rejections155: RejectionsConfiguration155;
+  try {
+    rejections155 = rejectionsConfigurationOf({
+      home: homedir(),
+      workdir,
+      environment: process.env,
+      // The harness's ruling copy (T015), where it gives one; else the shipped record.
+      ...(seams.rulingsRoot === undefined ? {} : { rulingsRoot: seams.rulingsRoot }),
+    });
+  } catch (error) {
+    // Nothing held: every switch reads off by default (F155-FR-001).
+    rejections155 = rejectionsConfigurationOfResolved(
+      resolveConfiguration({ environment: {} }),
+      {},
+    );
+    if (!parityProfile) {
+      say(
+        `[${slug}] configuration: the spec-155 configuration could not be read (${(error as Error).message}); every switch of spec 155 reads off`,
+      );
+    }
+  }
+  if (!parityProfile) for (const line of rejections155.warnings) say(`[${slug}] ${line}`);
+  const leverBoundLaunch = leverBoundLaunchOf(rejections155, loopConfig);
+
+  // The ledger of the kind `lever` (proposed, CQ-155-16): one record
+  // `specstride.lever-call/1` per critic-class call of this feature, under the
+  // feature's control directory, so the counts survive a relaunch and a
+  // resume reads them. Every record is validated at the boundary — before it
+  // is written and again as it is read — and a record that does not validate is
+  // never written and never counted (F155-FR-008, F155-FR-007).
+  const leverLedgerDir = inControl(join("features", slug, "lever"));
+  const validateLeverCall = new Ajv2020({ strict: true, allErrors: true }).compile(leverCallSchema);
+  type LeverCallRecord = {
+    readonly role: "diagnostician" | "critic";
+    readonly phase: number;
+    readonly attempt: number;
+    readonly outcome: "called" | "refused-cap" | "refused-bound" | "failed" | "quota-recall";
+    readonly countsAgainst: { readonly cap: number | null; readonly bound: number | null };
+    readonly signatureSource?: "test-ids" | "all-tasks" | undefined;
+    readonly signatureHash?: string | undefined;
+    readonly ruleId: string;
+  };
+  const leverLedger = {
+    /** Every valid record of the ledger, in write order. */
+    records: (): LeverCallRecord[] => {
+      if (!existsSync(leverLedgerDir)) return [];
+      const out: LeverCallRecord[] = [];
+      for (const name of readdirSync(leverLedgerDir).sort()) {
+        if (!name.endsWith(".json")) continue;
+        try {
+          const parsed: unknown = JSON.parse(readFileSync(join(leverLedgerDir, name), "utf8"));
+          if (validateLeverCall(parsed)) out.push(parsed as LeverCallRecord);
+        } catch {
+          // a record that cannot be read counts nothing (F155-FR-007)
+        }
+      }
+      return out;
+    },
+    /** Append one record; an invalid one is refused at the boundary and written nowhere. */
+    append: (record: Record<string, unknown>): number | null => {
+      if (!validateLeverCall(record)) {
+        if (!parityProfile) {
+          say(
+            `[${slug}] lever bound: a call record does not validate against specstride.lever-call/1 and is not written`,
+          );
+        }
+        return null;
+      }
+      mkdirSync(leverLedgerDir, { recursive: true });
+      const seq = readdirSync(leverLedgerDir).filter((n) => n.endsWith(".json")).length + 1;
+      writeFileSync(
+        join(leverLedgerDir, `${String(seq).padStart(6, "0")}.json`),
+        `${JSON.stringify(record)}\n`,
+      );
+      return seq;
+    },
+  };
+  /** The counts of the ledger kind `lever`: the calls that were MADE, by role, in all, and per attempt. */
+  const leverCountsOf = (): {
+    readonly total: number;
+    readonly byRole: Readonly<Record<string, number>>;
+    readonly byAttempt: Readonly<Record<string, number>>;
+  } => {
+    const byRole: Record<string, number> = {};
+    const byAttempt: Record<string, number> = {};
+    let total = 0;
+    for (const record of leverLedger.records()) {
+      if (record.outcome !== "called") continue;
+      total += 1;
+      byRole[record.role] = (byRole[record.role] ?? 0) + 1;
+      const key = `${String(record.phase)}.${String(record.attempt)}`;
+      byAttempt[key] = (byAttempt[key] ?? 0) + 1;
+    }
+    return { total, byRole, byAttempt };
+  };
+  // The phase and attempt the next optional call belongs to, set at the top of
+  // the rejection order the diagnostician is asked in.
+  let leverAttempt: { readonly phase: number; readonly ordinal: number } = { phase: 0, ordinal: 0 };
+  // The hard-cap stop the bound decided (LB-4), handed to the rejection order.
+  let leverHalt: { readonly ruleId: "LB-4"; readonly needs: string } | null = null;
+  const engineLeverBound: LeverBound155 = Object.freeze({
+    allow: (role) => {
+      const counts = leverCountsOf();
+      const attemptKey = `${String(leverAttempt.phase)}.${String(leverAttempt.ordinal)}`;
+      const usedOfTheAttempt = counts.byAttempt[attemptKey] ?? 0;
+      const usedOfTheRole = counts.byRole[role] ?? 0;
+      const bound = leverBoundLaunch.record.perAttempt[role];
+      const hard = roleCallsCeilingOf(rejections155.callCeilings, role);
+      const decision = leverBoundOf({
+        // Phase 13 — the ledger also serves the diagnostician cap and the
+        // signature source; with the bound's own switch off no bound is
+        // declared (LB-0) and every call is allowed, whatever the counts.
+        boundDeclared: leverBoundLaunch.on,
+        callIsOptional: role === "diagnostician",
+        roleCountBelowBound:
+          usedOfTheAttempt < bound && usedOfTheRole < (hard ?? Number.POSITIVE_INFINITY),
+        runCountBelowBound: counts.total < leverBoundLaunch.record.runBound.calls,
+        hardCeilingReached: hard !== null && counts.total >= hard,
+      });
+      if (decision.choice === "no-bound" || decision.choice === "allow") {
+        return Object.freeze({ allowed: true as const });
+      }
+      if (decision.choice === "budget-cap" && leverBoundLaunch.on) {
+        const needs = `the calls ceiling (${hard === null ? "none" : String(hard)}) is reached with ${String(counts.total)} calls; raise it and run resume (F155-FR-020)`;
+        leverHalt = { ruleId: "LB-4", needs };
+        leverLedger.append({
+          schema: "specstride.lever-call/1",
+          role,
+          phase: leverAttempt.phase,
+          attempt: leverAttempt.ordinal,
+          outcome: "refused-bound",
+          countsAgainst: { cap: hard, bound: usedOfTheAttempt },
+          ruleId: "LB-4",
+        });
+        return Object.freeze({ allowed: false, ruleId: "LB-4", warning: needs });
+      }
+      // LB-3 — the narrowing: the optional call is refused, a warning is
+      // written, nothing pauses and the run goes on (F155-FR-023).
+      const warning =
+        `lever bound LB-3: the optional ${role} call of phase ${String(leverAttempt.phase)} ` +
+        `attempt ${String(leverAttempt.ordinal)} is refused (bound ${String(bound)} per attempt, ` +
+        `${String(usedOfTheAttempt)} made); the run goes on`;
+      leverLedger.append({
+        schema: "specstride.lever-call/1",
+        role,
+        phase: leverAttempt.phase,
+        attempt: leverAttempt.ordinal,
+        outcome: "refused-bound",
+        countsAgainst: { cap: hard, bound: usedOfTheAttempt },
+        ruleId: "LB-3",
+      });
+      if (!parityProfile) say(`[${slug}] ${warning}`);
+      return Object.freeze({ allowed: false, ruleId: "LB-3", warning });
+    },
+    record: (call) => {
+      leverLedger.append({
+        schema: "specstride.lever-call/1",
+        role: call.role,
+        phase: call.phase,
+        attempt: call.ordinal,
+        // Phase 13 (T137) — the call is recorded as it ended: `called` where
+        // it was made and answered, `failed` where it was made and failed
+        // (F155-FR-049: a failed call writes no hint and only warns).
+        outcome: call.outcome ?? "called",
+        // Phase 13 (T141, T142) — against the cap where the cap is declared,
+        // against the bound where the bound is declared, else nothing.
+        countsAgainst: {
+          cap: capOn ? capValue : null,
+          bound: leverBoundLaunch.on ? leverBoundLaunch.record.perAttempt[call.role] : null,
+        },
+        // Phase 13 (T137, F155-FR-048) — the source of the signature the
+        // diagnostician was called for, and that signature's hash; a call of
+        // today's form (DS-3 `as-is`) carries neither (the schema's closed set).
+        ...(call.signatureSource === "test-ids" || call.signatureSource === "all-tasks"
+          ? { signatureSource: call.signatureSource, signatureHash: call.signatureHash ?? "" }
+          : {}),
+        // Phase 18 (T179, F155-FR-023, -066) — a re-call after a quota wait
+        // is recorded with its role and its outcome and counts 0 against the
+        // cap and the bound (data-model.md D3): it is not a `called` record,
+        // so `leverCountsOf` counts nothing for it.
+        ...(call.quotaRecall === true
+          ? { outcome: "quota-recall" as const, countsAgainst: { cap: 0, bound: 0 } }
+          : {}),
+        // DC-4 where only the cap (or the signature source) is on: the call
+        // was allowed and is counted; LB-2 where the bound is declared.
+        ruleId:
+          call.quotaRecall === true
+            ? (call.ruleId ?? (leverBoundLaunch.on ? "LB-1" : "LB-0"))
+            : leverBoundLaunch.on
+              ? "LB-2"
+              : "DC-4",
+      });
+    },
+  });
+  /* --- Phase 13 (spec 155, US5) — the moving signature and the cap --------- */
+
+  // The two switches of phase 13, as the configuration resolved them: each
+  // off by default and off under `parity` (F155-FR-001); the cap refuses `on`
+  // while its ruling CQ-155-24 is `null` (F155-FR-011).
+  const signatureSourceOn = rejections155.switches["loop.diagnostician.signatureSource"].on;
+  let capOn = rejections155.switches["loop.diagnostician.cap"].on;
+  // The cap in force: the `value` of CQ-155-24's ruling, narrowed by a project
+  // file (T018), never a literal here. A switch that reads on with no cap
+  // value has nothing to count against (a finite default, F155-FR-049): it
+  // reads off, and the configuration says so.
+  const capValue = rejections155.diagnosticianCap.value;
+  if (capOn && capValue === null) {
+    if (!parityProfile) {
+      say(
+        `[${slug}] configuration: \`loop.diagnostician.cap\` is asked on, but the ruling CQ-155-24 holds no \`value\` (the cap's default); the switch reads off (F155-FR-011, F155-FR-049)`,
+      );
+    }
+    capOn = false;
+  }
+  // The diagnostician calls MADE for a phase, from the ledger: the durable
+  // count the cap reads (it survives a relaunch and a resume reads it).
+  const diagnosticianCallsOf = (phase: number): readonly LeverCallRecord[] =>
+    leverLedger
+      .records()
+      .filter((record) => record.role === "diagnostician" && record.phase === phase);
+  // A call that was MADE, answered or failed: a call is a call against the
+  // cap (F155-FR-049).
+  const wasMade = (record: LeverCallRecord): boolean =>
+    record.outcome === "called" || record.outcome === "failed";
+  const madeOf = (records: readonly LeverCallRecord[]): number => records.filter(wasMade).length;
+  // The hash of the signature recorded as diagnosed for a phase: the one of
+  // the newest call the ledger holds for it — after EVERY call, whether or not
+  // it succeeded (B-0173) — `null` where none does.
+  const diagnosedHashOf = (phase: number): string | null => {
+    const made = diagnosticianCallsOf(phase).filter(
+      (record) => wasMade(record) && typeof record.signatureHash === "string",
+    );
+    return made.length === 0 ? null : (made[made.length - 1]!.signatureHash as string);
+  };
+  // T142 (F155-FR-049, -021) — the line of the cap at launch, beside the
+  // bound's line: a count and a multiplier, with the switch on only.
+  const capLine = capOn ? diagnosticianCapLineOf(capValue) : null;
+  if (capLine !== null) say(capLine);
+  // The allowance the bound gave the call the cap is asked about, kept so the
+  // order asks the bound ONCE per rejection (its refusal writes a record).
+  let boundAllowanceOfTheDiagnosis: LeverAllowance155 | null = null;
+  // T135 (F155-FR-048) — the markers the RULE of the diagnosis reads under
+  // `test-ids`: the phase's markers, with the one diagnosed read from the
+  // ledger (the hash of the newest made call's signature), `null` where the
+  // trigger's signature is not the one diagnosed. No trigger: today's markers.
+  const triggerMarkersOf = (
+    phase: number,
+    triggerSignature: string | undefined,
+  ): RecoveryMarkers => {
+    const markers = markersOf(phase);
+    if (triggerSignature === undefined) return markers;
+    return recoveryMarkers(phase, {
+      diagnosed: diagnosedHashOf(phase) === contentHash(triggerSignature) ? triggerSignature : null,
+      accelerated: markers.accelerated,
+    });
+  };
+  // T141 (F155-FR-049, -051) — the engine's own cap: the DC table over the
+  // ledger and the bound. A refusal writes a warning and a record, writes no
+  // hint (no call is made), enters no pause and ends nothing.
+  const engineDiagnosticianCap = (
+    phase: number,
+    facts: DiagnosticianCallFacts155 = { signatureDiagnosed: false },
+  ): DiagnosticianCallVerdict155 => {
+    const allowance = seams155.leverBound.allow("diagnostician");
+    boundAllowanceOfTheDiagnosis = allowance;
+    const records = diagnosticianCallsOf(phase);
+    const made = madeOf(records);
+    const cap = capOn ? capValue : null;
+    const decision = diagnosticianCapOf({
+      signatureDiagnosed: facts.signatureDiagnosed === true,
+      callsAtCap: cap !== null && made >= cap,
+      boundRefuses: !allowance.allowed,
+    });
+    if (decision.choice === "call") return Object.freeze({ call: true, ruleId: "DC-4" });
+    if (decision.choice === "refuse-bound") {
+      // DC-3 — the bound refused: its own record and warning stand (LB-3 or
+      // LB-4, phase 5); the cap adds nothing.
+      const ruleId = "ruleId" in allowance ? allowance.ruleId : "LB-0";
+      return Object.freeze({
+        call: false,
+        ruleId: "DC-3",
+        reason: `the lever bound refused the call (${ruleId})`,
+      });
+    }
+    // DC-2 — the cap of the phase is spent: the call is refused, a record and
+    // a warning say so, and the run goes on.
+    const warning =
+      `diagnostician cap DC-2: the diagnostician call of phase ${String(phase)} ` +
+      `attempt ${String(leverAttempt.ordinal)} is refused (cap ${String(cap)} calls per phase, ` +
+      `${String(made)} made); no hint is written; the run goes on`;
+    leverLedger.append({
+      schema: "specstride.lever-call/1",
+      role: "diagnostician",
+      phase,
+      attempt: leverAttempt.ordinal,
+      outcome: "refused-cap",
+      countsAgainst: {
+        cap,
+        bound: leverBoundLaunch.on ? leverBoundLaunch.record.perAttempt.diagnostician : null,
+      },
+      ruleId: "DC-2",
+    });
+    if (!parityProfile) say(`[${slug}] ${warning}`);
+    return Object.freeze({ call: false, ruleId: "DC-2", reason: warning });
+  };
+  // T135 (F155-FR-046) — the engine's source of the signature: the DS table
+  // over the kind of the rejection and the notice's digest.
+  const engineSignatureSourceOf = (
+    record: { readonly text: string },
+    kind: RejectionKind155,
+  ): SignatureSource155 =>
+    signatureSourceOf({
+      switchOn: true,
+      kind,
+      noticeYieldsIds:
+        kind === "gate-failed" && failingTestIdsOf(record.text).failingTestIds.length > 0,
+    }).source;
+  // A seam handed in wins (the trial harness and the seam guard, T032); else the
+  // engine's own bound where a switch reads it; else today's default (LB-0).
+  // The ledger is written behind a switch only (the kind `lever` is a proposal
+  // under CQ-155-16): the bound's, the cap's or the signature source's.
+  seams155 = seamsOf155({
+    ...seams,
+    ...(seams.leverBound !== undefined
+      ? {}
+      : leverBoundLaunch.on || capOn || signatureSourceOn
+        ? { leverBound: engineLeverBound }
+        : {}),
+    ...(seams.diagnosticianCallAllowed !== undefined || !capOn
+      ? {}
+      : { diagnosticianCallAllowed: engineDiagnosticianCap }),
+    ...(seams.signatureSourceOf !== undefined || !signatureSourceOn
+      ? {}
+      : { signatureSourceOf: engineSignatureSourceOf }),
+  });
+  // T063 (F155-FR-021, -024) — the line of the bound at launch, beside the
+  // configuration's lines; under `parity` and with the switch off, no line.
+  if (leverBoundLaunch.on && !parityProfile) say(boundLineOf(leverBoundLaunch.record));
 
   // T145 (feature 154, US7; F154-FR-061…-067) — the coordinator of the
   // SPECULATIVE unit, wired AFTER `emit` and `events` exist (the admission
@@ -2788,6 +3468,119 @@ export async function runFeature(launch: EngineLaunch): Promise<number> {
     planOfTheRun.manifests.flatMap(
       (manifest) => manifest.entries,
     ) as unknown as readonly ManifestEntry[];
+
+  /* --- T089 (spec 155) — THE MARKS: baseline capture and out of scope ----- */
+
+  // F155-FR-032 — under `loop.digest.marks` the runtime captures the failing
+  // set of the phase's declared gate commands on the phase's BASE TREE, once
+  // per base fingerprint (CQ-155-26 A; `captureTheBaseline`, T087), at the
+  // start of the phase's first attempt of the run; every later attempt of the
+  // phase reads that record, since the base of a phase does not move between
+  // its attempts (plan.md DQ-1). A capture that fails writes nothing and the
+  // read gives `not-captured` (F155-FR-007): the run goes on, the notice says
+  // so. The capture selects nothing and decides nothing (F155-FR-034): the
+  // gate of the attempt runs its full declared set on the workspace as before.
+  const marksOn = rejections155.switches["loop.digest.marks"].on;
+  /** The capture record of a phase, or `not-captured` — the seam's reading. */
+  const baselineOfThePhaseEngine = (phase: number): BaselineCapture155 | "not-captured" =>
+    readBaselineCapture(controlRoot, slug, phase);
+  /**
+   * F155-FR-033 — the write scopes of the phase's tasks, read through the
+   * canonical model the launch parsed the tasks with (`SpecPhase.writeScope`,
+   * the `scope:` line of the phase), never from the proposer's claim.
+   */
+  const writeScopesOfThePhaseEngine = (phase: number): readonly string[] =>
+    Object.freeze(phases.find((held) => held.number === phase)?.writeScope ?? []);
+  /** The phases whose first attempt of THIS run has started (one capture each). */
+  const phasesCapturedThisRun = new Set<number>();
+  const captureTheBaselineOfThePhase = async (phase: number): Promise<void> => {
+    if (phasesCapturedThisRun.has(phase)) return;
+    phasesCapturedThisRun.add(phase);
+    let outcome: BaselineCaptureOutcome;
+    try {
+      outcome = await captureTheBaseline(phase, {
+        feature: slug,
+        workdir,
+        controlRoot,
+        runId,
+        commands: gateCommandsOfThePhase(runPlan, phase),
+        profile: parityProfile ? "parity" : "default",
+        searchPath: searchPathAtLaunch,
+        existing: baselineOfThePhaseEngine(phase),
+      });
+    } catch (error) {
+      outcome = {
+        captured: "not-captured",
+        reason: error instanceof Error ? error.message : String(error),
+      };
+    }
+    if (parityProfile) return;
+    say(
+      outcome.captured === "captured"
+        ? `[${slug}] baseline captured: phase ${String(phase)}, ${String(outcome.record.commands.reduce((n, c) => n + c.failingTestIds.length, 0))} failing test(s) on the base tree (${relative(workdir, outcome.path)})`
+        : `[${slug}] baseline: not captured (phase ${String(phase)}: ${outcome.reason})`,
+    );
+  };
+  /** The failing set of a capture record, as one sorted list without repeats. */
+  const failingSetOf = (
+    capture: BaselineCapture155 | "not-captured",
+  ): readonly string[] | "not-captured" => {
+    if (capture === "not-captured") return "not-captured";
+    return Object.freeze(
+      [
+        ...new Set(
+          capture.commands.flatMap((command) => command.failingTestIds as readonly string[]),
+        ),
+      ].sort(),
+    );
+  };
+  // A seam handed in wins (the trial harness and the seam guard, T032); else,
+  // where the marks are on, the engine's own capture and write scopes. With
+  // the marks off the defaults stand: `not-captured`, no scope, nothing read.
+  if (marksOn && seams.baselineOfThePhase === undefined) {
+    seams155 = seamsOf155({
+      ...seams,
+      baselineOfThePhase: baselineOfThePhaseEngine,
+      writeScopesOfThePhase: writeScopesOfThePhaseEngine,
+    });
+  }
+
+  /* --- T097, T098 (spec 155) — the diagnostician's reduced input (F155-FR-030) */
+
+  // Under answer A of CQ-155-04 the diagnostician receives the digest of a
+  // gate-death notice reduced to its failing test ids and exit codes, and no
+  // marker line, tail or stream text: in its current feedback and in every
+  // gate-death entry of its rejection history (F117-FR-022 as amended). The
+  // ids are the canonical list of `failingTestIdsOf`, each as the runner
+  // printed it. A record of another kind (a critic's verdict, a MALFORMED
+  // reply, a commit block) and a notice without a digest pass as today.
+  const idsOnlyOn = rejections155.switches["loop.diagnostician.idsOnly"].on;
+  const digestReaders155: DigestReaderForReduction = {
+    failingTestIdsOf,
+    idOfMarkerLine,
+  };
+  const reducedGateDeathOf = (record: string): string | null =>
+    noticeKindOf(record) === "gate-failed"
+      ? reducedForTheDiagnostician(record, digestReaders155)
+      : null;
+  // A seam handed in wins (the seam guard, T032); else, where the switch is
+  // on, the engine's own reduction. With the switch off the default stands:
+  // the diagnostician reads the feedback record as it is.
+  if (idsOnlyOn && seams.diagnosticianInputOf === undefined) {
+    seams155 = seamsOf155({
+      ...seams,
+      diagnosticianInputOf: (record: string): string => reducedGateDeathOf(record) ?? record,
+    });
+  }
+
+  /* --- T108 (spec 155) — the frozen-signature stop (F155-FR-037, -043) --- */
+
+  // The switch `loop.stop.frozenSignature` (off by default and under
+  // `parity`; it refuses `on` while CQ-155-03, -16, -20 and -21 are open,
+  // T016). K comes through the narrowing reader of T018: the default 3,
+  // lowered by a project file and never raised (F155-FR-036, -010).
+  const frozenSignatureOn = rejections155.switches["loop.stop.frozenSignature"].on;
+  const frozenSignatureK = rejections155.frozenSignatureK.value ?? FROZEN_SIGNATURE_K_DEFAULT;
   if (recordedLoop === undefined || recordedLoop.strategy === "micro") {
     for (const phase of phases.map((held) => held.number)) {
       const { hash } = writeCheckManifest({
@@ -3577,7 +4370,6 @@ export async function runFeature(launch: EngineLaunch): Promise<number> {
       write(ledgerPath, JSON.stringify(ledger));
     },
   });
-  const feedbackDirectory = inControl(join("features", slug, "feedback"));
   const feedback = new Map<number, { ordinal: number; text: string; live: boolean }[]>();
   // A resume reads the feedback of the attempts before it from the disk.
   for (const name of existsSync(feedbackDirectory) ? readdirSync(feedbackDirectory).sort() : []) {
@@ -3593,6 +4385,242 @@ export async function runFeature(launch: EngineLaunch): Promise<number> {
     held.sort((left, right) => left.ordinal - right.ordinal);
     feedback.set(phase, held);
   }
+
+  /* --- T108 (spec 155) — the key of a notice and the streak of a phase ----- */
+  // The two ruling rows the key reads (KY-3 by CQ-155-20, the flaky ids by
+  // CQ-155-21), from the ruling record in force — the harness's copy where
+  // the `rulingsRoot` seam gives one, else the shipped record.
+  const noticeKeyRulings155: NoticeKeyRulings = Object.freeze({
+    "CQ-155-20": rulingOf("CQ-155-20", rulingsRootOfTheSeams())?.answer ?? null,
+    "CQ-155-21": rulingOf("CQ-155-21", rulingsRootOfTheSeams())?.answer ?? null,
+  });
+  // The key of the notice of one attempt (`keyOf` over the KY table): the
+  // notice is read from the control plane — the DURABLE record, never the
+  // text held in memory — with the marks it prints (`marks: …`, D4's text
+  // form, where `loop.digest.marks` is on) and the ruling record. A notice
+  // that is not there gives `null`: nothing is invented.
+  const keyOfTheNotice = (phase: number, ordinal: number): NoticeKey155 | null => {
+    const file = inControl(
+      join("features", slug, "feedback", `phase${String(phase)}.${String(ordinal)}.md`),
+    );
+    if (!existsSync(file)) return null;
+    const text = readFileSync(file, "utf8");
+    if (noticeKindOf(text) !== "gate-failed") return null;
+    const digest = failingTestIdsOf(text);
+    return keyOf(digest, marksOfTheNoticeText(text), noticeKeyRulings155, text);
+  };
+  // The streak of the phase from its durable notices: the names the
+  // `feedback/` directory holds at its top level (`noticeOrdinalsOf`; the
+  // `reset-<at>/` directory of `--reset-counts` names none, F155-FR-043), up
+  // to and including the ordinal of this rejection, each read for its kind.
+  const streakRecordsOf = (phase: number, upTo: number): readonly StreakRecord[] =>
+    noticeOrdinalsOf(existsSync(feedbackDirectory) ? readdirSync(feedbackDirectory) : [], phase)
+      .filter((ordinal) => ordinal <= upTo)
+      .map((ordinal) => {
+        const text = readFileSync(
+          join(feedbackDirectory, `phase${String(phase)}.${String(ordinal)}.md`),
+          "utf8",
+        );
+        return { ordinal, kind: noticeKindOf(text), text };
+      });
+  // The seam of the order (`limits.ts` `frozenStreakOf`): the FS table over
+  // the notices. With the switch off it is `continue` on every call, so the
+  // order is exactly as before (the seam guard, T032).
+  const frozenStreakOfThePhase = (facts: {
+    readonly phase: number;
+    readonly ordinal: number;
+    readonly kind: string;
+  }) => {
+    if (!frozenSignatureOn || facts.kind !== "gate-failed") return FROZEN_STREAK_CONTINUE;
+    const records = streakRecordsOf(facts.phase, facts.ordinal);
+    // The newest record is this rejection's own notice; where it is not
+    // (the notice of the attempt is missing), the newest attempt is not a
+    // gate death with a key: continue (FS-1).
+    if (records.length === 0 || records[records.length - 1]!.ordinal !== facts.ordinal) {
+      return FROZEN_STREAK_CONTINUE;
+    }
+    const verdict = frozenSignatureOf({
+      switchOn: true,
+      records,
+      k: frozenSignatureK,
+      keyOf: (record) => seams155.keyOfTheNotice(facts.phase, record.ordinal),
+    });
+    return verdict.choice === "continue"
+      ? FROZEN_STREAK_CONTINUE
+      : Object.freeze({
+          choice: "end-phase" as const,
+          ruleId: verdict.ruleId,
+          key: verdict.key,
+          k: verdict.k,
+          firstOrdinal: verdict.firstOrdinal,
+          lastOrdinal: verdict.lastOrdinal,
+        });
+  };
+  // T117 (spec 155) — the dependencies of a phase as the canonical model
+  // reads them from the task list's specstride line (F154-FR-056): the
+  // declared list, where the phase declares one. A phase that declares NONE
+  // (`depends-on: []`) is independent BY DECLARATION — the form the fixtures
+  // of spec 155 declare independence with (FX-155-FROZEN's phase 2,
+  // FX-155-DEPS's phase 3, F155-SC-010). PQ-3's implicit dependency on the
+  // phase before it is the validation queue's rule for the parallel loop of
+  // feature 154 and is NOT applied to this admission: applied here, no phase
+  // after a frozen one would ever run, and the run would not "go on" (US4).
+  const dependenciesOfThePhase = (phase: number): readonly number[] => {
+    const declared = phases.find((one) => one.number === phase)?.dependsOn ?? [];
+    return declared.length > 0 ? effectiveDependenciesOf({ phase, dependsOn: declared }) : [];
+  };
+  // The seam of the run loop (T116): PA-1 skips a phase an effective
+  // dependency of which ended blocked or skipped, emits `phase.skipped` with
+  // the reason and names the line; PA-2 lets it run.
+  const phaseAdmissionOfTheRun = (
+    phase: number,
+    ended: readonly EndedPhaseOf155[],
+  ): PhaseAdmissionOf155 => {
+    const admission = admissionOfPhase(phase, dependenciesOfThePhase(phase), ended);
+    if (admission === "run") return admission;
+    const blockedDependencies = blockedOrSkippedDependenciesOf(
+      dependenciesOfThePhase(phase),
+      ended,
+    );
+    emit("phase.skipped", {
+      phase,
+      reason: admission.skip,
+      ruleId: "PA-1",
+      prerequisite: blockedDependencies,
+    });
+    say(
+      `[${slug}] phase ${String(phase)} skipped (${PREREQUISITE_BLOCKED}, PA-1): ` +
+        `it depends on phase ${blockedDependencies.join(", ")}, which ended without an approval`,
+    );
+    return admission;
+  };
+  // A seam handed in wins (the trial harness and the seam guard); else, where
+  // the switch is on, the engine's own key. With the switch off the default
+  // stands: no notice is keyed.
+  if (frozenSignatureOn && seams.keyOfTheNotice === undefined) {
+    seams155 = seamsOf155({ ...seams, keyOfTheNotice: keyOfTheNotice });
+  }
+  // T118 (spec 155) — the end of a run with a frozen phase, READ from the
+  // ruling record in force (the harness's copy where the `rulingsRoot` seam
+  // gives one): CQ-155-03, a row of the record, gives the blocked reason (A:
+  // the proposed `frozen-signature`; B: the existing reason the row names);
+  // CQ-155-02 is answered A by the owner in spec.md "Clarifications" and is
+  // no row of the shipped record (D13 lists CQ-155-03 alone for this switch),
+  // so the stop reason is the proposed `frozen_signature` — the member that
+  // answer rules. Both are proposals of §E.2/§E.3 until the owner versions
+  // them (CQ-155-22) and appear only behind the switch, which is off by
+  // default and under `parity`.
+  const rulingOfTheFrozenEnd = rulingOf("CQ-155-03", rulingsRootOfTheSeams());
+  const frozenEnd: FrozenEnd = frozenEndOf(
+    null,
+    rulingOfTheFrozenEnd?.answer ?? null,
+    rulingOfTheFrozenEnd as never,
+  );
+  // T111 (spec 155) — the trail of the stop (`specstride.frozen-streak/1`,
+  // data-model.md D7): written ONCE, before the phase outcome returns, to
+  // `features/<slug>/stops/phase<N>.json` on the control plane, and validated
+  // at the boundary (F155-FR-008): a trail that does not validate is not
+  // written as the record — the run still ends the phase blocked, with a
+  // warning, and goes on (F155-FR-007). The streak itself is never stored: the
+  // trail names it (the key, K, the first and last ordinal) over the durable
+  // notices, one gist line per attempt of the streak in the form of
+  // F101-FR-014's rejection trail, with the marks the notices print (D4) and
+  // the three decisions that are the owner's.
+  const validateFrozenStreak = new Ajv2020({ strict: true, allErrors: true }).compile(
+    frozenStreakSchema,
+  );
+  // The one ingress of the run (F101-FR-029), in the shape the trail line of
+  // core reads: the gist is critic-class outside text.
+  const trailIngress: Ingress = {
+    enter: (text) => {
+      const result = ingress.document(text, 4096);
+      return result.dropped
+        ? { text: "", dropped: true, mark: "content dropped: the redactor cannot run" }
+        : { text: result.text };
+    },
+  };
+  type FrozenStreakTrail = {
+    readonly schema: "specstride.frozen-streak/1";
+    readonly phase: number;
+    readonly key:
+      | { readonly failingTestIds: readonly string[]; readonly exitCodes: readonly number[] }
+      | { readonly bareNoticeHash: string };
+    readonly k: number;
+    readonly firstOrdinal: number;
+    readonly lastOrdinal: number;
+    readonly marks?: Readonly<Record<string, readonly string[]>>;
+    readonly decisions: readonly ["amend", "split", "refuse"];
+    readonly trail: readonly string[];
+    readonly outcome: "blocked";
+    readonly stopReason: string;
+    readonly ruleId: "FS-2";
+  };
+  const writeTheFrozenStreakTrail = (
+    phase: number,
+    streak: {
+      readonly ruleId: string;
+      readonly key: string;
+      readonly k: number;
+      readonly firstOrdinal: number;
+      readonly lastOrdinal: number;
+    },
+  ): { readonly path: string; readonly stopReason: string; readonly written: boolean } => {
+    const notices = streakRecordsOf(phase, streak.lastOrdinal);
+    // The key as the KY table gave it to the newest notice of the streak: the
+    // failing ids with the exit codes, or the hash of a bare notice's bytes.
+    const newest = seams155.keyOfTheNotice(phase, streak.lastOrdinal);
+    const withAKey = newest !== null && newest.key !== null ? newest : undefined;
+    const key: FrozenStreakTrail["key"] =
+      withAKey?.ruleId === "KY-3A"
+        ? { bareNoticeHash: withAKey.key.replace(/^bytes:/u, "") }
+        : withAKey?.ruleId === "KY-1" || withAKey?.ruleId === "KY-2"
+          ? { failingTestIds: withAKey.ids, exitCodes: withAKey.exitCodes }
+          : // Unreachable for an FS-2 verdict (the newest notice carried the
+            // key the streak counted); the empty key keeps the record valid.
+            { failingTestIds: [], exitCodes: [] };
+    // The marks per failing id, where the notices print them (D4's text form).
+    const marks: Record<string, string[]> = {};
+    for (const record of notices) {
+      if (record.ordinal < streak.firstOrdinal || record.text === undefined) continue;
+      for (const [id, held] of Object.entries(marksOfTheNoticeText(record.text))) {
+        for (const mark of held) {
+          (marks[id] ??= []).push(mark);
+        }
+      }
+    }
+    const trail: FrozenStreakTrail = {
+      schema: "specstride.frozen-streak/1",
+      phase,
+      key,
+      k: streak.k,
+      firstOrdinal: streak.firstOrdinal,
+      lastOrdinal: streak.lastOrdinal,
+      ...(Object.keys(marks).length === 0 ? {} : { marks }),
+      decisions: ["amend", "split", "refuse"],
+      trail: notices
+        .filter((record) => record.ordinal >= streak.firstOrdinal)
+        .map((record) =>
+          rejectionTrailLine(
+            { ordinal: record.ordinal, gist: gistOf(record.text ?? "", phase) },
+            trailIngress,
+          ).trim(),
+        ),
+      outcome: "blocked" as const,
+      stopReason: frozenEnd.stopReason,
+      ruleId: "FS-2" as const,
+    };
+    const path = inControl(join("features", slug, "stops", `phase${String(phase)}.json`));
+    if (!validateFrozenStreak(trail)) {
+      const errors = JSON.stringify(validateFrozenStreak.errors);
+      say(
+        `[${slug}] warning: the frozen-streak trail of phase ${String(phase)} does not validate; ` +
+          `not written (F155-FR-007): ${errors}`,
+      );
+      return { path, stopReason: frozenEnd.stopReason, written: false };
+    }
+    write(path, `${JSON.stringify(trail, null, 2)}\n`);
+    return { path, stopReason: frozenEnd.stopReason, written: true };
+  };
 
   /* --- the redactor: the prompt of the critic and the commit share it - */
 
@@ -3666,6 +4694,72 @@ export async function runFeature(launch: EngineLaunch): Promise<number> {
       .filter((record) => record.live)
       .sort((left, right) => left.ordinal - right.ordinal)
       .map((record) => `attempt:${String(phase)}:${String(record.ordinal)}:1:feedback`);
+
+  // T149 (spec 155, F155-FR-053) — the DIGEST of the newest red-gate notice of
+  // the phase, for the handoff of the next pass: the marker lines as the
+  // notice prints them under `Failing assertions / tests:`, and the failing
+  // ids (`failingTestIdsOf`; for a `v1` notice whose marker section is empty
+  // the `not ok` titles of its tail, `namedFailingTestsOf` — research L-5).
+  // Only a red-gate notice (`gate-failed`) is read: a critic's verdict is not
+  // a digest. Built only with BOTH switches on.
+  const handoffOutputOn =
+    loopConfig.ledgerHandoff && rejections155.switches["loop.feedback.handoffOutput"].on;
+  const handoffDigestOfThePhase = (phase: number): HandoffDigest | undefined => {
+    if (!handoffOutputOn) return undefined;
+    const newest = (feedback.get(phase) ?? [])
+      .filter((record) => record.live && noticeKindOf(record.text) === "gate-failed")
+      .sort((left, right) => left.ordinal - right.ordinal)
+      .at(-1);
+    if (newest === undefined) return undefined;
+    const digest = failingTestIdsOf(newest.text);
+    const markerLines: string[] = [];
+    let inMarkers = false;
+    for (const line of newest.text.split(/\r?\n/)) {
+      if (line.trim() === "Failing assertions / tests:") {
+        inMarkers = true;
+        continue;
+      }
+      if (!inMarkers) continue;
+      if (line.trim() === "") continue; // the blank line after the heading
+      const listed = /^- `(.*)`$/.exec(line);
+      if (listed === null) break; // the next heading: the list is over
+      markerLines.push(listed[1]!);
+    }
+    const failingIds =
+      digest.failingTestIds.length > 0
+        ? digest.failingTestIds
+        : namedFailingTestsOf(newest.text).ids;
+    return { markerLines, failingIds };
+  };
+
+  // T153 (spec 155, F155-FR-054) — the DOCUMENTATION files the phase's tasks
+  // name, read through the CANONICAL MODEL (`phases`, the task texts as the
+  // adapter parsed them): the paths with a documentation extension that are
+  // files of the workspace, at most 12 (`namedDocsPaths`). With the switch
+  // `loop.feedback.groundingDocs` off (and always under `parity`) the list is
+  // empty and the critic prompt is today's.
+  const groundingDocsOn = rejections155.switches["loop.feedback.groundingDocs"].on;
+  const docsPathsOfThePhase = (phase: number): readonly string[] =>
+    groundingDocsOn
+      ? namedDocsPaths(
+          (phases.find((p) => p.number === phase)?.tasks ?? []).map((task) => task.text),
+          workdir,
+          nodeFileReader(),
+        )
+      : [];
+  // The block the critic is given: the grounding snapshot of those paths
+  // ALONE (today's paths reach the default critic through the per-task
+  // evidence), under the snapshot's own budget (`excerpt.ts`). Empty where no
+  // docs path exists: the prompt then carries no block at all.
+  const docsGroundingOfThePhase = (phase: number): string => {
+    const docsPaths = docsPathsOfThePhase(phase);
+    if (docsPaths.length === 0) return "";
+    const snapshot = buildGroundingSnapshot(
+      { phaseEvidence: "", sectionText: "", docsPaths },
+      { workdir, io: nodeFileReader() },
+    );
+    return `\n${DOCS_GROUNDING_HEADING}\n${snapshot.text}`;
+  };
 
   // F153-FR-048/051 — the tasks of the phase with the paths their texts cite
   // (the canonical model only), and the priority paths of the pins read from
@@ -4062,18 +5156,26 @@ export async function runFeature(launch: EngineLaunch): Promise<number> {
     phase: number,
     ordinal: number,
     signature: string,
+    call155?: { readonly signature: string; readonly source: SignatureSource155 },
   ): Promise<void> => {
     const records = feedback.get(phase) ?? [];
     const newest = records[records.length - 1];
     const sessionId = randomUUID();
+    // T135 (F155-FR-048, -050) — under `test-ids` the rule of the diagnosis
+    // reads the TRIGGER's signature and the one the ledger holds as diagnosed;
+    // the markers of the phase stay in the task-id space the accelerator
+    // reads (the signature feeds the diagnostician's trigger only).
+    const triggerCall = call155?.source === "test-ids" ? call155 : undefined;
+    const ruleSignature = triggerCall?.signature ?? signature;
+    const ruleMarkers = triggerMarkersOf(phase, triggerCall?.signature);
     // F153-FR-035 (T123) — the timed pair of the diagnosis opens only where
     // the diagnosis rule says one is due, so an opener always meets its
     // closer (F111-FR-004). The provider is the provider of the role plan.
     const diagnosisDue = theDiagnosisRule({
       enabled: theDiagnosticianIsEnabled(process.env.SPECSTRIDE_DIAGNOSTICIAN),
       feedbackExists: records.length > 0,
-      signature,
-      markers: markersOf(phase),
+      signature: ruleSignature,
+      markers: ruleMarkers,
     });
     if (diagnosisDue) {
       // Row 41 of the projection table (recovery.triggered →
@@ -4094,12 +5196,12 @@ export async function runFeature(launch: EngineLaunch): Promise<number> {
         {
           phase,
           ordinal,
-          signature,
+          signature: ruleSignature,
           feedbackExists: records.length > 0,
           ...(process.env.SPECSTRIDE_DIAGNOSTICIAN === undefined
             ? {}
             : { diagnosticianSwitch: process.env.SPECSTRIDE_DIAGNOSTICIAN }),
-          markers: markersOf(phase),
+          markers: ruleMarkers,
           entry: diagnosticianEntry,
           // The weaker proof for the dsh path (no initial record): the adapter
           // pins the version, runs the preflight and the tool-less flag set.
@@ -4124,10 +5226,20 @@ export async function runFeature(launch: EngineLaunch): Promise<number> {
             phase,
             ordinal,
             phaseEvidence: readIfThere(evidencePathOf(phase)),
-            feedback: newest?.text ?? "",
-            history: records.map(
-              (record) => `attempt ${String(record.ordinal)}: ${gistOf(record.text, phase)}`,
-            ),
+            // T097 (spec 155, F155-FR-030) — the feedback that led to this
+            // diagnosis through the `diagnosticianInputOf` seam: the identity
+            // by default; under `loop.diagnostician.idsOnly` a gate-death
+            // record reduced to its failing test ids and exit codes.
+            feedback: seams155.diagnosticianInputOf(newest?.text ?? ""),
+            // T098 (spec 155, F155-FR-030, F117-FR-022) — each entry of the
+            // rejection history through the same seam. A record the seam left
+            // as it is keeps today's entry (its gist, F101-FR-022); a record
+            // the seam reduced (a gate death under the switch) stands whole:
+            // its ids and exit codes, which the gist would cut to one line.
+            history: records.map((record) => {
+              const view = seams155.diagnosticianInputOf(record.text);
+              return `attempt ${String(record.ordinal)}: ${view === record.text ? gistOf(view, phase) : view}`;
+            }),
             files: filesForTheDiagnostician(phase),
             phaseSection: sectionOf(phase),
             blockSet: "new",
@@ -4182,7 +5294,15 @@ export async function runFeature(launch: EngineLaunch): Promise<number> {
             // (`gates/GATE<N>-HINT.md` under parity; the port's recovery
             // directory elsewhere) — `hintPathOf` carries the split.
             write(hintPathOf(phase), text),
-          writeMarkers: writeMarkersOf(phase),
+          // The module records its signature as diagnosed (B-0173): under
+          // `test-ids` the marker keeps F101-FR-019's signature of the
+          // feedback, so the accelerated attempt narrows to task ids as today.
+          writeMarkers: (next: RecoveryMarkers) =>
+            writeMarkersOf(phase)(
+              triggerCall === undefined
+                ? next
+                : recoveryMarkers(phase, { ...next, diagnosed: signature }),
+            ),
           emit: (name: string, data: Readonly<Record<string, unknown>>) => emit(name, data),
           writeLine: say,
           // Row 21 of annex X §X.7 — under the `parity` profile the failed call
@@ -4244,6 +5364,27 @@ export async function runFeature(launch: EngineLaunch): Promise<number> {
         });
       }
       throw error;
+    }
+    // T137 (spec 155, F155-FR-048, -023) — each call is recorded as a
+    // `specstride.lever-call/1` in the ledger, validated at the boundary:
+    // with the source of the signature it was called for and that signature's
+    // hash (`test-ids` or `all-tasks`; a call of today's form, DS-3, carries
+    // neither — the schema's closed set), `called` or `failed` as it ended.
+    // The bound's default records nothing, so a run with no lever switch on
+    // writes no record (T032, T034).
+    if (outcome.called && call155 !== undefined) {
+      seams155.leverBound.record({
+        role: "diagnostician",
+        phase,
+        ordinal,
+        ...(outcome.failure === undefined ? {} : { outcome: "failed" as const }),
+        ...(call155.source === "as-is"
+          ? {}
+          : {
+              signatureSource: call155.source,
+              signatureHash: contentHash(call155.signature),
+            }),
+      });
     }
     // The tree the diagnosis saw, for the staleness check of the accelerated
     // retry: the narrowed prompt is only honest on the tree it was made for.
@@ -4312,6 +5453,11 @@ export async function runFeature(launch: EngineLaunch): Promise<number> {
   }
   const commitGateRules = commitGateLaunch.rules;
   const commitGateRuleDataHash = commitGateLaunch.hash;
+  // T173 (feature 155, F155-FR-063) — whether the fixture exemption of the
+  // rule data is READ: the switch `commitGate.fixtureExemption`, as resolved.
+  // The rule itself is in the hashed data either way (F152-FR-017); off, the
+  // gate decides as before, and `specstride scan` reports the hit regardless.
+  const commitGateFixtureExemption = rejections155.switches["commitGate.fixtureExemption"].on;
   // T134/T142 (F152-FR-017) — the run record (`run:<runId>:snapshot`,
   // annex B §B.12) pins the canonical hash of the rule data in force at the
   // launch, beside the source hashes. Written once, at the launch, before
@@ -4351,7 +5497,70 @@ export async function runFeature(launch: EngineLaunch): Promise<number> {
       recordedHash: commitGateLaunch.hash,
       hashNow: commitGateRulesHashNow(workdir, commitGateReadFile, commitGateEngineFile),
     },
+    // T158 — every declared oracle, its pinned hash against the file now.
+    ...(pinnedOracles.length === 0
+      ? {}
+      : {
+          oracles: pinnedOracles.map((one) => ({
+            path: one.path,
+            recordedHash: one.expectedSha256,
+            hashNow: hashSourceFile("spec", join(workdir, one.path)).contentHash,
+          })),
+        }),
   });
+  // T158 (feature 155, F155-FR-055) — the declared oracles. With the switch
+  // `loop.feedback.oracle` on, the plan's declarations are read at the
+  // launch through the ONE reader the completion of the launch contract
+  // uses (`declaredOraclesOf` + `oracleDeclarationOf` of the pipeline), so
+  // the engine and the contract pin the SAME hash of the SAME declared
+  // content; the pin is written once on the control plane
+  // (`features/<slug>/oracles/launch.json`, the `specstride.oracle-declaration/1`
+  // records) and is never rewritten by a pass. Each declared path is then a
+  // watched source at every pass start: a change of the file halts the run
+  // as a changed source does. No command is added (XIV).
+  const oracleSwitchOn = rejections155.switches["loop.feedback.oracle"].on;
+  const validateOracleDeclaration = new Ajv2020({ strict: true, allErrors: true }).compile(
+    oracleDeclarationSchema,
+  );
+  const pinnedOracles: readonly OracleDeclarationRecord[] = (() => {
+    if (!oracleSwitchOn) return [];
+    const planFile = join(featureDirectory, "plan.md");
+    let planText: string;
+    try {
+      planText = readFileSync(planFile, "utf8");
+    } catch {
+      return [];
+    }
+    const records = declaredOraclesOf(
+      planText,
+      relative(workdir, planFile).split(sep).join("/"),
+    ).map(oracleDeclarationOf);
+    if (records.length === 0) return [];
+    if (!records.every((one) => validateOracleDeclaration(one))) {
+      say(
+        `[${slug}] warning: a declared oracle does not validate against ${DECLARED_ORACLE_DECLARATION_SCHEMA}; ` +
+          `none is pinned or watched (F155-FR-007)`,
+      );
+      return [];
+    }
+    try {
+      write(
+        inControl(join("features", slug, "oracles", "launch.json")),
+        `${JSON.stringify(records, null, 2)}
+`,
+      );
+    } catch (cause) {
+      say(
+        `[${slug}] warning: the pinned oracles could not be written (${String(cause)}); ` +
+          `they are still watched for this run (F155-FR-007)`,
+      );
+    }
+    say(
+      `[${slug}] oracles: pinned ${String(records.length)} declared oracle(s): ` +
+        records.map((one) => one.path).join(", "),
+    );
+    return records;
+  })();
   const reasonOfTheRule = (rule: string): string =>
     commitGateRules.rules.find((candidate) => candidate.rule === rule)?.reason ?? "";
   // T078 — the corrective feedback of a blocked attempt goes through the same
@@ -4455,26 +5664,53 @@ export async function runFeature(launch: EngineLaunch): Promise<number> {
           lineIsAdded: isAddedLine,
         },
       );
+      // T176 (feature 155, F155-FR-063) — where the fixture exemption is
+      // READ, a hit the engine's scoped rule exempts is no block here either:
+      // the decision is the rule data's, on every path of the gate. With the
+      // switch off the raw decision stands, untouched (F155-FR-001).
+      const blockingHits =
+        commitGateFixtureExemption === true
+          ? scan.hits.filter((hit) => {
+              // The hit's kind, read off the fields the scan sets (as the
+              // gate's `kindOf` reads them).
+              const matched =
+                hit.unreadable === true || hit.line === 0
+                  ? ("unreadable" as const)
+                  : hit.registeredSecret === true
+                    ? ("registered-secret" as const)
+                    : ("pattern" as const);
+              return (
+                exemptRuleOf(
+                  matched === "pattern"
+                    ? { matched, pattern: hit.pattern ?? "", file: hit.file }
+                    : { matched, file: hit.file },
+                  commitGateRules,
+                  { fixtureExemption: true },
+                ) === null
+              );
+            })
+          : scan.hits;
+      const blocked = blockingHits.length > 0;
       if (timed)
         emit(COMMIT_GATE_ENDED_EVENT_TYPE, {
           phase,
           attempt,
           step,
           durationMs: Date.now() - startedAt,
-          outcome: scan.blocked ? "blocked" : "clear",
-          hits: scan.hits.length,
+          outcome: blocked ? "blocked" : "clear",
+          hits: blockingHits.length,
         });
-      if (scan.blocked) {
+      if (blocked) {
         commitsBlocked += 1;
         // T160 — the safety-net count rises with the switch OFF only; with the
         // switch on, the step-6 path is defensive and a void (a later phase)
         // raises this count, never the pre-commit scan here.
         if (!commitBackpressureOn) commitsLeftUncommitted += 1;
         say(
-          `[${slug}] commit blocked: possible secret in ${[...new Set(scan.hits.map((hit) => hit.file))].join(", ")}`,
+          `[${slug}] commit blocked: possible secret in ${[...new Set(blockingHits.map((hit) => hit.file))].join(", ")}`,
         );
       }
-      return scan as never;
+      return { ...scan, blocked, hits: blockingHits } as never;
     },
   };
 
@@ -4520,9 +5756,10 @@ export async function runFeature(launch: EngineLaunch): Promise<number> {
     const blockedHits = scan.hits.flatMap((hit) => {
       const rule = blockingRuleOf(
         hit.matched === "pattern"
-          ? { matched: hit.matched, pattern: hit.pattern ?? "" }
-          : { matched: hit.matched },
+          ? { matched: hit.matched, pattern: hit.pattern ?? "", file: hit.file }
+          : { matched: hit.matched, file: hit.file },
         commitGateRules,
+        { fixtureExemption: commitGateFixtureExemption },
       );
       return rule === null ? [] : [{ rule, file: hit.file, line: hit.line }];
     });
@@ -5332,6 +6569,11 @@ export async function runFeature(launch: EngineLaunch): Promise<number> {
             plan: remainingUnitsOf(phase),
             ...(killOfTheHandoff !== undefined ? { kill: killOfTheHandoff } : {}),
             feedbackPointers: feedbackPointersOf(phase),
+            // T149 (spec 155, F155-FR-053) — the digest beside the pointer,
+            // with both switches on; absent otherwise (today's handoff).
+            ...(handoffDigestOfThePhase(phase) === undefined
+              ? {}
+              : { digest: handoffDigestOfThePhase(phase) }),
             treeFingerprint: workingTreeFingerprint(workdir),
             maxBytes: loopConfig.handoffMaxBytes,
             path: inControl(join("features", slug, "handoff.md")),
@@ -5975,6 +7217,10 @@ export async function runFeature(launch: EngineLaunch): Promise<number> {
     let acceleratedAfterBracket: string | undefined;
     let loopResult: Awaited<ReturnType<typeof runThePassLoopWith>> | undefined;
 
+    // T089 (spec 155) — the baseline capture at the start of a phase's first
+    // attempt, for each new base fingerprint (F155-FR-032; CQ-155-26 A).
+    if (marksOn) await captureTheBaselineOfThePhase(phase);
+
     if (kindOfThisAttempt === "accelerated") {
       // The tree check of the recovery cycle: the narrowed prompt is only
       // honest on the tree the diagnosis saw. Where the tree changed since —
@@ -6265,7 +7511,12 @@ export async function runFeature(launch: EngineLaunch): Promise<number> {
     // to its row's exit and stop reason, and the run rests blocked on a human.
     if (theLoopResult.exit_code === 3 && theLoopResult.blocked?.reason === "source-changed") {
       const row = blockedReasonRow("source-changed");
-      const needs = `the commit-gate rule data changed: ${theLoopResult.blocked.file}`;
+      const changed = theLoopResult.blocked.file;
+      const needs =
+        typeof changed === "string" && changed.startsWith("oracle:")
+          ? `the declared oracle changed: ${changed.slice("oracle:".length)} ` +
+            `(the pinned hash stands; revert the change, or launch a new run)`
+          : `the commit-gate rule data changed: ${changed}`;
       emit("blocked", { reason: "source-changed", needs });
       say(`[${slug}] blocked: source-changed: ${needs}`);
       return {
@@ -6614,6 +7865,25 @@ export async function runFeature(launch: EngineLaunch): Promise<number> {
             if (!gateOutcome.passed) {
               failedGateCommands = gateOutcome.failedIds.flatMap((id): FailedGateCommand[] => {
                 const raw = captured.get(id);
+                // F155-FR-031 — the condition of F148-FR-016 as the runner
+                // stated it (`statedTogether`), typed as the gate record of
+                // T295 reads it.
+                const flakyFacts = raw as unknown as
+                  | {
+                      readonly flaky?: boolean;
+                      readonly rerun?: {
+                        readonly exitCode: number | null;
+                        readonly signal: string | null;
+                        readonly passed: boolean;
+                      } | null;
+                      readonly observedResults?: readonly {
+                        readonly at: string;
+                        readonly exitCode: number | null;
+                        readonly signal: string | null;
+                        readonly passed: boolean;
+                      }[];
+                    }
+                  | undefined;
                 // The id here is the one the manifest names the command by —
                 // the declared id where the command has one — so the plan
                 // command is found through EITHER id: the declared id matches
@@ -6646,6 +7916,26 @@ export async function runFeature(launch: EngineLaunch): Promise<number> {
                     signal: raw?.signal ?? null,
                     stdout: raw?.stdout ?? "",
                     stderr,
+                    // F155-FR-031 — F148-FR-016's condition as the runner set
+                    // it, with both observed results (T295 kept them for the
+                    // gate record); the notice states it as the `flaky` line.
+                    ...(flakyFacts?.flaky === true
+                      ? {
+                          flaky: true as const,
+                          ...(flakyFacts.rerun == null
+                            ? {}
+                            : {
+                                rerun: {
+                                  exitCode: flakyFacts.rerun.exitCode,
+                                  signal: flakyFacts.rerun.signal,
+                                  passed: flakyFacts.rerun.passed,
+                                },
+                              }),
+                          ...(flakyFacts.observedResults === undefined
+                            ? {}
+                            : { observedResults: [...flakyFacts.observedResults] }),
+                        }
+                      : {}),
                   },
                 ];
               });
@@ -6891,6 +8181,10 @@ export async function runFeature(launch: EngineLaunch): Promise<number> {
             // One call of the critic is `judgeOnce`; `callTheCriticThroughQuota`
             // waits for the reset and calls it again (F127-FR-010: a quota
             // window is a pause, never a stop and never a rejection).
+            // Phase 18 of spec 155 — the reply of the critic call the judgement
+            // ended on. The quota wait's classification reads it BEFORE any
+            // verdict is looked for (F155-FR-065).
+            let replyOfTheJudgedCall = "";
             const judgeOnce = async (request: {
               readonly sessionId: string;
               readonly prompt: string;
@@ -7028,6 +8322,151 @@ export async function runFeature(launch: EngineLaunch): Promise<number> {
                 initialRecord: { tools: answer.tools ?? [], sessionId: answer.sessionId },
               };
             };
+
+            const judgeThroughTheQuotaWait: typeof judgePhaseGate = quotaWaitConfirmed
+              ? (gateOfTheJudgement, judgeDependencies) =>
+                  callTheCriticThroughQuota(
+                    (recall) =>
+                      judgePhaseGate(gateOfTheJudgement, {
+                        ...judgeDependencies,
+                        // F155-FR-067 — the re-call's session id and nonce are
+                        // the ones minted for it (`CriticRecall`); the core's
+                        // freshness check of the session stands.
+                        ...(recall === null
+                          ? {}
+                          : {
+                              mintSessionId: () => recall.sessionId,
+                              mintNonce: () => recall.nonce,
+                            }),
+                      }),
+                    // The reply of the last call of the judgement, read
+                    // BEFORE any verdict is looked for (F155-FR-065).
+                    () => replyOfTheJudgedCall,
+                    {
+                      now: criticQuotaClock.now,
+                      sleep: criticQuotaClock.sleep,
+                      say: (line: string) => say(`[${slug}] ${line}`),
+                      maxWaits: 3,
+                      mayRecall: () => {
+                        // F155-FR-023 — the re-call asks the bound first; a
+                        // refusal (LB-3: a warning, no pause) leaves the quota
+                        // line standing, and it is then MALFORMED.
+                        if (!seams155.leverBound.allow("critic").allowed) return false;
+                        // F155-FR-023, -066 — the re-call is RECORDED with its
+                        // role and its outcome, and counts 0 against the cap and
+                        // the bound (data-model.md D3: `quota-recall`), through
+                        // the seam in force: the default seam records nothing
+                        // (LB-0, T032, T034).
+                        seams155.leverBound.record({
+                          role: "critic",
+                          phase,
+                          ordinal,
+                          quotaRecall: true,
+                          ruleId: leverBoundLaunch.on ? "LB-1" : "LB-0",
+                        });
+                        return true;
+                      },
+                      // T107 (F154-FR-041) — the wait for the window's
+                      // reset is the pause: on a `quota_window` with a
+                      // non-null reset, `enterPause` writes the hold of
+                      // the account (once, with that reset) while
+                      // `host.limits` is on, and the resume closes the
+                      // pause after the wait. No model is asked whether to
+                      // wait (F154-FR-047).
+                      onWaitStart: (window) => {
+                        if (!slotsLimitsOn) return;
+                        try {
+                          quotaPause.enterPause(slotPausePorts(), {
+                            runId,
+                            attemptId: `attempt:${String(phase)}:${String(ordinal)}:1`,
+                            role: "critic",
+                            harness: criticHarness,
+                            account: accountOfTheRun ?? "default",
+                            holdOwner: { pid: process.pid, runId },
+                            classification: {
+                              quotaClass:
+                                window.quotaClass === "quota_window"
+                                  ? "quota_window"
+                                  : (window.quotaClass as "quota_window"),
+                              confidence: "text",
+                              resetsAt:
+                                window.resetsAt === null
+                                  ? null
+                                  : new Date(window.resetsAt).toISOString(),
+                              retryable: true,
+                              resetsAtSource: window.resetsAt === null ? null : "parsed_text",
+                              rateLimitType: null,
+                              utilization: null,
+                              evidence: null,
+                              evidenceDropped: "critic-quota-wait",
+                              ruleId: "critic-quota-wait-154",
+                              tableVersion: "154-host",
+                              signals: {},
+                              failed: false,
+                              notes: [],
+                            },
+                            since: new Date().toISOString(),
+                            resumeAt:
+                              window.resetsAt === null
+                                ? null
+                                : new Date(window.resetsAt).toISOString(),
+                            ceilingAt: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+                            probeIndex: 0,
+                            recordPath: slotPauseRecordPath,
+                          });
+                        } catch {
+                          /* the pause is best effort; the wait stands */
+                        }
+                      },
+                      onWaitEnd: (window) => {
+                        if (!slotsLimitsOn) return;
+                        try {
+                          quotaResume.resume(
+                            {
+                              clock: slotPauseClock,
+                              fileWriter: slotPauseFileWriter,
+                              eventWriter: {
+                                emit: (event: PolicyEvent) => emit(event.type, event.payload),
+                              },
+                            },
+                            {
+                              record: {
+                                schema: quotaPause.PAUSE_SCHEMA_ID,
+                                runId,
+                                attemptId: `attempt:${String(phase)}:${String(ordinal)}:1`,
+                                role: "critic",
+                                harness: criticHarness,
+                                class: window.quotaClass,
+                                confidence: "text",
+                                since: new Date(Date.now() - window.waitMs).toISOString(),
+                                resetsAt:
+                                  window.resetsAt === null
+                                    ? null
+                                    : new Date(window.resetsAt).toISOString(),
+                                resumeAt:
+                                  window.resetsAt === null
+                                    ? null
+                                    : new Date(window.resetsAt).toISOString(),
+                                probeIndex: 0,
+                                ceilingAt: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+                              },
+                              recordPath: slotPauseRecordPath,
+                              resumedBy: "resume-time",
+                              pausedMs: window.waitMs,
+                              pausedTime: {
+                                attemptPausedMs: window.waitMs,
+                                runPausedMs: window.waitMs,
+                              },
+                            },
+                            { open: true },
+                          );
+                        } catch {
+                          /* the resume is best effort; the run proceeds */
+                        }
+                      },
+                    },
+                  )
+              : judgePhaseGate;
             const outcomeOfTheCriticCall = await callTheCritic(
               criticCallInputs({
                 workdir,
@@ -7040,121 +8479,30 @@ export async function runFeature(launch: EngineLaunch): Promise<number> {
               }),
               {
                 runId,
+                // Phase 18 of spec 155 (T179, F155-FR-065, -067) — the ONE
+                // judgement of the gate, through the quota wait: a reply the
+                // classifier reads as a quota window is never parsed for a
+                // verdict; the critic is called again as a FRESH session with
+                // a FRESH nonce and the prompt rebuilt for it (the whole
+                // judgement is made again, so the minters and the assembler
+                // of the core run again for the re-call). A reply the
+                // classifier does not recognise, and a quota line after the
+                // wait ceiling, stand as the reply and are MALFORMED.
+                // Under `parity` the wait runs only as its register row
+                // rules (F155-FR-074): CQ-155-09 answered A in the ruling
+                // record; `null` (unconfirmed) leaves the line to the as-is
+                // fail-safe, MALFORMED and rejected (F155-FR-065).
+                judgePhaseGate: judgeThroughTheQuotaWait,
                 judge: {
                   complete: async (request: {
                     readonly sessionId: string;
                     readonly prompt: string;
-                  }) =>
-                    callTheCriticThroughQuota(
-                      () => judgeOnce(request),
-                      (outcome) => outcome.reply,
-                      {
-                        now: Date.now,
-                        sleep: (ms) => new Promise<void>((resolve) => setTimeout(resolve, ms)),
-                        say: (line: string) => say(`[${slug}] ${line}`),
-                        maxWaits: 3,
-                        // T107 (F154-FR-041) — the wait for the window's
-                        // reset is the pause: on a `quota_window` with a
-                        // non-null reset, `enterPause` writes the hold of
-                        // the account (once, with that reset) while
-                        // `host.limits` is on, and the resume closes the
-                        // pause after the wait. No model is asked whether to
-                        // wait (F154-FR-047).
-                        onWaitStart: (window) => {
-                          if (!slotsLimitsOn) return;
-                          try {
-                            quotaPause.enterPause(slotPausePorts(), {
-                              runId,
-                              attemptId: `attempt:${String(phase)}:${String(ordinal)}:1`,
-                              role: "critic",
-                              harness: criticHarness,
-                              account: accountOfTheRun ?? "default",
-                              holdOwner: { pid: process.pid, runId },
-                              classification: {
-                                quotaClass:
-                                  window.quotaClass === "quota_window"
-                                    ? "quota_window"
-                                    : (window.quotaClass as "quota_window"),
-                                confidence: "text",
-                                resetsAt:
-                                  window.resetsAt === null
-                                    ? null
-                                    : new Date(window.resetsAt).toISOString(),
-                                retryable: true,
-                                resetsAtSource: window.resetsAt === null ? null : "parsed_text",
-                                rateLimitType: null,
-                                utilization: null,
-                                evidence: null,
-                                evidenceDropped: "critic-quota-wait",
-                                ruleId: "critic-quota-wait-154",
-                                tableVersion: "154-host",
-                                signals: {},
-                                failed: false,
-                                notes: [],
-                              },
-                              since: new Date().toISOString(),
-                              resumeAt:
-                                window.resetsAt === null
-                                  ? null
-                                  : new Date(window.resetsAt).toISOString(),
-                              ceilingAt: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
-                              probeIndex: 0,
-                              recordPath: slotPauseRecordPath,
-                            });
-                          } catch {
-                            /* the pause is best effort; the wait stands */
-                          }
-                        },
-                        onWaitEnd: (window) => {
-                          if (!slotsLimitsOn) return;
-                          try {
-                            quotaResume.resume(
-                              {
-                                clock: slotPauseClock,
-                                fileWriter: slotPauseFileWriter,
-                                eventWriter: {
-                                  emit: (event: PolicyEvent) => emit(event.type, event.payload),
-                                },
-                              },
-                              {
-                                record: {
-                                  schema: quotaPause.PAUSE_SCHEMA_ID,
-                                  runId,
-                                  attemptId: `attempt:${String(phase)}:${String(ordinal)}:1`,
-                                  role: "critic",
-                                  harness: criticHarness,
-                                  class: window.quotaClass,
-                                  confidence: "text",
-                                  since: new Date(Date.now() - window.waitMs).toISOString(),
-                                  resetsAt:
-                                    window.resetsAt === null
-                                      ? null
-                                      : new Date(window.resetsAt).toISOString(),
-                                  resumeAt:
-                                    window.resetsAt === null
-                                      ? null
-                                      : new Date(window.resetsAt).toISOString(),
-                                  probeIndex: 0,
-                                  ceilingAt: new Date(
-                                    Date.now() + 24 * 60 * 60 * 1000,
-                                  ).toISOString(),
-                                },
-                                recordPath: slotPauseRecordPath,
-                                resumedBy: "resume-time",
-                                pausedMs: window.waitMs,
-                                pausedTime: {
-                                  attemptPausedMs: window.waitMs,
-                                  runPausedMs: window.waitMs,
-                                },
-                              },
-                              { open: true },
-                            );
-                          } catch {
-                            /* the resume is best effort; the run proceeds */
-                          }
-                        },
-                      },
-                    ),
+                  }) => {
+                    const facts = await judgeOnce(request);
+                    // Phase 18 — the reply of the call the judgement ended on.
+                    replyOfTheJudgedCall = facts.reply;
+                    return facts;
+                  },
                   assemble: ({
                     demand,
                     nonce,
@@ -7284,6 +8632,12 @@ export async function runFeature(launch: EngineLaunch): Promise<number> {
                               ),
                         )}`,
                         ...(pinStep.block === "" ? [] : [`\n${pinStep.block}`]),
+                        // T153 (spec 155, F155-FR-054) — the docs files the
+                        // tasks name, inside the data the critic judges; nothing
+                        // of the digest, a count or a history rides with them.
+                        ...(docsGroundingOfThePhase(phase) === ""
+                          ? []
+                          : [docsGroundingOfThePhase(phase)]),
                         `\n# End of the data`,
                         `\n${demand}`,
                         // Under the `parity` profile the verdict contract carries
@@ -7521,6 +8875,21 @@ export async function runFeature(launch: EngineLaunch): Promise<number> {
                 )
               : undefined,
             ingress: checkOutputPortOf(ingress, CHANGE_CAP_BYTES),
+            // F155-FR-027 — under `loop.digest.markerNotOk` the digest lists
+            // the `not ok ` lines of `node --test` as markers (vocabulary
+            // `v2`, F155-FR-028); off and under `parity`, the as-is `v1`.
+            markerVocabulary: rejections155.switches["loop.digest.markerNotOk"].on ? "v2" : "v1",
+            // F155-FR-032, -033 (T091) — the marks under `loop.digest.marks`:
+            // the phase's baseline capture (BM) and its write scopes (OS),
+            // through the seams in force; absent, no mark stands.
+            ...(marksOn
+              ? {
+                  marks: {
+                    baseline: failingSetOf(seams155.baselineOfThePhase(phase)),
+                    writeScopes: seams155.writeScopesOfThePhase(phase),
+                  },
+                }
+              : {}),
           }),
         writeFeedback: (text) => {
           write(
@@ -7662,6 +9031,7 @@ export async function runFeature(launch: EngineLaunch): Promise<number> {
             tasksPath: relative(workdir, tasksPath),
             tickedTasksText,
             rules: commitGateRules,
+            fixtureExemption: commitGateFixtureExemption,
           },
           {
             // The scan answers hits in the shape of the redactor (a `matched`
@@ -8023,6 +9393,7 @@ export async function runFeature(launch: EngineLaunch): Promise<number> {
             tasksPath: relative(workdir, tasksPath),
             tickedTasksText: readFileSync(tasksPath, "utf8"),
             rules: commitGateRules,
+            fixtureExemption: commitGateFixtureExemption,
           },
           {
             scan: (files, overlay) => {
@@ -8227,6 +9598,10 @@ export async function runFeature(launch: EngineLaunch): Promise<number> {
   };
 
   const afterARejection = async (phase: number, ordinal: number, outcome: string) => {
+    // T062 (spec 155) — the optional call of this order belongs to this
+    // attempt; the lever bound counts it there, and a hard-cap stop it decides
+    // (LB-4) ends the run through the `budget-cap` path below.
+    leverAttempt = { phase, ordinal };
     const kind =
       outcome === "malformed"
         ? "malformed"
@@ -8282,25 +9657,61 @@ export async function runFeature(launch: EngineLaunch): Promise<number> {
     // that dropped a task nobody vouched for would be worse.
     const signatureOfTheRecord = (
       record: { readonly text: string },
-      isTheNewest: boolean,
+      source: SignatureSource155,
     ): string => {
-      const reported = unmetTaskIdsOfTheReport(record.text, { knownTaskIds });
+      // T031 (spec 155) — the source of the signature (DS table). `as-is` is
+      // F101-FR-019 as it stands; `all-tasks` takes the fallback at once.
+      //
+      // T135 (F155-FR-046) — DS-1: a gate death whose notice yields failing
+      // test ids signs as the CANONICAL LIST of `failingTestIdsOf` — sorted,
+      // without repeats, each as the runner printed it — joined as F101-FR-019
+      // joins ids. Never a hash of the digest's text. A notice that yields no
+      // id (or no longer does) falls through to DS-2.
+      if (source === "test-ids") {
+        const ids = failingTestIdsOf(record.text).failingTestIds;
+        if (ids.length > 0) return [...new Set(ids)].sort().join(SIGNATURE_SEPARATOR);
+      }
+      const reported =
+        source === "all-tasks" ? undefined : unmetTaskIdsOfTheReport(record.text, { knownTaskIds });
       if (reported !== undefined) {
         return signatureOfUnmetCriteria(reported.join(SIGNATURE_SEPARATOR), { knownTaskIds });
       }
-      if (isTheNewest) {
-        emit("recovery.unmet-report-fallback", {
-          phase,
-          attempt: ordinal,
-          criteria: knownTaskIds.join(SIGNATURE_SEPARATOR),
-          fallback: "all-tasks",
-        });
-      }
       return signatureOfUnmetCriteria(knownTaskIds.join(SIGNATURE_SEPARATOR), { knownTaskIds });
     };
-    const signatures = records.map((record, index) =>
-      signatureOfTheRecord(record, index === records.length - 1),
-    );
+    // F101-FR-019 as it stands: the signatures the order reads (the planner,
+    // the history of the recovery cycle). They are today's whatever the
+    // source of the diagnostician's trigger is.
+    const signatures = records.map((record) => signatureOfTheRecord(record, "as-is"));
+    // T135, T137 (F155-FR-046, -048, -050) — the signature the DIAGNOSTICIAN'S
+    // TRIGGER reads, and its source: the DS table over each record. It feeds
+    // the trigger only: the oscillation window (`feedbackRecords`) and the
+    // tier bump's K (the critic's rejections) read what they read today.
+    const triggers = records.map((record) => {
+      const source = seams155.signatureSourceOf(record, kind as RejectionKind155);
+      return { source, signature: signatureOfTheRecord(record, source) };
+    });
+    // No record (an order entered without feedback, as a voided approval
+    // is): no signature and no source, as before this phase.
+    const trigger: (typeof triggers)[number] | undefined = triggers[triggers.length - 1];
+    // The fallback event of today, as today: where the form of the newest
+    // record gave no unmet set and the signature fell back to every task of
+    // the phase. Under DS-1 no gate death carries the fallback (F155-FR-046,
+    // F155-SC-005), so the event is not emitted.
+    const newestRecord = records[records.length - 1];
+    if (
+      trigger !== undefined &&
+      trigger.source !== "test-ids" &&
+      newestRecord !== undefined &&
+      (trigger.source === "all-tasks" ||
+        unmetTaskIdsOfTheReport(newestRecord.text, { knownTaskIds }) === undefined)
+    ) {
+      emit("recovery.unmet-report-fallback", {
+        phase,
+        attempt: ordinal,
+        criteria: knownTaskIds.join(SIGNATURE_SEPARATOR),
+        fallback: "all-tasks",
+      });
+    }
     const decision = await handleARejection(
       {
         phase,
@@ -8371,17 +9782,67 @@ export async function runFeature(launch: EngineLaunch): Promise<number> {
         attemptPlanner: recoveryCyclePlanner,
         // F101-FR-021 — the rule of the diagnostician, on the markers of the
         // phase as they stand on the control plane.
-        aDiagnosisIsDue: (facts: { readonly signature?: string | undefined }) =>
-          theDiagnosisRule({
-            enabled: theDiagnosticianIsEnabled(process.env.SPECSTRIDE_DIAGNOSTICIAN),
+        // T031 (spec 155) — a due diagnosis is then asked of the cap
+        // (`diagnosticianCallAllowed`, T141) and of the lever bound
+        // (`leverBound`); the seams' defaults let it go ahead, as today.
+        aDiagnosisIsDue: () => {
+          // T135 (F155-FR-048) — the trigger reads ITS signature: under
+          // `test-ids` the one diagnosed is the one the ledger holds a made
+          // call for (DC-1); under every other source the markers, as today.
+          // The markers of the accelerator are not touched: the test-id
+          // signature feeds this trigger only (F155-FR-050).
+          const triggerMarkers = triggerMarkersOf(
+            phase,
+            trigger?.source === "test-ids" ? trigger.signature : undefined,
+          );
+          const enabled = theDiagnosticianIsEnabled(process.env.SPECSTRIDE_DIAGNOSTICIAN);
+          const due = theDiagnosisRule({
+            enabled,
             feedbackExists: records.length > 0,
-            signature: facts.signature,
-            markers: markersOf(phase),
-          }),
+            signature: trigger?.signature,
+            markers: triggerMarkers,
+          });
+          // T138 (F155-FR-048) — a repeat: the signature equals the one
+          // recorded as diagnosed. The event says so and nothing ends: no
+          // call, no hint, no halt. Behind a switch of phase 13 only, so the
+          // events of a run with every switch off are today's (T034).
+          const stale =
+            enabled &&
+            records.length > 0 &&
+            trigger !== undefined &&
+            trigger.signature !== "" &&
+            signatureOf(triggerMarkers, "diagnosed") === trigger.signature;
+          if (!due && stale && (signatureSourceOn || capOn)) {
+            emit("recovery.stale-diagnosis", {
+              phase,
+              attempt: ordinal,
+              criteria: trigger.signature,
+              ...(trigger.source === "as-is" ? {} : { signatureSource: trigger.source }),
+            });
+          }
+          if (!due) return false;
+          boundAllowanceOfTheDiagnosis = null;
+          const cap = seams155.diagnosticianCallAllowed(phase, { signatureDiagnosed: stale });
+          if (!cap.call) return false;
+          // The bound answers once per rejection: the engine's cap asked it.
+          // (assigned inside the cap, a closure: read through a typed view)
+          const asked: LeverAllowance155 | null =
+            boundAllowanceOfTheDiagnosis as LeverAllowance155 | null;
+          return asked === null
+            ? seams155.leverBound.allow("diagnostician").allowed
+            : asked.allowed;
+        },
         // F101-FR-020 to F101-FR-023 — the real diagnostician, on the real
         // critic path (dsh or claude); its failure warns and never halts.
-        runTheDiagnostician: (facts: { readonly signature?: string | undefined }) =>
-          diagnoseThePhase(phase, ordinal, facts.signature ?? ""),
+        // T137 (spec 155) — the call is recorded in `diagnoseThePhase`, as it
+        // ends, against the cap and the bound, with the signature source and
+        // the signature's hash.
+        runTheDiagnostician: async () => {
+          await diagnoseThePhase(phase, ordinal, signatures[signatures.length - 1] ?? "", {
+            signature: trigger?.signature ?? "",
+            source: trigger?.source ?? "as-is",
+          });
+        },
         // F101-FR-024 — the two facts, read once, after the diagnosis and
         // before the planner, from the state the cycle keeps.
         factsOfTheRecoveryCycle: () =>
@@ -8404,6 +9865,9 @@ export async function runFeature(launch: EngineLaunch): Promise<number> {
         },
         emitMalformed: (event: Readonly<Record<string, unknown>>) =>
           emit("critic.malformed", event),
+        // T108 (spec 155) — the frozen-signature stop between places 2 and 3
+        // (F155-FR-037): the FS table over the durable notices of the phase.
+        frozenStreakOf: frozenStreakOfThePhase,
         writeLine: (line: string) => {
           say(line);
           // (F153, phase 23) — the as-is engine stamped the rail after the
@@ -8421,6 +9885,27 @@ export async function runFeature(launch: EngineLaunch): Promise<number> {
         },
       } as never,
     );
+    // T067 (spec 155) — LB-4: a hard `calls` ceiling is reached after the
+    // optional calls were refused; the run ends through the EXISTING
+    // `budget-cap` path (annex E §E.2: `blocked` with the reason and the need,
+    // the row's exit and stop reason), and stays resumable: the lever ledger
+    // is on the control plane, so raising the ceiling and running `resume`
+    // continues with the same counts (F155-FR-020). The stop wins over the
+    // planner's `next-attempt`: no further attempt starts past the ceiling.
+    if (leverHalt !== null) {
+      const row = blockedReasonRow("budget-cap");
+      if (row === undefined) {
+        throw new Error("`budget-cap` is no blocked reason of annex E §E.2 (F155-FR-020)");
+      }
+      emit("blocked", { reason: "budget-cap", needs: leverHalt.needs, ruleId: leverHalt.ruleId });
+      say(`[${slug}] blocked: budget-cap: ${leverHalt.needs}`);
+      return {
+        go: "halt" as const,
+        exitCode: row.engineExit,
+        stopReason: row.stopReason,
+        blocked: { reason: "budget-cap" as const, needs: leverHalt.needs },
+      };
+    }
     if (decision.go === "next-attempt") {
       // The kind the planner gave: the next phase attempt runs in it.
       kindOfTheNextAttempt.set(phase, decision.kindOfTheNextPhaseAttempt);
@@ -8470,6 +9955,53 @@ export async function runFeature(launch: EngineLaunch): Promise<number> {
         emit("attempt.archived", { phase, attempt: ordinal, dir: archiveDir });
       }
       return { go: "next-attempt" as const };
+    }
+    // T108 of spec 155 — the frozen-signature stop ended the phase (FS-2):
+    // K consecutive gate deaths of the phase carry one key (F155-FR-037). The
+    // phase ends here, not approved: no planner `next`, no archive (the
+    // archive rule of the last attempt is F101-FR-014's, B-0336), no count
+    // beyond the rejection's own (F155-FR-038, -044), and the attempt of this
+    // rejection stays what the order closed it as, a `gate-failed` rejection.
+    // T113, T118 — the phase ends with the EXISTING outcome `blocked`: the
+    // loop maps this answer to it, the run loop goes on with the next
+    // admissible phase (T116, T117) and ends the run by PA-9. Before the
+    // outcome returns, the trail of the stop is written (T111, F155-FR-040).
+    if (decision.go === "end-phase") {
+      // T111 — the trail is written BEFORE the outcome returns (F155-FR-040).
+      const trail = writeTheFrozenStreakTrail(phase, decision.streak);
+      say(
+        `[${slug}] phase ${String(phase)} ended by the frozen-signature stop (${decision.streak.ruleId}): ` +
+          `${String(decision.streak.k)} consecutive equal gate failures, attempts ` +
+          `${String(decision.streak.firstOrdinal)}–${String(decision.streak.lastOrdinal)}; not approved`,
+      );
+      say(
+        `[${slug}] phase ${String(phase)} blocked (${frozenEnd.blockedReason ?? frozenEnd.stopReason}): ` +
+          `the run goes on; the decisions amend, split, refuse are the owner's (${trail.path})`,
+      );
+      // The phase ends with the existing outcome `blocked` (F155-FR-038): the
+      // end event of a phase names it, as it names an approval.
+      emit("phase.ended", {
+        outcome: "blocked",
+        phase,
+        attempt: ordinal,
+        title: titleOf(phase),
+      });
+      return {
+        go: "end-phase" as const,
+        exitCode: frozenEnd.engineExit,
+        stopReason: frozenEnd.stopReason,
+        ...(frozenEnd.blockedReason === null
+          ? {}
+          : {
+              blocked: {
+                reason: frozenEnd.blockedReason,
+                needs:
+                  `phase ${String(phase)}: ${String(decision.streak.k)} consecutive equal gate failures ` +
+                  `(attempts ${String(decision.streak.firstOrdinal)}–${String(decision.streak.lastOrdinal)}), ` +
+                  `not approved — amend, split or refuse the phase (${trail.path})`,
+              },
+            }),
+      };
     }
     // F152-FR-006 — the halt of the commit-gate table is a BLOCKED path: the
     // event `blocked` carries the closed-set reason and what the run needs,
@@ -8618,6 +10150,7 @@ export async function runFeature(launch: EngineLaunch): Promise<number> {
           tasksPath: relative(workdir, tasksPath),
           tickedTasksText: readFileSync(tasksPath, "utf8"),
           rules: commitGateRules,
+          fixtureExemption: commitGateFixtureExemption,
         },
         {
           scan: (files, overlay) => {
@@ -8866,7 +10399,13 @@ export async function runFeature(launch: EngineLaunch): Promise<number> {
   const result: {
     readonly exitCode: number;
     readonly stopReason?: string;
-    readonly end: { readonly ended?: string; readonly refusal?: string; readonly message?: string };
+    readonly end: {
+      readonly ended?: string;
+      readonly refusal?: string;
+      readonly message?: string;
+      readonly blocked?: { readonly reason: string; readonly needs: string };
+      readonly skipped?: readonly { readonly phase: number; readonly reason?: string }[];
+    };
   } =
     reScanHaltByPhase.size > 0
       ? await (async () => {
@@ -8911,6 +10450,14 @@ export async function runFeature(launch: EngineLaunch): Promise<number> {
             emitIntegrityEvent: (event) => emit(event.type, event as never),
             position: { phases: phaseNumbers, readApproval: readApproval as never },
             runLoop: {
+              // T117 (spec 155) — the admission of a phase after a blocked one
+              // (F155-FR-041): given ONLY where `loop.stop.frozenSignature` is on
+              // (else no phase ends `blocked` and the seam's default runs every
+              // phase, the T032 guard). PA over the dependencies the canonical
+              // model reads from the task list; a phase PA-1 refuses is skipped
+              // with its reason, never worked as if its prerequisite were met,
+              // and the event `phase.skipped` (proposed, CQ-155-16) names it.
+              ...(frozenSignatureOn ? { phaseAdmission: phaseAdmissionOfTheRun } : {}),
               releaseVerification: () =>
                 Promise.resolve({
                   passed: true,
@@ -9125,6 +10672,22 @@ export async function runFeature(launch: EngineLaunch): Promise<number> {
           stopReason?: string;
           end: { ended?: string; refusal?: string; message?: string };
         });
+  // T118 (spec 155) — a run with a frozen phase ends by PA-9 (F155-FR-042)
+  // through the EXISTING `blocked` event: the blocked reason and what the run
+  // needs, both read from the ruling record (CQ-155-03) — the shape every
+  // blocked path of annex E §E.2 emits, so a reader derives `blocked-on-human`
+  // from it as from any blocked run. Engine exit 2 and the stop reason are
+  // the digest's, below. No `run.ended` of `all_approved` was emitted for
+  // this run, so it never reads `finished`.
+  const runEndedBlocked = result.end.ended === "halted" ? result.end.blocked : undefined;
+  if (runEndedBlocked !== undefined) {
+    emit("blocked", {
+      reason: runEndedBlocked.reason,
+      needs: runEndedBlocked.needs,
+      ruleId: "PA-9",
+    });
+    say(`[${slug}] blocked: ${runEndedBlocked.reason}: ${runEndedBlocked.needs}`);
+  }
   // F101-FR-032 — a refused START is named on the product output: before this
   // fix the run ended exit 3 with the `[LOOP]` and `[DIGEST]` lines alone, so
   // the operator learned neither which phases were refused nor the remedy the

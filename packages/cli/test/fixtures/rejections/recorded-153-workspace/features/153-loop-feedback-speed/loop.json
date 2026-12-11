@@ -1,0 +1,41 @@
+{
+  "runId": "run-df64d96c-dad9-4e19-87f1-af3e6fa62c53",
+  "strategy": "micro",
+  "level": "L1",
+  "manifestHashes": {
+    "1": "c7af5f8fdc4ce2a064ec647ce29196cc53764dc7de7d84dcc262a81ecaf85e99",
+    "2": "c7af5f8fdc4ce2a064ec647ce29196cc53764dc7de7d84dcc262a81ecaf85e99",
+    "3": "c7af5f8fdc4ce2a064ec647ce29196cc53764dc7de7d84dcc262a81ecaf85e99",
+    "4": "c7af5f8fdc4ce2a064ec647ce29196cc53764dc7de7d84dcc262a81ecaf85e99",
+    "5": "c7af5f8fdc4ce2a064ec647ce29196cc53764dc7de7d84dcc262a81ecaf85e99",
+    "6": "c7af5f8fdc4ce2a064ec647ce29196cc53764dc7de7d84dcc262a81ecaf85e99",
+    "7": "c7af5f8fdc4ce2a064ec647ce29196cc53764dc7de7d84dcc262a81ecaf85e99",
+    "8": "c7af5f8fdc4ce2a064ec647ce29196cc53764dc7de7d84dcc262a81ecaf85e99",
+    "9": "c7af5f8fdc4ce2a064ec647ce29196cc53764dc7de7d84dcc262a81ecaf85e99",
+    "10": "c7af5f8fdc4ce2a064ec647ce29196cc53764dc7de7d84dcc262a81ecaf85e99",
+    "11": "c7af5f8fdc4ce2a064ec647ce29196cc53764dc7de7d84dcc262a81ecaf85e99",
+    "12": "c7af5f8fdc4ce2a064ec647ce29196cc53764dc7de7d84dcc262a81ecaf85e99",
+    "13": "c7af5f8fdc4ce2a064ec647ce29196cc53764dc7de7d84dcc262a81ecaf85e99",
+    "14": "c7af5f8fdc4ce2a064ec647ce29196cc53764dc7de7d84dcc262a81ecaf85e99",
+    "15": "c7af5f8fdc4ce2a064ec647ce29196cc53764dc7de7d84dcc262a81ecaf85e99",
+    "16": "c7af5f8fdc4ce2a064ec647ce29196cc53764dc7de7d84dcc262a81ecaf85e99",
+    "17": "c7af5f8fdc4ce2a064ec647ce29196cc53764dc7de7d84dcc262a81ecaf85e99",
+    "18": "c7af5f8fdc4ce2a064ec647ce29196cc53764dc7de7d84dcc262a81ecaf85e99",
+    "19": "c7af5f8fdc4ce2a064ec647ce29196cc53764dc7de7d84dcc262a81ecaf85e99",
+    "20": "c7af5f8fdc4ce2a064ec647ce29196cc53764dc7de7d84dcc262a81ecaf85e99",
+    "21": "c7af5f8fdc4ce2a064ec647ce29196cc53764dc7de7d84dcc262a81ecaf85e99",
+    "22": "c7af5f8fdc4ce2a064ec647ce29196cc53764dc7de7d84dcc262a81ecaf85e99",
+    "23": "c7af5f8fdc4ce2a064ec647ce29196cc53764dc7de7d84dcc262a81ecaf85e99",
+    "24": "c7af5f8fdc4ce2a064ec647ce29196cc53764dc7de7d84dcc262a81ecaf85e99",
+    "25": "c7af5f8fdc4ce2a064ec647ce29196cc53764dc7de7d84dcc262a81ecaf85e99",
+    "26": "c7af5f8fdc4ce2a064ec647ce29196cc53764dc7de7d84dcc262a81ecaf85e99",
+    "27": "c7af5f8fdc4ce2a064ec647ce29196cc53764dc7de7d84dcc262a81ecaf85e99",
+    "28": "c7af5f8fdc4ce2a064ec647ce29196cc53764dc7de7d84dcc262a81ecaf85e99",
+    "29": "c7af5f8fdc4ce2a064ec647ce29196cc53764dc7de7d84dcc262a81ecaf85e99"
+  },
+  "source": "default",
+  "replayedOnResume": false,
+  "limitsOff": {
+    "checksStillBounded": true
+  }
+}

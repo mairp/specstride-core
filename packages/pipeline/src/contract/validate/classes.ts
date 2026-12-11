@@ -126,6 +126,17 @@ const SPECIAL_CASES: readonly {
     class_: "not-promoted",
     match: (one) => one.rule === "identity" && one.path === "/status",
   },
+  // F155-FR-061 (feature 155, T163) — the red-suite slice blocker is a
+  // verification-commands problem: a task or a declaration whose declared
+  // expected result is non-zero against a gate that requires exit 0 (SX-1).
+  // Recognised by the marker its message ends with (the provenance line of
+  // the table `launch.slice-check`); the two deterministic slice blockers
+  // (SX-3, SX-4) are open blockers like any other.
+  {
+    name: "findings.slice-requires-red-suite",
+    class_: "verification-commands",
+    match: (one) => one.rule === "findings" && /\[launch\.slice-check SX-1;/u.test(one.message),
+  },
   // F107-FR-017 — the open blocker refuses promotion
   // (FX-33/invalid-open-blocker).
   {

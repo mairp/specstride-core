@@ -178,6 +178,22 @@ Values of `roles.proposer.timeoutSec` and the other numeric defaults are those o
 | `loop.speculate.depth` | whole number, at least 1 | 1 | F E P U | N `lo` | t | 154. Row 153; not used. CQ-154-18 A |
 | `loop.speculate.window` | whole number, at least 1 | 20 | F E P U | N `lo` | t | 154. Row 153; not used. CQ-154-18 A |
 | `loop.speculate.minRate` | percent, 1 to 100 | 50 | F E P U | N `lo` | t | 154. Row 153; not used. CQ-154-18 A |
+| `loop.rejections.reportRows` | on, off | off | F E P U | N `off` | p | 155. Row 154; off. The report's rows of the rejections by source (F155-FR-014…-017) |
+| `budget.lever.bound` | on, off | off | F E P U | N `off` | p | 155. Row 155; off. The bound on every lever that adds a model call (F155-FR-019…-024) |
+| `budget.lever.bound.diagnosticianCalls` | whole number | 1 | C F E P U | N `lo` | t | 155. Row 155; not used. Diagnostician calls per rejected attempt; the default is the serial loop's count (F155-FR-021); a pin or a flag may raise it, a project file only lowers it (F155-FR-022) |
+| `loop.digest.markerNotOk` | on, off | off | F E P U | N `off` | p | 155. Row 156; off. CQ-155-05 A: the marker vocabulary `v2` |
+| `loop.digest.marks` | on, off | off | F E P U | N `off` | p | 155. Row 157; off. Refuses on until CQ-155-26 is answered |
+| `loop.stop.frozenSignature` | on, off | off | F E P U | N `off` | p | 155. Row 158; off. Refuses on until CQ-155-03, -16, -20 and -21 are answered |
+| `loop.stop.frozenSignature.k` | whole number, at least 1 | 3 | C F E P U | N `lo` | t | 155. Row 158; not used. A project file lowers K and never raises it (F155-FR-010, -036) |
+| `loop.diagnostician.signatureSource` | on, off | off | F E P U | N `off` | p | 155. Row 159; off. CQ-155-06 A |
+| `loop.diagnostician.idsOnly` | on, off | off | F E P U | N `off` | p | 155. Row 160; off. Refuses on until CQ-155-04 is answered |
+| `loop.diagnostician.cap` | on, off | off | F E P U | N `off` | p | 155. Row 161; off. Refuses on until CQ-155-24 is answered |
+| `loop.diagnostician.cap.calls` | whole number | unset | C F E P U | N `lo` | t | 155. Row 161; not used. Diagnostician calls per phase; unset stands for the `value` of CQ-155-24's ruling, never a literal; a project file only lowers it (F155-FR-010, -049) |
+| `loop.feedback.handoffOutput` | on, off | off | F E P U | N `off` | p | 155. Row 162; off. The digest lines in the handoff (F155-FR-053) |
+| `loop.feedback.groundingDocs` | on, off | off | F E P U | N `off` | p | 155. Row 163; off. The docs paths in the grounding snapshot (F155-FR-054) |
+| `loop.feedback.oracle` | on, off | off | F E P U | N `off` | p | 155. Row 164; off. The declared oracle and its hash (F155-FR-055) |
+| `launch.sliceCheck` | on, off | off | F E P U | N `off` | p | 155. Row 165; off. Refuses on until CQ-155-07's finding ids are answered |
+| `commitGate.fixtureExemption` | on, off | off | F E P U | N `off` | p | 155. Row 166; off. Refuses on until CQ-155-08's form is answered |
 | `loop.parallel.workers` | whole number, 1 to the value of `loop.parallel.workersMax` | 2 | F E P U | N `lo` | t | 142. Row 21; not used. A value above `loop.parallel.workersMax` is a configuration error |
 | `loop.parallel.workersMax` | whole number, at least 1 | 4 | F E U; P lowers | W; P may lower | p | 142. Row 130; not used. The project file may lower it and never raise it (F110-FR-019) |
 | `loop.parallel.quota_headroom` | percent, 1 to 100 | 70 | F E P U | N `lo` | t | 142. Row 22; not used |

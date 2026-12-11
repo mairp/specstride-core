@@ -30,6 +30,20 @@
  * The first case of every trial is feature 153's 28 groups (F154-FR-019):
  * the frozen record of 153 is read, and the rows come from the record —
  * kept 0 of 28 on record, never a forecast.
+ *
+ * Feature 155 (T126 to T128 of spec 155; F155-FR-011): with the fixture file
+ * of `155-true-rejections`, or with `--tier`, `--case` or `--ruling`, the
+ * trial is the one of `scripts/trial-155.mjs` — the same two arms and the
+ * three marks over the stub fixtures of `tests/fixtures/155/`, with
+ *
+ * - `--case <FX-id>`: one fixture of the file `--fixtures` names;
+ * - `--tier A`: every switch of tier A in turn, one switch per arm;
+ * - `--ruling CQ-155-nn=X` (repeatable): a trial-only stand-in for the
+ *   owner's answer, written into a temporary ruling record under the
+ *   fixture's trial control root and read through `rulingOf`'s root; the
+ *   repository's record is never written.
+ *
+ * The 154 trial of `--switch` is unchanged.
  */
 import { spawnSync } from "node:child_process";
 import {
@@ -54,6 +68,7 @@ import {
   appliedWithoutPassingTheAudits,
   keptWhileAWorkerProcessLived,
 } from "../packages/core/src/parallel/breach.ts";
+import { parseRuling, tierA155, trial155Of, TIER_A_155, TRIALS_DIR_155 } from "./trial-155.mjs";
 import { STOP_REASONS } from "@specstride/contracts/codes/stop-reasons";
 import { RUN_STATES } from "@specstride/contracts/state/run-state";
 
@@ -80,6 +95,12 @@ function parseArgs(argv) {
     fixtures: null,
     seed: "154-trial-seed-1",
     out: null,
+    /** T126 — one fixture of the file `--fixtures` names. */
+    case: null,
+    /** T127 — `A`: every switch of tier A in turn, one switch per arm. */
+    tier: null,
+    /** T128 — `CQ-155-nn=X`, repeatable: a trial-only ruling. */
+    ruling: [],
   };
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
@@ -87,9 +108,70 @@ function parseArgs(argv) {
     else if (arg === "--fixtures") args.fixtures = argv[++index];
     else if (arg === "--seed") args.seed = argv[++index];
     else if (arg === "--out") args.out = argv[++index];
+    else if (arg === "--case") args.case = argv[++index];
+    else if (arg === "--tier") args.tier = argv[++index];
+    else if (arg === "--ruling") args.ruling.push(parseRuling(argv[++index]));
     else throw new Error(`trial.mjs: unknown argument ${arg}`);
   }
   return args;
+}
+
+/** Whether the trial asked is the one of feature 155 (`scripts/trial-155.mjs`). */
+function isTrial155(args, fixturesPath) {
+  return (
+    args.tier !== null ||
+    args.case !== null ||
+    args.ruling.length > 0 ||
+    JSON.parse(readFileSync(fixturesPath, "utf8")).feature === "155-true-rejections"
+  );
+}
+
+/** The trial of feature 155: `--tier A` (one record per switch), or one `--switch`. */
+async function main155(args, fixturesPath) {
+  const fixturesFile = fixturesPath;
+  const seed = args.seed === "154-trial-seed-1" ? "155-trial-seed-1" : args.seed;
+  const outDir = args.out ?? TRIALS_DIR_155;
+  let results;
+  if (args.tier !== null) {
+    if (args.tier !== "A")
+      throw new Error(`trial.mjs: --tier takes A (the tier built, F155-FR-011), got ${args.tier}`);
+    results = await tierA155({
+      fixturesFile,
+      rulings: args.ruling,
+      caseId: args.case,
+      seed,
+      outDir,
+    });
+  } else {
+    const entry = TIER_A_155.find((row) => row.switch === args.switch) ?? null;
+    results = [
+      await trial155Of({
+        switchKey: args.switch,
+        story: entry?.story ?? null,
+        ruleSets: entry?.ruleSets ?? ["KY"],
+        fixturesFile,
+        caseId: args.case,
+        rulings: args.ruling,
+        seed,
+        outDir,
+      }),
+    ];
+  }
+  let failed = 0;
+  for (const { record, outFile } of results) {
+    if (!record.pass) failed += 1;
+    process.stdout.write(
+      `trial.mjs: wrote ${outFile}\n` +
+        `  pass mark: ${record.pass ? "pass" : "fail"} (${record.passMarkRuleId}: TRI-1 ${record.ruleTests.find((row) => row.ruleId === "TRI-1")?.passed}, TRI-2 ${record.ruleTests.find((row) => row.ruleId === "TRI-2")?.passed}, TRI-3 ${record.ruleTests.find((row) => row.ruleId === "TRI-3")?.passed})\n` +
+        `  first case: ${record.firstCase.attemptsUnderRule.switchOn} attempts against ${record.firstCase.attemptsRecorded} under the rule (K = 3), ${record.firstCase.phasesEndedByTheRule.switchOn} phases ended by it — a count, never a forecast\n` +
+        `  trial rulings: ${record.trialRulings.map((row) => `${row.row}=${row.answer}`).join(", ") || "none"}; the repository's ruling record ${record.rulingRecord.written ? "WAS WRITTEN" : "was not written"}\n` +
+        (record.switchRefusedOn.length > 0
+          ? `  the switch reads off in the switch-on arm (${record.switchRefusedOn.length} configuration warnings): a ruling it needs is open\n`
+          : "") +
+        `  not exercised by this trial: ${record.fixtures.notExercised.map((row) => row.id).join(", ") || "none"}\n`,
+    );
+  }
+  return failed === 0 ? 0 : 1;
 }
 
 // ---------------------------------------------------------------------------
@@ -391,6 +473,10 @@ async function main() {
   const fixturesPath =
     args.fixtures ??
     join(REPO, "specs/154-concurrency-and-parallelism/contracts/fixtures-154.json");
+  if (isTrial155(args, fixturesPath)) {
+    process.exitCode = await main155(args, fixturesPath);
+    return;
+  }
   currentSwitch = args.switch;
   beforeSwitchAlias = environmentAliasOf(args.switch);
 

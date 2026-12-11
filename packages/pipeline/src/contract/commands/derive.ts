@@ -41,7 +41,7 @@ import {
   resolveFeatures,
   countingPhaseNumberOf,
 } from "../inventory/features.ts";
-import { inventorySources } from "../inventory/sources.ts";
+import { inventorySources, lineCount } from "../inventory/sources.ts";
 import {
   prerequisiteCandidates,
   shellCandidates,
@@ -53,6 +53,16 @@ import { discoverDeclaredCommands, countsOf } from "../inventory/verification-so
 // slices with the SAME pure table the runtime reads the frozen result of, so
 // there is no second slicer (plan.md, "Unit design"; rules TG-1 to TG-3).
 import { sliceThePhase } from "../../../../core/src/spec-groups/slicer.ts";
+import { sliceCheckOf, sliceFactsOf } from "../../../../core/src/slice-check/slice-check.ts";
+import {
+  expectedResultReadingOf,
+  sliceFindingIdsOf,
+} from "../../../../core/src/slice-check/tables.ts";
+import {
+  EXPECTED_RESULT_RULING,
+  SLICE_FINDING_IDS_RULING,
+} from "../../../../core/src/slice-check/tables.ts";
+import { rulingOf, type RulingRoot155 } from "../../../../contracts/src/rulings/rulings-155.ts";
 import { pathsNamedByTheTextOfATask } from "../../../../layer-parallel/src/scope.ts";
 import {
   buildDraft,
@@ -62,6 +72,7 @@ import {
   type ModelTask,
 } from "../draft/build.ts";
 import type { CompletionInput } from "../draft/complete.ts";
+import { declaredOraclesOf } from "../draft/oracles.ts";
 import { writeVerificationCommands } from "../draft/verification-commands.ts";
 import {
   nextBatchOf,
@@ -119,6 +130,30 @@ export type DeriveArgs = {
    * (the default, rule TG-1) writes nothing.
    */
   readonly loopTaskGroups?: boolean;
+  /**
+   * T156 (feature 155, F155-FR-055) — the switch `loop.feedback.oracle` as
+   * the loop configuration resolved it (already OFF under the `parity`
+   * profile). `true` makes the completion read the oracles the plan
+   * declares and pin them into the draft's `oracles[]` (CQ-155-16, a
+   * proposal); `undefined`/`false` (the default) writes nothing.
+   */
+  readonly feedbackOracle?: boolean;
+  /**
+   * T163 (feature 155, F155-FR-056, -062) — the switch `launch.sliceCheck`
+   * as the loop configuration resolved it (off by default, off under the
+   * `parity` profile, and off with a configuration warning while the ruling
+   * CQ-155-07 is `null`, F155-FR-011). `true` makes the completion run the
+   * pure slice check of core over every phase and append its findings and
+   * the `sliceCheck` block to the draft; `undefined`/`false` writes nothing.
+   */
+  readonly launchSliceCheck?: boolean;
+  /**
+   * The directory of the ruling record of spec 155 the TRIAL HARNESS wrote
+   * (`<dir>/rulings-155.json`), read through `rulingOf`'s root in place of
+   * the shipped record; absent → the shipped record. The repository's record
+   * is never written.
+   */
+  readonly rulingsRoot155?: string;
   /**
    * F154-FR-032 (feature 154, phase 9, T075; CQ-154-02, -09) — the declared
    * relations between task groups, per group id, frozen INTO the group
@@ -289,6 +324,138 @@ function declaredCommandsOfTheCompletion(
 }
 
 /**
+ * T156 (feature 155, F155-FR-055) — the declared oracles the completion is
+ * given, only with the switch `loop.feedback.oracle` on: the declarations
+ * `declaredOraclesOf` reads from the plan of the first feature (the plan the
+ * declared commands are discovered from), each with the content hash and the
+ * line count of the oracle FILE as it stands at the derivation, read through
+ * the canonical hasher. An unreadable file gives no source record; the
+ * declaration is still pinned with the hash of its declared content.
+ */
+function declaredOraclesOfTheCompletion(
+  input: DeriveArgs,
+  draft: LaunchContractDraft,
+): CompletionInput["declaredOracles"] {
+  if (input.feedbackOracle !== true) return undefined;
+  const feature = draft.features[0];
+  const planPath =
+    feature === undefined ? join(input.repo, "plan.md") : join(input.repo, feature.path, "plan.md");
+  const planText = existsSync(planPath) ? readFileSync(planPath, "utf8") : "";
+  const oracles = declaredOraclesOf(
+    planText,
+    relative(input.repo, planPath).split(sep).join("/"),
+  ).map((one) => {
+    let text: string;
+    try {
+      text = readFileSync(join(input.repo, one.path), "utf8");
+    } catch {
+      return one;
+    }
+    return { ...one, file: { sha256: hashContent(text), lines: lineCount(text) } };
+  });
+  return oracles.length > 0 ? oracles : [];
+}
+
+/**
+ * T163 (feature 155, F155-FR-056…-062) — the slice check of every phase, only
+ * with the switch `launch.sliceCheck` on: the facts of each phase from the
+ * canonical model's tasks (F107-FR-007's grammar owner, the same `tasksOfFeature`
+ * the derivation read), its write scope, the declared commands of the plan
+ * with their provenance, the oracles the plan declares, and the `exists` port
+ * over the repository (a path is read, never guessed); then `sliceCheckOf`
+ * over the pure SX table. The finding ids are read from the ruling CQ-155-07
+ * through `rulingOf` (the harness's copy where `rulingsRoot155` gives one):
+ * a `null` ruling means no check runs — nothing is guessed (F155-FR-011).
+ * A canonical model that cannot be read is SX-6: `unchecked` with its reason,
+ * no finding (F155-FR-007).
+ */
+function sliceCheckOfTheCompletion(
+  input: DeriveArgs,
+  draft: LaunchContractDraft,
+): CompletionInput["sliceCheck"] {
+  if (input.launchSliceCheck !== true) return undefined;
+  const rulingRoot: RulingRoot155 | undefined =
+    input.rulingsRoot155 === undefined
+      ? undefined
+      : {
+          dir: input.rulingsRoot155,
+          readText: (path: string) => (existsSync(path) ? readFileSync(path, "utf8") : undefined),
+        };
+  const findingIds = sliceFindingIdsOf(rulingOf(SLICE_FINDING_IDS_RULING, rulingRoot));
+  if (findingIds === null) return undefined;
+  const expectedResult = expectedResultReadingOf(rulingOf(EXPECTED_RESULT_RULING, rulingRoot));
+  const root = input.repo;
+  const exists = (path: string): boolean => existsSync(join(root, path));
+  const feature = draft.features[0];
+  const planPath =
+    feature === undefined ? join(root, "plan.md") : join(root, feature.path, "plan.md");
+  const planText = existsSync(planPath) ? readFileSync(planPath, "utf8") : "";
+  const planRel = relative(root, planPath).split(sep).join("/");
+  const oracles = declaredOraclesOf(planText, planRel);
+  const discoveries = discoverDeclaredCommands(root, {
+    feature: feature?.slug,
+    file: existsSync(planPath) ? planPath : undefined,
+    phases: [{ section: planText }],
+  });
+  const declarations = discoveries.map((one) => ({
+    id: one.id,
+    phase: one.phase,
+    argv: one.argv,
+    provenance: {
+      path: relative(root, one.provenance.file).split(sep).join("/"),
+      line: one.provenance.line,
+    },
+    declaredFields: { argv: one.argv, timeLimitMs: one.timeLimitMs, cwd: one.cwd, env: one.env },
+  }));
+  // The tasks of every task list, through the canonical model; a model that
+  // cannot be read is SX-6 (unchecked), never a throw and never a finding.
+  const unreadable: { readonly file: string; readonly reason: string }[] = [];
+  const modelTasks = draft.features.flatMap((one) => {
+    try {
+      return tasksOfFeature(root, join(root, one.path));
+    } catch (cause) {
+      unreadable.push({ file: one.path, reason: String(cause) });
+      return [];
+    }
+  });
+  const phases = [...new Set(modelTasks.map((one) => one.phase).filter((p) => p !== null))].sort(
+    (a, b) => Number(a) - Number(b),
+  ) as number[];
+  const results = phases.map((phase) => {
+    const ofThePhase = modelTasks.filter((one) => one.phase === phase);
+    const tasks = ofThePhase.map((one) => ({
+      id: one.task.id,
+      line: one.task.line,
+      path: one.file,
+      text: one.task.text,
+      phase,
+      ...(one.phaseWriteScope === undefined ? {} : { writeScope: one.phaseWriteScope }),
+    }));
+    const facts = sliceFactsOf(tasks, declarations, exists, oracles);
+    return sliceCheckOf(phase, { ...facts, expectedResult }, findingIds);
+  });
+  // A task list the model refused: one unchecked record, at its phase 1.
+  for (const one of unreadable) {
+    const reason = `${one.file}: the canonical model refused the text (${one.reason})`;
+    results.push(
+      sliceCheckOf(
+        1,
+        {
+          phase: 1,
+          modelReadable: false,
+          modelUnreadableReason: reason,
+          expectedResult,
+          tasks: [],
+          verificationDeclarations: [],
+        },
+        findingIds,
+      ),
+    );
+  }
+  return results;
+}
+
+/**
  * `derive.stageTimeoutSec` from the environment (`SPECSTRIDE_DERIVE_STAGE_TIMEOUT_SEC`):
  * a whole number of seconds from 1 to 86,400, else undefined (the default
  * applies). The environment is one of the three sources F107-FR-025 accepts;
@@ -315,9 +482,16 @@ function runTheCompletion(
   const stageTimeoutSec = stageTimeoutFromEnvironment(
     process.env.SPECSTRIDE_DERIVE_STAGE_TIMEOUT_SEC,
   );
+  // T156 (feature 155, F155-FR-055) — the oracles of the plan, only with the switch on.
+  const oraclesOfTheCompletion = declaredOraclesOfTheCompletion(input, draft);
+  // T163 (feature 155, F155-FR-056) — the slice check of every phase, only
+  // with the switch `launch.sliceCheck` on.
+  const sliceCheckOfTheDraft = sliceCheckOfTheCompletion(input, draft);
   const result = completeWhenSettled(draft, {
     registry: new StageKindRegistry(DEFAULT_STAGE_KINDS, "contract-derive-judgment"),
     declaredCommands: declaredCommandsOfTheCompletion(input, draft),
+    ...(oraclesOfTheCompletion === undefined ? {} : { declaredOracles: oraclesOfTheCompletion }),
+    ...(sliceCheckOfTheDraft === undefined ? {} : { sliceCheck: sliceCheckOfTheDraft }),
     ...(stageTimeoutSec === undefined ? {} : { stageTimeoutSec }),
   });
   const failure = writeExchangeDraft(input.output, result.draft);

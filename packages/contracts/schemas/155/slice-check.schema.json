@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "specstride.slice-check/1",
+  "title": "Slice check record (F155-FR-056\u2026-062; data-model.md D10)",
+  "description": "PROPOSAL of spec 155 (CQ-155-16). Per phase, the rule ids the check applied and the unchecked reasons; findings live in the contract's existing findings[].",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "phases"
+  ],
+  "properties": {
+    "schema": {
+      "const": "specstride.slice-check/1"
+    },
+    "phases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "phase",
+          "ruleIds",
+          "unchecked"
+        ],
+        "properties": {
+          "phase": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "ruleIds": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "SX-0",
+                "SX-1",
+                "SX-2",
+                "SX-3",
+                "SX-4",
+                "SX-5",
+                "SX-6"
+              ]
+            }
+          },
+          "unchecked": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "check",
+                "reason"
+              ],
+              "properties": {
+                "check": {
+                  "enum": [
+                    "oracle",
+                    "model"
+                  ]
+                },
+                "reason": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

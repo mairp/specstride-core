@@ -20,6 +20,7 @@
  * event ever carries (F101-FR-018).
  */
 import { allPhasesAlreadyApproved, done } from "../gate/lines.ts";
+import { phaseAdmissionOf, type EndedPhase } from "./phase-admission.ts";
 import type { PhaseOutcome } from "./phase.ts";
 import type { StartPosition } from "./start-position.ts";
 
@@ -79,7 +80,27 @@ export type RunLoopDependencies = {
   readonly writeLine: (line: string) => void;
   /** Where the outcome of release verification is logged. */
   readonly logReleaseVerification: (summary: string) => void;
+  /**
+   * T030 of spec 155 (F155-FR-041) — the admission of a phase: asked before
+   * each phase runs, with the phases that ended before it without an
+   * approval. Optional; its default is `run` (`PHASE_ADMISSION_RUN`), so
+   * every phase runs exactly as before. T117 of spec 155 hands in the PA
+   * table over the dependencies the canonical model declares
+   * (`admissionOfPhase`); T116 here makes the loop continue past a `blocked`
+   * outcome when the seam is given, and end by PA-9.
+   */
+  readonly phaseAdmission?:
+    ((phase: number, ended: readonly EndedPhase[]) => PhaseAdmission) | undefined;
 };
+
+/** T030 — a phase that ended without an approval and did not end the run (`./phase-admission.ts`). */
+export type { EndedPhase };
+
+/** T030 — the answer of the admission seam: run the phase, or skip it with a reason. */
+export type PhaseAdmission = "run" | { readonly skip: string };
+
+/** T030 — the default of the seam `phaseAdmission`: every phase runs. */
+export const PHASE_ADMISSION_RUN = "run" as const;
 
 /** How the run ended. */
 export type RunEnd =
@@ -98,6 +119,13 @@ export type RunEnd =
       readonly stopReason: string;
       readonly phase?: number;
       readonly phasesRun: readonly number[];
+      /**
+       * T116 of spec 155 (PA-9) — the blocked reason of the run's end and
+       * what the run needs, where the end is a blocked path.
+       */
+      readonly blocked?: { readonly reason: string; readonly needs: string } | undefined;
+      /** T116 of spec 155 (PA-1) — the phases the admission seam skipped, with their reasons. */
+      readonly skipped?: readonly EndedPhase[] | undefined;
     };
 
 /**
@@ -143,7 +171,21 @@ export async function runLoop(inputs: RunLoopInputs, deps: RunLoopDependencies):
 
   // The loop itself: every phase from the start phase on, in the order of the
   // specification (F101-FR-002, third rule).
+  // T030 of spec 155 — the phases that ended without an approval and did not
+  // end the run; with the `phaseAdmission` seam absent it stays empty.
+  const ended: EndedPhase[] = [];
+  // T116 of spec 155 — the blocked phases of the run with their number: what
+  // PA-9 reads at the end of the loop.
+  const blockedOutcomes: (Extract<PhaseOutcome, { outcome: "blocked" }> & {
+    readonly phase: number;
+  })[] = [];
   for (const phase of inputs.position.phasesToRun) {
+    const admission =
+      deps.phaseAdmission?.(phase, Object.freeze([...ended])) ?? PHASE_ADMISSION_RUN;
+    if (admission !== PHASE_ADMISSION_RUN) {
+      ended.push(Object.freeze({ phase, outcome: "skipped" as const, reason: admission.skip }));
+      continue;
+    }
     phasesRun.push(phase);
     const outcome = await deps.runOnePhase(phase);
     if (outcome.outcome === "halted") {
@@ -153,6 +195,55 @@ export async function runLoop(inputs: RunLoopInputs, deps: RunLoopDependencies):
         stopReason: outcome.stopReason,
         phase,
         phasesRun: Object.freeze([...phasesRun]),
+      });
+    }
+    if (outcome.outcome === "blocked") {
+      // T030 — with the seam ABSENT a phase that ended `blocked` ends the run
+      // exactly as `halted` does: the end of today. T116 — with the seam
+      // given, the run goes on with the next admissible phase (F155-FR-041):
+      // the blocked phase is recorded for PA-9, and the admission of the
+      // phases after it reads it.
+      if (deps.phaseAdmission === undefined) {
+        return Object.freeze({
+          ended: "halted" as const,
+          exitCode: outcome.exitCode,
+          stopReason: outcome.stopReason,
+          phase,
+          phasesRun: Object.freeze([...phasesRun]),
+        });
+      }
+      ended.push(
+        Object.freeze({
+          phase,
+          outcome: "blocked" as const,
+          ...(outcome.blocked === undefined ? {} : { reason: outcome.blocked.reason }),
+        }),
+      );
+      blockedOutcomes.push({ ...outcome, phase });
+    }
+  }
+
+  // T116 of spec 155 — the end of the run by PA-9 (F155-FR-042): a run with a
+  // blocked phase never ends all-approved (§E.2: `finished` means every phase
+  // approved); it ends halted with the FIRST blocked phase's exit code, stop
+  // reason and blocked reason. Without a blocked phase PA-8 says as-is.
+  if (blockedOutcomes.length > 0) {
+    const verdict = phaseAdmissionOf({
+      phase: inputs.position.phasesToRun[inputs.position.phasesToRun.length - 1] ?? 0,
+      runEnded: true,
+      dependencies: [],
+      ended,
+    });
+    if (verdict.choice === "halt-blocked-on-human") {
+      const first = blockedOutcomes[0]!;
+      return Object.freeze({
+        ended: "halted" as const,
+        exitCode: first.exitCode,
+        stopReason: first.stopReason,
+        phase: first.phase,
+        phasesRun: Object.freeze([...phasesRun]),
+        ...(first.blocked === undefined ? {} : { blocked: first.blocked }),
+        skipped: Object.freeze(ended.filter((one) => one.outcome === "skipped")),
       });
     }
   }

@@ -1,0 +1,86 @@
+{
+  "schema": "specstride.table/1",
+  "id": "stop.notice-key",
+  "version": "1.0.0",
+  "description": "The key of one red-gate notice (KY-1\u2026KY-4). A pure table of spec 155 (F155-FR-035, -037; constraint 2). KY-3's branch is the open ruling CQ-155-20; KY-1's treatment of flaky ids is the open ruling CQ-155-21: both branches are rows, the ruling record picks (signal 'ruling'). PROPOSAL until feature 155's tasks carry it into its package's data/ and pin its bytes.",
+  "points": {
+    "stop.notice-key": {
+      "signals": {
+        "digestPresent": "boolean",
+        "failingIdCount": "integer",
+        "everyIdBaseline": "boolean",
+        "ruling20": "string"
+      },
+      "choices": [
+        "ids-and-exit-codes",
+        "empty-ids-and-exit-codes",
+        "bare-bytes",
+        "none"
+      ]
+    }
+  },
+  "rows": {
+    "stop.notice-key": [
+      {
+        "ruleId": "KY-4",
+        "when": {
+          "op": "and",
+          "of": [
+            {
+              "op": "equal",
+              "signal": "digestPresent",
+              "value": true
+            },
+            {
+              "op": "equal",
+              "signal": "everyIdBaseline",
+              "value": true
+            }
+          ]
+        },
+        "choice": "none"
+      },
+      {
+        "ruleId": "KY-1",
+        "when": {
+          "op": "and",
+          "of": [
+            {
+              "op": "equal",
+              "signal": "digestPresent",
+              "value": true
+            },
+            {
+              "op": "greater",
+              "signal": "failingIdCount",
+              "value": 0
+            }
+          ]
+        },
+        "choice": "ids-and-exit-codes"
+      },
+      {
+        "ruleId": "KY-2",
+        "when": {
+          "op": "equal",
+          "signal": "digestPresent",
+          "value": true
+        },
+        "choice": "empty-ids-and-exit-codes"
+      },
+      {
+        "ruleId": "KY-3A",
+        "when": {
+          "op": "equal",
+          "signal": "ruling20",
+          "value": "A"
+        },
+        "choice": "bare-bytes"
+      },
+      {
+        "ruleId": "KY-3B",
+        "choice": "none"
+      }
+    ]
+  }
+}

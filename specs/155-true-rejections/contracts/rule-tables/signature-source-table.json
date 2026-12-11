@@ -1,0 +1,60 @@
+{
+  "schema": "specstride.table/1",
+  "id": "recovery.signature-source",
+  "version": "1.0.0",
+  "description": "The source of the signature of unmet criteria (DS-0\u2026DS-3). A pure table of spec 155 (F155-FR-046, -047; CQ-155-06 A); the test-id signature feeds the diagnostician's trigger only (F155-FR-050). PROPOSAL until feature 155's tasks carry it into its package's data/ and pin its bytes.",
+  "points": {
+    "recovery.signature-source": {
+      "signals": {
+        "switchOn": "boolean",
+        "kind": "string",
+        "noticeYieldsIds": "boolean"
+      },
+      "choices": [
+        "as-is",
+        "test-ids",
+        "all-tasks"
+      ]
+    }
+  },
+  "rows": {
+    "recovery.signature-source": [
+      {
+        "ruleId": "DS-0",
+        "when": {
+          "op": "equal",
+          "signal": "switchOn",
+          "value": false
+        },
+        "choice": "as-is"
+      },
+      {
+        "ruleId": "DS-3",
+        "when": {
+          "op": "not",
+          "of": [
+            {
+              "op": "equal",
+              "signal": "kind",
+              "value": "gate-failed"
+            }
+          ]
+        },
+        "choice": "as-is"
+      },
+      {
+        "ruleId": "DS-1",
+        "when": {
+          "op": "equal",
+          "signal": "noticeYieldsIds",
+          "value": true
+        },
+        "choice": "test-ids"
+      },
+      {
+        "ruleId": "DS-2",
+        "choice": "all-tasks"
+      }
+    ]
+  }
+}

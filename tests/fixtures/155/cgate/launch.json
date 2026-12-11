@@ -1,0 +1,20 @@
+{
+  "schema": "specstride.launch/1",
+  "feature": "155-true-rejections",
+  "fixture": "FX-155-CGATE",
+  "configuration": {
+    "loop.rejections.reportRows": false,
+    "budget.lever.bound": false,
+    "loop.digest.markerNotOk": false,
+    "loop.digest.marks": false,
+    "loop.stop.frozenSignature": false,
+    "loop.diagnostician.signatureSource": false,
+    "loop.diagnostician.idsOnly": false,
+    "loop.diagnostician.cap": false,
+    "loop.feedback.handoffOutput": false,
+    "loop.feedback.groundingDocs": false,
+    "loop.feedback.oracle": false,
+    "launch.sliceCheck": false,
+    "commitGate.fixtureExemption": false
+  }
+}

@@ -88,6 +88,9 @@ import configurationItemSchema from "../schemas/configuration.schema.json" with 
 import coverageItemSchema from "../schemas/coverage.schema.json" with { type: "json" };
 import findingItemSchema from "../schemas/finding.schema.json" with { type: "json" };
 import stageItemSchema from "../schemas/stage.schema.json" with { type: "json" };
+// Feature 155, T163 — the slice check block's schema, joined by reference (a
+// proposal under CQ-155-16; carried byte for byte by T001).
+import sliceCheckSchema from "@specstride/contracts/schemas/155/slice-check.schema.json" with { type: "json" };
 
 /** The item schemas of T003 by name, as modules (inlined in the bundle). */
 const ITEM_SCHEMAS: Readonly<Record<ItemSchemaName, Record<string, unknown>>> = Object.freeze({
@@ -134,8 +137,25 @@ export function composedSchema(): Record<string, unknown> {
       properties[property] = { $ref: internalSchemaId(name) };
     }
   }
+  // Feature 155, T163 (F155-FR-056, -062; CQ-155-16: a proposal) — the ONE
+  // optional top-level member this feature's slice check writes behind its
+  // switch `launch.sliceCheck`: the `sliceCheck` block, validated by the
+  // schema of feature 155 joined by reference (`slice-check.schema.json`,
+  // `specstride.slice-check/1`). With the switch off no code writes it; a
+  // contract that does not hold it validates as before, and any other
+  // unknown top-level key is still refused (F100-FR-190).
+  properties.sliceCheck = { $ref: SLICE_CHECK_BLOCK_REF };
   return root;
 }
+
+/**
+ * The reference the composed schema joins the slice check block's schema by
+ * (feature 155, T163): the schema is registered under an absolute URN of this
+ * package's internal form, since a relative `$id` (`specstride.slice-check/1`)
+ * cannot be resolved from the record schema's URN. The member's `schema`
+ * field itself pins the id `specstride.slice-check/1`.
+ */
+export const SLICE_CHECK_BLOCK_REF = "urn:specstride:schema:internal:155:slice-check/1" as const;
 
 let cached: ValidateFunction | undefined;
 
@@ -148,6 +168,7 @@ export function composedValidator(): ValidateFunction {
   if (cached === undefined) {
     const ajv = new Ajv2020({ strict: false, allErrors: true });
     for (const name of ITEM_SCHEMA_NAMES) ajv.addSchema(itemSchema(name), internalSchemaId(name));
+    ajv.addSchema(sliceCheckSchema as Record<string, unknown>, SLICE_CHECK_BLOCK_REF);
     cached = ajv.compile(composedSchema());
   }
   return cached;

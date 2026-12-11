@@ -1,0 +1,13 @@
+{
+  "schema": "specstride.fixture-stub-155/1",
+  "fixture": "FX-155-TAP",
+  "gate": {
+    "files": [
+      "fake-tap.mjs"
+    ],
+    "test": "node fake-tap.mjs --pass-from-pass 2",
+    "note": "the gate of the stub proposer's first pass prints the failing set and exits 1; from the second pass on the batch passes, so the critic judges attempt 2 (the governance run, T036)"
+  },
+  "critic": "approve",
+  "proposer": "tick-the-phase"
+}

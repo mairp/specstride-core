@@ -1,0 +1,54 @@
+{
+  "schema": "specstride.table/1",
+  "id": "stop.frozen-signature",
+  "version": "1.0.0",
+  "description": "The frozen-signature stop (FS-0\u2026FS-3). A pure table of spec 155 (F155-FR-036\u2026-038, -043; constraints 1-3): over durable notices, never events; approves nothing. PROPOSAL until feature 155's tasks carry it into its package's data/ and pin its bytes.",
+  "points": {
+    "stop.frozen-signature": {
+      "signals": {
+        "switchOn": "boolean",
+        "newestIsGateDeathWithKey": "boolean",
+        "lastKConsecutiveEqual": "boolean"
+      },
+      "choices": [
+        "continue",
+        "end-phase"
+      ]
+    }
+  },
+  "rows": {
+    "stop.frozen-signature": [
+      {
+        "ruleId": "FS-0",
+        "when": {
+          "op": "equal",
+          "signal": "switchOn",
+          "value": false
+        },
+        "choice": "continue"
+      },
+      {
+        "ruleId": "FS-1",
+        "when": {
+          "op": "equal",
+          "signal": "newestIsGateDeathWithKey",
+          "value": false
+        },
+        "choice": "continue"
+      },
+      {
+        "ruleId": "FS-2",
+        "when": {
+          "op": "equal",
+          "signal": "lastKConsecutiveEqual",
+          "value": true
+        },
+        "choice": "end-phase"
+      },
+      {
+        "ruleId": "FS-3",
+        "choice": "continue"
+      }
+    ]
+  }
+}

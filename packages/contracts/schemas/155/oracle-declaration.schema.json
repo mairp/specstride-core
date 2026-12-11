@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "specstride.oracle-declaration/1",
+  "title": "Oracle declaration (F155-FR-055, -060; data-model.md D11)",
+  "description": "PROPOSAL of spec 155 (CQ-155-16). Declared data of the plan, hashed into the launch contract; the engine invents no command (XIV).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "taskId",
+    "path",
+    "expectedSha256",
+    "declaredAt"
+  ],
+  "properties": {
+    "schema": {
+      "const": "specstride.oracle-declaration/1"
+    },
+    "taskId": {
+      "type": "string"
+    },
+    "path": {
+      "type": "string"
+    },
+    "expectedSha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "declaredAt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "path",
+        "line"
+      ],
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "line": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    }
+  }
+}

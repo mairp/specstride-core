@@ -1,0 +1,140 @@
+{
+  "schema": "specstride.fixtures/1",
+  "feature": "155-true-rejections",
+  "note": "PROPOSAL: the fixtures of spec 155. Recorded fixtures are read-only copies; stub fixtures run the engine with stub agents. No fixture calls a model.",
+  "fixtures": [
+    {
+      "id": "FX-155-REPLAY",
+      "kind": "recorded",
+      "dir": "packages/cli/test/fixtures/rejections/recorded-153-workspace/",
+      "source": "~/.specstride/workspaces/fbc656c3ba51cb79 (read-only copy: every run file with its snapshot.json, the feature links, the feedback notices, the verification records; the unattributable run dir named in the README)",
+      "serves": [
+        "F155-SC-001",
+        "F155-SC-002",
+        "F155-SC-014",
+        "F155-SC-015"
+      ],
+      "expects": {
+        "attemptRecords": 336,
+        "uniqueAttempts": 319,
+        "classes": [
+          227,
+          58,
+          1,
+          4,
+          29
+        ],
+        "bareNotices": 219,
+        "digestNotices": 8,
+        "frozenRuns": {
+          "4": 92,
+          "12": 50
+        },
+        "attemptsUnderRuleK3": 117,
+        "phasesEndedByRule": 8
+      }
+    },
+    {
+      "id": "FX-155-REPLAY152",
+      "kind": "recorded",
+      "dir": "packages/cli/test/fixtures/rejections/recorded-152-workspace/",
+      "serves": [
+        "F155-SC-001"
+      ],
+      "expects": {
+        "uniqueAttempts": 73,
+        "classes": [
+          24,
+          20,
+          0,
+          5,
+          7
+        ],
+        "attemptsUnderRuleK3": 59
+      }
+    },
+    {
+      "id": "FX-155-TAP",
+      "kind": "stub",
+      "dir": "tests/fixtures/155/tap/",
+      "what": "a fake `node --test` suite printing `not ok` lines; one failing test outside every write scope; one test failing on the base tree; one command flaky (F148-FR-016)",
+      "serves": [
+        "F155-SC-003",
+        "F155-SC-004",
+        "F155-SC-007",
+        "F155-SC-008"
+      ]
+    },
+    {
+      "id": "FX-155-FROZEN",
+      "kind": "stub",
+      "dir": "tests/fixtures/155/frozen/",
+      "what": "a phase whose gate fails with the same failing test on every attempt; a later phase independent of it by declaration",
+      "serves": [
+        "F155-SC-009",
+        "F155-SC-010"
+      ]
+    },
+    {
+      "id": "FX-155-MOVING",
+      "kind": "stub",
+      "dir": "tests/fixtures/155/moving/",
+      "what": "a phase whose failing set changes between attempt 1 and 2 and then holds",
+      "serves": [
+        "F155-SC-005"
+      ]
+    },
+    {
+      "id": "FX-155-DEPS",
+      "kind": "stub",
+      "dir": "tests/fixtures/155/deps/",
+      "what": "three phases: 1 freezes; 2 declares depends-on 1; 3 declares no dependency on 1 (the 154 dependency line)",
+      "serves": [
+        "F155-SC-010"
+      ]
+    },
+    {
+      "id": "FX-155-BOUND",
+      "kind": "stub",
+      "dir": "tests/fixtures/155/bound/",
+      "what": "the stub engine with the diagnostician cap and the bound at their minimum",
+      "serves": [
+        "F155-SC-013"
+      ]
+    },
+    {
+      "id": "FX-155-SLICE",
+      "kind": "stub",
+      "dir": "tests/fixtures/155/slice/",
+      "what": "tasks with a declared expected non-zero result; a named absent path; prose asking for failing tests; a declared oracle inside a write scope",
+      "serves": [
+        "F155-SC-016"
+      ]
+    },
+    {
+      "id": "FX-155-ORACLE",
+      "kind": "stub",
+      "dir": "tests/fixtures/155/oracle/",
+      "what": "a plan declaring an oracle outside every write scope; a stub proposer that edits it",
+      "serves": []
+    },
+    {
+      "id": "FX-155-CGATE",
+      "kind": "stub",
+      "dir": "tests/fixtures/155/cgate/",
+      "what": "a cg-* shape under a test path, the same under src/, and a registered secret under a test path",
+      "serves": [
+        "F155-SC-006"
+      ]
+    },
+    {
+      "id": "FX-155-QUOTA",
+      "kind": "stub",
+      "dir": "tests/fixtures/155/quota/",
+      "what": "a fake critic answering a quota line once, then a verdict; and one answering an unrecognised line",
+      "serves": [
+        "F155-SC-006"
+      ]
+    }
+  ]
+}

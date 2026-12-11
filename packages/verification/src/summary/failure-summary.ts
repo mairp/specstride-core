@@ -13,8 +13,12 @@
  *  1. `### <commandId> — exit <code>`
  *  2. the argument list with `(cwd: <dir>)`
  *  3. the lines of standard output that start with `FAILED `, `ERROR ` or
- *     `E   ` — FIRST, under `Failing assertions / tests:`, at most 40, then
- *     `… <n> more`
+ *     `E   ` (vocabulary `v1`; `v2` adds `not ok `, the switch
+ *     `loop.digest.markerNotOk`, F155-FR-027/-028) — FIRST, under
+ *     `Failing assertions / tests:`, at most 40, then `… <n> more`
+ *  3b. where the check result of the command carries F148-FR-016's `flaky`
+ *     condition, the line `flaky: [<batch>, <alone>]` with the two observed
+ *     results — in the batch and alone (F155-FR-031; spec 155, T073)
  *  4. the ends of the streams, `stdout (last <n> lines):` and
  *     `stderr (last <n> lines):`; AN EMPTY STREAM IS LEFT OUT
  *
@@ -58,6 +62,21 @@ export const TAIL_KEYS = Object.freeze({
 
 /** The prefixes of a line that is a failing assertion or test (B-1036). */
 export const MARKER_PREFIXES = ["FAILED ", "ERROR ", "E   "] as const;
+
+/**
+ * The marker vocabularies of the digest (F155-FR-028; CQ-155-05 A; spec 155,
+ * T078). `v1` is the three as-is prefixes above and is the default and the
+ * vocabulary under `parity`; `v2` is `v1` and the TAP prefix `not ok ` of
+ * `node --test`, read under the switch `loop.digest.markerNotOk` (F155-FR-027).
+ * Both list at most `MAX_MARKERS` lines.
+ */
+export const MARKER_VOCABULARIES = Object.freeze({
+  v1: MARKER_PREFIXES,
+  v2: [...MARKER_PREFIXES, "not ok "] as const,
+});
+
+/** The vocabulary a failure summary is rendered under. */
+export type MarkerVocabulary = keyof typeof MARKER_VOCABULARIES;
 
 /** The heading the marker lines are listed under. */
 export const MARKERS_HEADING = "Failing assertions / tests:" as const;
@@ -141,7 +160,7 @@ function wholeNumber(value: unknown, fallback: number): number {
 }
 
 /** One command of a result record, as the failure summary reads it. */
-export type SummaryCommand = {
+export type SummaryCommand = FlakyCondition & {
   readonly commandId?: unknown;
   readonly executable?: unknown;
   readonly args?: unknown;
@@ -157,6 +176,65 @@ export type SummaryRecord = {
   readonly commands?: unknown;
 };
 
+/** One observed result of a command F148-FR-016 ran twice: in the batch, and alone. */
+export type ObservedResult = {
+  readonly at?: unknown;
+  readonly exitCode?: unknown;
+  readonly signal?: unknown;
+  readonly passed?: unknown;
+};
+
+/** The rerun of a command alone (F148-FR-016), as a result record carries it. */
+export type RerunResult = {
+  readonly exitCode?: unknown;
+  readonly signal?: unknown;
+  readonly passed?: unknown;
+};
+
+/** The F148-FR-016 condition of a command, as the failure summary reads it. */
+export type FlakyCondition = {
+  readonly flaky?: unknown;
+  readonly rerun?: unknown;
+  readonly observedResults?: unknown;
+};
+
+/** One observed result as the `flaky` line spells it: `exit <n>`, or `signal <s>` where there is no exit code. */
+export function observedResultText(result: Partial<ObservedResult>): string {
+  const code = result.exitCode;
+  if (typeof code === "number") return `exit ${String(code)}`;
+  const signal = result.signal;
+  if (typeof signal === "string" && signal !== "") return `signal ${signal}`;
+  return `exit ${ABSENT_EXIT_CODE_TEXT}`;
+}
+
+/**
+ * The `flaky` line of a command (F155-FR-031): `flaky: [<batch>, <alone>]`
+ * where the check result carries F148-FR-016's `flaky` condition, and
+ * `undefined` where it does not — a rerun alone that agreed with the batch
+ * is no condition and prints nothing. The two observed results are read from
+ * `observedResults` (the first in the batch, the second alone); where the
+ * runner stated none, the batch result is the command's own exit code and
+ * the alone result is its `rerun`.
+ */
+export function flakyLineOf(command: SummaryCommand & FlakyCondition): string | undefined {
+  if (command.flaky !== true) return undefined;
+  const observed = Array.isArray(command.observedResults)
+    ? (command.observedResults as readonly unknown[])
+    : [];
+  const of = (value: unknown): Partial<ObservedResult> =>
+    value !== null && typeof value === "object" ? (value as ObservedResult) : {};
+  const batch =
+    observed[0] !== undefined
+      ? of(observed[0])
+      : { exitCode: command.exitCode, signal: undefined, passed: undefined };
+  const rerun = of(command.rerun);
+  const alone =
+    observed[1] !== undefined
+      ? of(observed[1])
+      : { exitCode: rerun.exitCode, signal: rerun.signal, passed: rerun.passed };
+  return `flaky: [${observedResultText(batch)}, ${observedResultText(alone)}]`;
+}
+
 /**
  * The ends of a text: its last `n` lines, with the trailing blank space of the
  * whole text removed first. An empty text gives the empty string.
@@ -168,11 +246,15 @@ export function tail(text: string | undefined, lines: number): string {
 }
 
 /** The lines of standard output that are failing assertions or tests. */
-export function markerLines(stdout: string | undefined): readonly string[] {
+export function markerLines(
+  stdout: string | undefined,
+  vocabulary: MarkerVocabulary = "v1",
+): readonly string[] {
+  const prefixes: readonly string[] = MARKER_VOCABULARIES[vocabulary];
   return Object.freeze(
     (stdout ?? "")
       .split("\n")
-      .filter((line) => MARKER_PREFIXES.some((prefix) => line.startsWith(prefix)))
+      .filter((line) => prefixes.some((prefix) => line.startsWith(prefix)))
       .map((line) => line.trim()),
   );
 }
@@ -231,22 +313,99 @@ export function tailHeading(stream: "stdout" | "stderr", lines: number): string 
 }
 
 /**
+ * The marks of one failed command (spec 155, data-model.md D4; F155-FR-032,
+ * -033), as the caller derived them over the BM and OS tables: the ids
+ * marked `baseline` (BM-2), the ids marked out of scope (OS-1) and the ids
+ * whose scope is not derivable (OS-3). An id may be in more than one list.
+ * The `flaky` mark is not here: it is the `flaky:` line of the command
+ * (F155-FR-031), stated where the check result carries the condition.
+ */
+export type CommandMarks = {
+  readonly baseline: readonly string[];
+  readonly outOfScope: readonly string[];
+  readonly scopeNotDerivable: readonly string[];
+};
+
+/**
+ * The marks of a notice: per failed command (by `commandId`), and whether a
+ * baseline capture exists for the phase. Where none exists, the notice says
+ * `baseline: not captured` once (BM-1; F155-FR-032) — never "not baseline".
+ */
+export type FailureMarks = {
+  readonly baselineCaptured: boolean;
+  readonly commands: Readonly<Record<string, CommandMarks | undefined>>;
+};
+
+/** The text form of BM-1, once per notice (data-model.md D4). */
+export const BASELINE_NOT_CAPTURED_LINE = "baseline: not captured" as const;
+
+/** The heading word of each mark list, as the notice prints it. */
+const MARKS_HEADINGS = Object.freeze([
+  ["baseline", "baseline"],
+  ["outOfScope", "out-of-scope"],
+  ["scopeNotDerivable", "scope not derivable"],
+] as const);
+
+/** The text of `baseline: not captured`, where no capture exists; else nothing. */
+export function baselineNotCapturedLineOf(marks: FailureMarks | undefined): string | undefined {
+  return marks !== undefined && !marks.baselineCaptured ? BASELINE_NOT_CAPTURED_LINE : undefined;
+}
+
+/**
+ * The lines of the marks of one command (D4's text form), after its marker
+ * lines: `marks: baseline <id>, …`, `marks: out-of-scope <id>, …`,
+ * `marks: scope not derivable <id>, …` — one line per mark that has ids, in
+ * that order, each id as the runner printed it. No line where the caller gave
+ * no marks (the switch `loop.digest.marks` is off) or the command has none.
+ */
+export function marksLinesOf(
+  marks: FailureMarks | undefined,
+  command: SummaryCommand,
+): readonly string[] {
+  if (marks === undefined) return Object.freeze([]);
+  const of = marks.commands[String(command.commandId ?? "?")];
+  if (of === undefined) return Object.freeze([]);
+  const out: string[] = [];
+  for (const [field, heading] of MARKS_HEADINGS) {
+    const ids = of[field];
+    if (ids.length > 0) out.push(`marks: ${heading} ${ids.join(", ")}`);
+  }
+  return Object.freeze(out);
+}
+
+/**
  * Render a result record as the failure summary. The record's fields are
  * already safe: they were written through the one ingress (F105-FR-054).
+ *
+ * `marks` (spec 155, T090; F155-FR-032, -033) is the marks of the notice as
+ * the caller derived them, under the switch `loop.digest.marks`; absent, no
+ * mark line stands and the summary is the as-is one. The marks are MARKS:
+ * they change no line but their own — every command, its heading, its marker
+ * lines and its tails render exactly as without them (F155-FR-034).
  */
 export function renderFailureSummary(
   record: SummaryRecord | undefined,
   lines: TailLines = resolveTailLines(),
+  vocabulary: MarkerVocabulary = "v1",
+  marks?: FailureMarks | undefined,
 ): string {
   const failed = failedCommands(record);
   if (failed.length === 0) return `${NO_FAILED_COMMAND_NOTE.join("\n")}\n`;
   const out: string[] = [];
+  let notCapturedSaid = false;
   for (const command of failed) {
     out.push(commandHeading(command));
     out.push("");
     out.push(`\`${argumentLine(command)}\`  (cwd: ${String(command.cwd ?? "?")})`);
     out.push("");
-    const markers = markerLines(stringOf(command.stdout));
+    // F155-FR-031 — the flaky condition of F148-FR-016, stated where it exists.
+    const flakyLine = flakyLineOf(command);
+    if (flakyLine !== undefined) {
+      out.push(flakyLine);
+      out.push("");
+    }
+    // F155-FR-028 — the vocabulary the caller gave (`v2` under `loop.digest.markerNotOk`).
+    const markers = markerLines(stringOf(command.stdout), vocabulary);
     if (markers.length > 0) {
       out.push(MARKERS_HEADING);
       out.push("");
@@ -254,6 +413,17 @@ export function renderFailureSummary(
       if (markers.length > MAX_MARKERS) out.push(`- … ${markers.length - MAX_MARKERS} more`);
       out.push("");
     }
+    // F155-FR-032, -033 (spec 155, T090) — the marks' text form (data-model
+    // D4), after the marker lines, outside every fence; `baseline: not
+    // captured` once per notice, under the first command's marks.
+    const markLines = marksLinesOf(marks, command);
+    for (const line of markLines) out.push(line);
+    const notCaptured = notCapturedSaid ? undefined : baselineNotCapturedLineOf(marks);
+    if (notCaptured !== undefined) {
+      out.push(notCaptured);
+      notCapturedSaid = true;
+    }
+    if (markLines.length > 0 || notCaptured !== undefined) out.push("");
     for (const [stream, text, count] of [
       ["stdout", stringOf(command.stdout), lines.tailLines],
       ["stderr", stringOf(command.stderr), lines.tailErrLines],

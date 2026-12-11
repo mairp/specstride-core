@@ -1981,6 +1981,118 @@
       "confirmed_or_corrected": "confirmed",
       "value_under_parity_override": "",
       "note": ""
+    },
+    {
+      "key": "loop.rejections.reportRows",
+      "proposed_by": "155",
+      "confirmed_or_corrected": "confirmed",
+      "value_under_parity_override": "",
+      "note": ""
+    },
+    {
+      "key": "budget.lever.bound",
+      "proposed_by": "155",
+      "confirmed_or_corrected": "confirmed",
+      "value_under_parity_override": "",
+      "note": ""
+    },
+    {
+      "key": "budget.lever.bound.diagnosticianCalls",
+      "proposed_by": "155",
+      "confirmed_or_corrected": "confirmed",
+      "value_under_parity_override": "",
+      "note": ""
+    },
+    {
+      "key": "loop.digest.markerNotOk",
+      "proposed_by": "155",
+      "confirmed_or_corrected": "confirmed",
+      "value_under_parity_override": "",
+      "note": ""
+    },
+    {
+      "key": "loop.digest.marks",
+      "proposed_by": "155",
+      "confirmed_or_corrected": "confirmed",
+      "value_under_parity_override": "",
+      "note": ""
+    },
+    {
+      "key": "loop.stop.frozenSignature",
+      "proposed_by": "155",
+      "confirmed_or_corrected": "confirmed",
+      "value_under_parity_override": "",
+      "note": ""
+    },
+    {
+      "key": "loop.stop.frozenSignature.k",
+      "proposed_by": "155",
+      "confirmed_or_corrected": "confirmed",
+      "value_under_parity_override": "",
+      "note": ""
+    },
+    {
+      "key": "loop.diagnostician.signatureSource",
+      "proposed_by": "155",
+      "confirmed_or_corrected": "confirmed",
+      "value_under_parity_override": "",
+      "note": ""
+    },
+    {
+      "key": "loop.diagnostician.idsOnly",
+      "proposed_by": "155",
+      "confirmed_or_corrected": "confirmed",
+      "value_under_parity_override": "",
+      "note": ""
+    },
+    {
+      "key": "loop.diagnostician.cap",
+      "proposed_by": "155",
+      "confirmed_or_corrected": "confirmed",
+      "value_under_parity_override": "",
+      "note": ""
+    },
+    {
+      "key": "loop.diagnostician.cap.calls",
+      "proposed_by": "155",
+      "confirmed_or_corrected": "confirmed",
+      "value_under_parity_override": "",
+      "note": ""
+    },
+    {
+      "key": "loop.feedback.handoffOutput",
+      "proposed_by": "155",
+      "confirmed_or_corrected": "confirmed",
+      "value_under_parity_override": "",
+      "note": ""
+    },
+    {
+      "key": "loop.feedback.groundingDocs",
+      "proposed_by": "155",
+      "confirmed_or_corrected": "confirmed",
+      "value_under_parity_override": "",
+      "note": ""
+    },
+    {
+      "key": "loop.feedback.oracle",
+      "proposed_by": "155",
+      "confirmed_or_corrected": "confirmed",
+      "value_under_parity_override": "",
+      "note": ""
+    },
+    {
+      "key": "launch.sliceCheck",
+      "proposed_by": "155",
+      "confirmed_or_corrected": "confirmed",
+      "value_under_parity_override": "",
+      "note": ""
+    },
+    {
+      "key": "commitGate.fixtureExemption",
+      "proposed_by": "155",
+      "confirmed_or_corrected": "confirmed",
+      "value_under_parity_override": "",
+      "note": ""
     }
   ]
 }

@@ -2262,6 +2262,197 @@
       "owner": "154",
       "registerRows": [],
       "outputFields154": "the set-aside record and event, the admission event, the set-aside cost row of the report"
+    },
+    {
+      "number": 154,
+      "switch": "The report's rows of the rejections by source (F155-FR-014…-017)",
+      "key": "loop.rejections.reportRows",
+      "keys": [
+        "loop.rejections.reportRows"
+      ],
+      "keyNote": "`loop.rejections.reportRows`. Register row DV-132 (CQ-155-17 A; CQ-155-19 A reconciled 2026-12-09: the map's highest id is DV-131, feature 153's pending requests, so the rows of 155 start at DV-132).",
+      "default": "off",
+      "parity": "off",
+      "owner": "155",
+      "registerRows": [
+        "DV-132"
+      ],
+      "outputFields155": "the five source-class rows, `unclassified`, the notice rows, the frozen-run rows, the shares"
+    },
+    {
+      "number": 155,
+      "switch": "The bound on every lever that adds a model call (F155-FR-019…-024)",
+      "key": "budget.lever.bound",
+      "keys": [
+        "budget.lever.bound",
+        "budget.lever.bound.diagnosticianCalls"
+      ],
+      "keyNote": "`budget.lever.bound` (with `budget.lever.bound.diagnosticianCalls`, default 1, the serial loop’s count, raised only by a pin or a flag and lowered by a project file; under `parity` not used). Register row DV-133 (CQ-155-17 A; CQ-155-19 A reconciled 2026-12-09: the map's highest id is DV-131, feature 153's pending requests, so the rows of 155 start at DV-132).",
+      "default": "off",
+      "parity": "off",
+      "owner": "155",
+      "registerRows": [
+        "DV-133"
+      ],
+      "outputFields155": "the launch line, the lever call record"
+    },
+    {
+      "number": 156,
+      "switch": "The `not ok` marker of the digest, vocabulary `v2` (F155-FR-027, -028)",
+      "key": "loop.digest.markerNotOk",
+      "keys": [
+        "loop.digest.markerNotOk"
+      ],
+      "keyNote": "`loop.digest.markerNotOk` — CQ-155-05 A (fixes L-5); under `parity` the vocabulary is `v1`. Register row DV-134 (CQ-155-17 A; CQ-155-19 A reconciled 2026-12-09: the map's highest id is DV-131, feature 153's pending requests, so the rows of 155 start at DV-132).",
+      "default": "off",
+      "parity": "off",
+      "owner": "155",
+      "registerRows": [
+        "DV-134"
+      ],
+      "outputFields155": "the `not ok` marker lines"
+    },
+    {
+      "number": 157,
+      "switch": "The baseline and out-of-scope marks of a named failing test (F155-FR-032, -033)",
+      "key": "loop.digest.marks",
+      "keys": [
+        "loop.digest.marks"
+      ],
+      "keyNote": "`loop.digest.marks`. Register row to come: the register ends at DV-120 (its map at DV-122); the owner assigns the id (CQ-155-19 A).",
+      "default": "off",
+      "parity": "off",
+      "owner": "155",
+      "registerRows": [],
+      "outputFields155": "the baseline and out-of-scope marks, the baseline capture record"
+    },
+    {
+      "number": 158,
+      "switch": "The frozen-signature stop of a phase (F155-FR-036…-045)",
+      "key": "loop.stop.frozenSignature",
+      "keys": [
+        "loop.stop.frozenSignature",
+        "loop.stop.frozenSignature.k"
+      ],
+      "keyNote": "`loop.stop.frozenSignature` (with `loop.stop.frozenSignature.k`, default 3, lowered by a project file and never raised; under `parity` K is not used) — plus CQ-155-02 and -03. Register row to come: the register ends at DV-120 (its map at DV-122); the owner assigns the id (CQ-155-19 A).",
+      "default": "off",
+      "parity": "off",
+      "owner": "155",
+      "registerRows": [],
+      "outputFields155": "the stop reason line, the phase outcome, the trail, the `phase.skipped` event, the streak record"
+    },
+    {
+      "number": 159,
+      "switch": "The test-id source of the signature of unmet criteria (F155-FR-046, -048)",
+      "key": "loop.diagnostician.signatureSource",
+      "keys": [
+        "loop.diagnostician.signatureSource"
+      ],
+      "keyNote": "`loop.diagnostician.signatureSource` — plus CQ-155-06; under `parity` the all-tasks fallback. Register row to come: the register ends at DV-120 (its map at DV-122); the owner assigns the id (CQ-155-19 A).",
+      "default": "off",
+      "parity": "off",
+      "owner": "155",
+      "registerRows": [],
+      "outputFields155": "the signature source in the call record"
+    },
+    {
+      "number": 160,
+      "switch": "The diagnostician's input reduced to the failing ids (F155-FR-030)",
+      "key": "loop.diagnostician.idsOnly",
+      "keys": [
+        "loop.diagnostician.idsOnly"
+      ],
+      "keyNote": "`loop.diagnostician.idsOnly` — CQ-155-04. Register row to come: the register ends at DV-120 (its map at DV-122); the owner assigns the id (CQ-155-19 A).",
+      "default": "off",
+      "parity": "off",
+      "owner": "155",
+      "registerRows": [],
+      "outputFields155": "the reduced diagnostician input"
+    },
+    {
+      "number": 161,
+      "switch": "The diagnostician's cap per phase (F155-FR-049)",
+      "key": "loop.diagnostician.cap",
+      "keys": [
+        "loop.diagnostician.cap",
+        "loop.diagnostician.cap.calls"
+      ],
+      "keyNote": "`loop.diagnostician.cap` (with `loop.diagnostician.cap.calls`, whose default is the `value` of CQ-155-24’s ruling, never a literal; lowered by a project file and never raised; under `parity` not used) — plus CQ-155-24. Register row to come: the register ends at DV-120 (its map at DV-122); the owner assigns the id (CQ-155-19 A).",
+      "default": "off",
+      "parity": "off",
+      "owner": "155",
+      "registerRows": [],
+      "outputFields155": "the cap line at launch, the refused-call warning"
+    },
+    {
+      "number": 162,
+      "switch": "The digest lines in the pass handoff (F155-FR-053)",
+      "key": "loop.feedback.handoffOutput",
+      "keys": [
+        "loop.feedback.handoffOutput"
+      ],
+      "keyNote": "`loop.feedback.handoffOutput`. Register row to come: the register ends at DV-120 (its map at DV-122); the owner assigns the id (CQ-155-19 A).",
+      "default": "off",
+      "parity": "off",
+      "owner": "155",
+      "registerRows": [],
+      "outputFields155": "the digest lines in the handoff"
+    },
+    {
+      "number": 163,
+      "switch": "The docs paths in the grounding snapshot (F155-FR-054)",
+      "key": "loop.feedback.groundingDocs",
+      "keys": [
+        "loop.feedback.groundingDocs"
+      ],
+      "keyNote": "`loop.feedback.groundingDocs`. Register row to come: the register ends at DV-120 (its map at DV-122); the owner assigns the id (CQ-155-19 A).",
+      "default": "off",
+      "parity": "off",
+      "owner": "155",
+      "registerRows": [],
+      "outputFields155": "the docs paths in the grounding snapshot"
+    },
+    {
+      "number": 164,
+      "switch": "The declared oracle of a phase and its hash (F155-FR-055)",
+      "key": "loop.feedback.oracle",
+      "keys": [
+        "loop.feedback.oracle"
+      ],
+      "keyNote": "`loop.feedback.oracle`. Register row to come: the register ends at DV-120 (its map at DV-122); the owner assigns the id (CQ-155-19 A).",
+      "default": "off",
+      "parity": "off",
+      "owner": "155",
+      "registerRows": [],
+      "outputFields155": "the oracle declaration and its hash in the contract"
+    },
+    {
+      "number": 165,
+      "switch": "The slice check at launch (F155-FR-056…-062)",
+      "key": "launch.sliceCheck",
+      "keys": [
+        "launch.sliceCheck"
+      ],
+      "keyNote": "`launch.sliceCheck` — the finding ids are the open part of CQ-155-07. Register row to come: the register ends at DV-120 (its map at DV-122); the owner assigns the id (CQ-155-19 A).",
+      "default": "off",
+      "parity": "off",
+      "owner": "155",
+      "registerRows": [],
+      "outputFields155": "the three findings and their ids"
+    },
+    {
+      "number": 166,
+      "switch": "The fixture exemption of the commit gate, engine rule data (F155-FR-063)",
+      "key": "commitGate.fixtureExemption",
+      "keys": [
+        "commitGate.fixtureExemption"
+      ],
+      "keyNote": "`commitGate.fixtureExemption` — CQ-155-08; under `parity` a fixture hit is blocked. Register row to come: the register ends at DV-120 (its map at DV-122); the owner assigns the id (CQ-155-19 A).",
+      "default": "off",
+      "parity": "off",
+      "owner": "155",
+      "registerRows": [],
+      "outputFields155": "the engine rule data hashed by F152-FR-017"
     }
   ]
 }

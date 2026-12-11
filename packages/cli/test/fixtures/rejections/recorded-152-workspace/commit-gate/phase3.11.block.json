@@ -1,0 +1,22 @@
+{
+  "schema": "specstride.commit-gate-block/1",
+  "feature": "152-commit-backpressure",
+  "phase": 3,
+  "ordinal": 11,
+  "runId": "run-0a94ff74-b115-40be-9c88-cea7e6d34107",
+  "engineStartId": "e1",
+  "verdictId": "v-3-11",
+  "hits": [
+    {
+      "rule": "cg-url-embedded-credentials",
+      "file": "packages/cli/test/engine/run-feature.test.ts",
+      "line": 149
+    }
+  ],
+  "hitsOmitted": 0,
+  "signature": "a772f2e16bb39d4a9dd15e15ca6f0b04fe055d98939c30faa3d8610894f36984",
+  "ruleDataHash": "6227c1fe7d163eecc0699552ca52f9926e493c598b892dc4dfca9a166d8b8cf8",
+  "nonce": "33f5ce2ee8a22ea7",
+  "at": "2026-11-12T11:36:37.612Z",
+  "path": "pre-scan"
+}

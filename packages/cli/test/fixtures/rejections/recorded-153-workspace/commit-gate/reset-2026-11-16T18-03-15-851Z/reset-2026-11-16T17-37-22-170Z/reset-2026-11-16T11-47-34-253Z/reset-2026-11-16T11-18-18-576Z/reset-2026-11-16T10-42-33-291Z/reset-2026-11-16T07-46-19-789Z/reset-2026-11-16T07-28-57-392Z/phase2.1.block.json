@@ -1,0 +1,32 @@
+{
+  "schema": "specstride.commit-gate-block/1",
+  "feature": "153-loop-feedback-speed",
+  "phase": 2,
+  "ordinal": 1,
+  "runId": "run-df64d96c-dad9-4e19-87f1-af3e6fa62c53",
+  "engineStartId": "e1",
+  "verdictId": "v-2-1",
+  "hits": [
+    {
+      "rule": "cg-sk-prefix",
+      "file": "packages/config/tests/unit/provenance.test.ts",
+      "line": 360
+    },
+    {
+      "rule": "cg-sk-prefix",
+      "file": "packages/config/tests/unit/provenance.test.ts",
+      "line": 369
+    },
+    {
+      "rule": "cg-sk-prefix",
+      "file": "packages/config/tests/unit/provenance.test.ts",
+      "line": 372
+    }
+  ],
+  "hitsOmitted": 0,
+  "signature": "5585d57299b618ae79dcb5feb47967c0baa383a509ea9fcbee44e43e9a688b9e",
+  "ruleDataHash": "6227c1fe7d163eecc0699552ca52f9926e493c598b892dc4dfca9a166d8b8cf8",
+  "nonce": "95ec185a4982ae3c",
+  "at": "2026-11-13T12:46:52.759Z",
+  "path": "pre-scan"
+}

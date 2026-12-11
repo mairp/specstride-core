@@ -144,7 +144,6 @@ packages/policy/test/needs-100.md
 packages/policy/test/success-criteria-127.md
 packages/verification/EXTRACTED.md
 packages/verification/README.md
-Code style issues found in 11 files. Run Prettier with --write to fix.
 packages/cli/.build/
 # JSONL stream fixtures: one JSON object per line, not prettier's format
 tests/parity/126/streams/
@@ -167,3 +166,8 @@ packages/core/test/fixtures/152/
 packages/core/data/
 packages/pipeline/data/
 packages/layer-parallel/data-154/
+
+# The recorded workspaces of features 152 to 154 that the reader of feature 155
+# attributes (phase 3 of its tasks.md): captured fixtures stay as captured, and
+# the reader matches run files against the bytes their ledgers record.
+packages/cli/test/fixtures/rejections/recorded-*-workspace/

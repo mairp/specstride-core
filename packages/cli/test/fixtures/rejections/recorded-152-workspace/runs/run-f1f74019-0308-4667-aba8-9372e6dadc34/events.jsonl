@@ -1,0 +1,5 @@
+{"type":"strategy.selected","at":"2026-11-10T08:28:35.904Z","data":{"strategy":"micro","level":"L1","manifestHashes":["359350c7589f970bbdd8e9097463ac959a9acfec46bc05f47016d4fb49ffea39","359350c7589f970bbdd8e9097463ac959a9acfec46bc05f47016d4fb49ffea39","359350c7589f970bbdd8e9097463ac959a9acfec46bc05f47016d4fb49ffea39","359350c7589f970bbdd8e9097463ac959a9acfec46bc05f47016d4fb49ffea39","359350c7589f970bbdd8e9097463ac959a9acfec46bc05f47016d4fb49ffea39","359350c7589f970bbdd8e9097463ac959a9acfec46bc05f47016d4fb49ffea39","359350c7589f970bbdd8e9097463ac959a9acfec46bc05f47016d4fb49ffea39"]}}
+{"type":"integrity.noted","at":"2026-11-10T08:28:35.954Z","data":{"type":"integrity.noted","kind":"approval-invalid","phase":4,"failed":"missing","detail":"phase 4: missing"}}
+{"type":"phase.started","at":"2026-11-10T08:28:35.955Z","data":{"phase":4,"title":"User Story 2 - A block that does not change halts for a human (Priority: P1)","total":7,"shape":""}}
+{"type":"attempt.started","at":"2026-11-10T08:28:37.143Z","data":{"phase":4,"attempt":1,"strategy":"micro"}}
+{"type":"iter_start","at":"2026-11-10T08:28:37.147Z","data":{"iter":1,"max_iter":9007199254740991}}

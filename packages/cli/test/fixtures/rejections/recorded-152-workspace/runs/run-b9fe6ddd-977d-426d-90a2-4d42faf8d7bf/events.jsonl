@@ -1,0 +1,17 @@
+{"type":"strategy.selected","at":"2026-11-10T12:19:54.558Z","data":{"strategy":"micro","level":"L1","manifestHashes":["359350c7589f970bbdd8e9097463ac959a9acfec46bc05f47016d4fb49ffea39","359350c7589f970bbdd8e9097463ac959a9acfec46bc05f47016d4fb49ffea39","359350c7589f970bbdd8e9097463ac959a9acfec46bc05f47016d4fb49ffea39","359350c7589f970bbdd8e9097463ac959a9acfec46bc05f47016d4fb49ffea39","359350c7589f970bbdd8e9097463ac959a9acfec46bc05f47016d4fb49ffea39","359350c7589f970bbdd8e9097463ac959a9acfec46bc05f47016d4fb49ffea39","359350c7589f970bbdd8e9097463ac959a9acfec46bc05f47016d4fb49ffea39"]}}
+{"type":"integrity.noted","at":"2026-11-10T12:19:54.584Z","data":{"type":"integrity.noted","kind":"approval-invalid","phase":1,"failed":"tree","detail":"phase 1: the commit 6ddedbe7eb174c5667e81c46a895feb74e41530f of the approval is gone from the history of the workspace"}}
+{"type":"phase.started","at":"2026-11-10T12:19:54.585Z","data":{"phase":1,"title":"Setup (Shared Infrastructure)","total":7,"shape":""}}
+{"type":"attempt.started","at":"2026-11-10T12:19:55.371Z","data":{"phase":1,"attempt":3,"strategy":"micro"}}
+{"type":"iter_start","at":"2026-11-10T12:19:55.374Z","data":{"iter":1,"max_iter":9007199254740991}}
+{"type":"checkpoint.accepted","at":"2026-11-10T12:21:49.294Z","data":{"unitId":"u1","taskIds":["T001","T002","T003","T004","T005","T006","T007","T008"],"checkpointRef":"unit:u1:checkpoint"}}
+{"type":"check.started","at":"2026-11-10T12:21:49.295Z","data":{"checkId":"check","unitId":"u1","runner":"runtime"}}
+{"type":"check.ended","at":"2026-11-10T14:08:51.900Z","data":{"checkId":"check","result":"fail","unitId":"u1","durationMs":6420974,"runner":"runtime"}}
+{"type":"route.decided","at":"2026-11-10T14:08:51.902Z","data":{"tableId":"specstride.router-rules","tableVersion":"1.0.0","point":"loop","ruleId":"loop.single-unit","choice":"off:micro"}}
+{"type":"microloop.unit","at":"2026-11-10T14:08:51.902Z","data":{"unitId":"u1","check":"check","result":"repair","layerOff":"single-unit"}}
+{"type":"evidence_written","at":"2026-11-10T14:08:51.904Z","data":{"file":"GATE1-EVIDENCE.md","iters":1}}
+{"type":"recovery.unmet-report-fallback","at":"2026-11-10T14:22:07.320Z","data":{"phase":1,"attempt":3,"criteria":"T001,T002,T003,T004,T005,T006,T007,T008","fallback":"all-tasks"}}
+{"type":"attempt.ended","at":"2026-11-10T14:22:07.321Z","data":{"phase":1,"attempt":3}}
+{"type":"diagnostician_trigger","at":"2026-11-10T14:22:07.457Z","data":{"phase":1,"attempt":3}}
+{"type":"diagnostician_start","at":"2026-11-10T14:22:07.460Z","data":{"phase":1,"attempt":3,"provider":"compass-gpt5-high"}}
+{"type":"diagnostician_done","at":"2026-11-10T14:22:50.446Z","data":{"phase":1,"attempt":3,"bytes":2291,"case":"real_gap"}}
+{"type":"attempt.started","at":"2026-11-10T14:22:51.889Z","data":{"phase":1,"attempt":4,"strategy":"micro"}}

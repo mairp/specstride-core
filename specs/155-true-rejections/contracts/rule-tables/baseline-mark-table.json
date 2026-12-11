@@ -1,0 +1,45 @@
+{
+  "schema": "specstride.table/1",
+  "id": "digest.baseline-mark",
+  "version": "1.0.0",
+  "description": "The baseline mark of one failing test (BM-1\u2026BM-3). A pure table of spec 155 (F155-FR-032; constraint 14): 'not captured' where no capture exists, never 'not baseline'. PROPOSAL until feature 155's tasks carry it into its package's data/ and pin its bytes.",
+  "points": {
+    "digest.baseline-mark": {
+      "signals": {
+        "captureExists": "boolean",
+        "idInCaptureFailingSet": "boolean"
+      },
+      "choices": [
+        "not-captured",
+        "baseline",
+        "none"
+      ]
+    }
+  },
+  "rows": {
+    "digest.baseline-mark": [
+      {
+        "ruleId": "BM-1",
+        "when": {
+          "op": "equal",
+          "signal": "captureExists",
+          "value": false
+        },
+        "choice": "not-captured"
+      },
+      {
+        "ruleId": "BM-2",
+        "when": {
+          "op": "equal",
+          "signal": "idInCaptureFailingSet",
+          "value": true
+        },
+        "choice": "baseline"
+      },
+      {
+        "ruleId": "BM-3",
+        "choice": "none"
+      }
+    ]
+  }
+}

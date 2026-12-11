@@ -146,12 +146,29 @@ export type SourceCheckQuestion = {
    * like any other watched source (CQ-152-06 A).
    */
   readonly commitGateRules?: SourceHashes | undefined;
+  /**
+   * T158 (feature 155, F155-FR-055) — each oracle the plan declares, as a
+   * further watched source: `path` is the oracle's repository path,
+   * `recordedHash` the hash pinned at the launch (the hash of the DECLARED
+   * expected content, `specstride.oracle-declaration/1`) and `hashNow` the
+   * content hash of the file, read again at every pass start. A change halts
+   * as a changed source, like any other watched source.
+   */
+  readonly oracles?: readonly SourceHashes[] | undefined;
   /** The value of `staleness.check_points`; under `parity` there is no check. */
   readonly checkPoints?: string;
 };
 
-/** A name the check reports a change of: the three sources, or the rule data. */
-export type WatchedSourceName = SourceName | "commitGateRules";
+/**
+ * A name the check reports a change of: the three sources, the rule data
+ * (feature 152), or an oracle by its path (feature 155: `oracle:<path>`).
+ */
+export type WatchedSourceName = SourceName | "commitGateRules" | `oracle:${string}`;
+
+/** The name a declared oracle is reported under (T158, feature 155). */
+export function oracleSourceName(path: string): WatchedSourceName {
+  return `oracle:${path}`;
+}
 
 /** What the check answers. */
 export type SourceCheckDecision = {
@@ -220,6 +237,18 @@ export function checkSources(question: SourceCheckQuestion): SourceCheckDecision
       hashNow: hashes.hashNow,
     });
   }
+  // T158 (feature 155) — every oracle the plan declares is watched too, in
+  // the order of the declarations.
+  for (const hashes of question.oracles ?? []) {
+    const name = oracleSourceName(hashes.path);
+    names.push(name);
+    readings.push({
+      logicalName: name,
+      repositoryPath: hashes.path,
+      recordedHash: hashes.recordedHash,
+      hashNow: hashes.hashNow,
+    });
+  }
   const classified = classifySources(readings);
   const at = classified.findIndex((s) => s.state === "changed" || s.state === "unreadable");
   if (at < 0) {
@@ -229,7 +258,10 @@ export function checkSources(question: SourceCheckQuestion): SourceCheckDecision
   const path =
     file === "commitGateRules"
       ? (question.commitGateRules as SourceHashes).path
-      : (question.sources[file] as SourceHashes).path;
+      : typeof file === "string" && file.startsWith("oracle:")
+        ? ((question.oracles ?? []).find((one) => oracleSourceName(one.path) === file) as SourceHashes)
+            .path
+        : (question.sources[file as SourceName] as SourceHashes).path;
   return Object.freeze({
     checked: true,
     stopped: true,

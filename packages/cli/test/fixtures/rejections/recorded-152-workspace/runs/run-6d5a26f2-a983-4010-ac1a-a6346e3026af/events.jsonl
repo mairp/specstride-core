@@ -1,0 +1,6 @@
+{"type":"strategy.selected","at":"2026-11-09T15:57:59.062Z","data":{"strategy":"micro","level":"L1","manifestHashes":["359350c7589f970bbdd8e9097463ac959a9acfec46bc05f47016d4fb49ffea39","359350c7589f970bbdd8e9097463ac959a9acfec46bc05f47016d4fb49ffea39","359350c7589f970bbdd8e9097463ac959a9acfec46bc05f47016d4fb49ffea39","359350c7589f970bbdd8e9097463ac959a9acfec46bc05f47016d4fb49ffea39","359350c7589f970bbdd8e9097463ac959a9acfec46bc05f47016d4fb49ffea39","359350c7589f970bbdd8e9097463ac959a9acfec46bc05f47016d4fb49ffea39","359350c7589f970bbdd8e9097463ac959a9acfec46bc05f47016d4fb49ffea39"]}}
+{"type":"integrity.noted","at":"2026-11-09T15:57:59.099Z","data":{"type":"integrity.noted","kind":"approval-invalid","phase":3,"failed":"missing","detail":"phase 3: missing"}}
+{"type":"phase.started","at":"2026-11-09T15:57:59.100Z","data":{"phase":3,"title":"User Story 1 - A blocked commit re-enters the loop (Priority: P1) 🎯 MVP","total":7,"shape":""}}
+{"type":"attempt.started","at":"2026-11-09T15:57:59.887Z","data":{"phase":3,"attempt":4,"strategy":"micro"}}
+{"type":"recovery.stale-diagnosis","at":"2026-11-09T15:58:00.632Z","data":{"phase":3,"attempt":4,"criteria":"T061,T062,T063,T064,T065,T075,T076,T077,T078,T079,T080,T081,T160,T161,T162,T163,T164"}}
+{"type":"iter_start","at":"2026-11-09T15:58:00.636Z","data":{"iter":1,"max_iter":30}}

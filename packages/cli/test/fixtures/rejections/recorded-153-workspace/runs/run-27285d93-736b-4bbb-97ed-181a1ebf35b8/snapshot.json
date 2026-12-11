@@ -1,0 +1,23 @@
+{
+  "schema": "specstride.snapshot/1",
+  "runId": "run-27285d93-736b-4bbb-97ed-181a1ebf35b8",
+  "createdAt": "2026-11-14T13:25:53.903Z",
+  "profile": null,
+  "keys": {},
+  "sourceHashes": {
+    "spec": {
+      "path": "spec.md",
+      "contentHash": "37852f6a8c57ee71ad7a03ce7ca726c992a1fcd3e7df929ebbf00fd166bf0de5"
+    },
+    "plan": {
+      "path": "plan.md",
+      "contentHash": "78c579c1b060f34fc9228adff42dcde3863d44a24c9924b7341e0a561cdbebd3"
+    },
+    "tasks": {
+      "path": "specs/153-loop-feedback-speed/tasks.md",
+      "contentHash": "769ed837ded3bd31e7508a5e0f52d3f42f9f2458a324e9801f2b8792168f4aa9",
+      "hashIgnoringCheckboxes": "caaf608cf8bb22a5eb751a2b1a963bd5f5ad55b8c34e6a5ac8bac6dac01b5cb4"
+    }
+  },
+  "commitGateRulesHash": "6227c1fe7d163eecc0699552ca52f9926e493c598b892dc4dfca9a166d8b8cf8"
+}

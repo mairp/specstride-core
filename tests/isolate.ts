@@ -168,6 +168,12 @@ const [command, args] = canIsolate
 // CI-only test failures reproduced locally from this one variable alone).
 // Tests that exercise the XDG resolution set the variable themselves and are
 // unaffected: the strip removes only the value inherited from the host.
+//
+// `SPECSTRIDE_MAX_REJECTS` is of the same class: the engine's loop exports its
+// reject cap (30) for its own passes, and a CLI test that exercises the default
+// must not inherit it. Without the strip, five CLI tests fail the gate on the
+// leaked value alone (155 phase 1, 2026-12-08: the proposer yielded for the
+// operator, the fix being outside the phase's paths).
 const env: NodeJS.ProcessEnv = { ...process.env };
 for (const name of [
   "SPECSTRIDE_FEATURE",
@@ -176,6 +182,7 @@ for (const name of [
   "SPECSTRIDE_PROPOSER",
   "SPECSTRIDE_BIN",
   "SPECSTRIDE_LIMITS",
+  "SPECSTRIDE_MAX_REJECTS",
   "XDG_CONFIG_HOME",
 ]) {
   delete env[name];

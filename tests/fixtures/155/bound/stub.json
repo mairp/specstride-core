@@ -1,0 +1,13 @@
+{
+  "schema": "specstride.fixture-stub-155/1",
+  "fixture": "FX-155-BOUND",
+  "gate": {
+    "files": [
+      "phase-gate.mjs"
+    ],
+    "test": "node phase-gate.mjs --fail-phases 1 --line \"not ok 1 - src/bound/bound.test.ts > needs a diagnosis\"",
+    "note": "the gate fails on every run, so the diagnostician would be due on every rejection"
+  },
+  "critic": "approve",
+  "proposer": "tick-the-phase"
+}

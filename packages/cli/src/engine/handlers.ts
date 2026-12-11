@@ -23,7 +23,11 @@ import {
   launcherPathUnderState,
 } from "../../../pipeline/src/contract/commands/render.ts";
 import { derive } from "../../../pipeline/src/contract/commands/derive.ts";
-import { loopConfigurationOf } from "./loop-config.ts";
+import {
+  loopConfigurationOf,
+  rejectionsConfigurationOf,
+  type Switch155Key,
+} from "./loop-config.ts";
 import {
   physicalPathOfLogicalName,
   contractStateName,
@@ -564,6 +568,15 @@ export function contractDeriveHandler(argv: readonly string[], io: RouteIo): num
       workdir: root,
       environment: process.env,
     }).taskGroupsAreSliced,
+    // T156 (feature 155, F155-FR-055) — the oracles the plan declares are
+    // pinned into the contract only with the switch `loop.feedback.oracle`
+    // ON, as the loop configuration resolves it (off under `parity`).
+    feedbackOracle: rejections155OracleSwitchOf(root),
+    // T163 (feature 155, F155-FR-056) — the slice check runs at the
+    // completion only with the switch `launch.sliceCheck` ON, as the loop
+    // configuration resolves it (off by default, off under `parity`, and
+    // off while the ruling CQ-155-07 is `null`).
+    launchSliceCheck: rejections155SwitchOf(root, "launch.sliceCheck"),
     ...(comment === undefined ? {} : { comment }),
     ...(nextBatch ? { nextBatch } : {}),
     ...(answer === undefined ? {} : { answer: { batch: answer.batch, picks } }),
@@ -670,4 +683,21 @@ export function doctorHandler(workdir: string, io: RouteIo, parallel?: DoctorPar
     for (const line of planLines) io.out(`${line}\n`);
   }
   return findings.some((finding) => finding.severity === "fail") ? 2 : 0;
+}
+
+/**
+ * T156 (feature 155, F155-FR-055) — whether the switch `loop.feedback.oracle`
+ * reads on for a repository: off by default, off under the `parity` profile.
+ */
+function rejections155OracleSwitchOf(root: string): boolean {
+  return rejections155SwitchOf(root, "loop.feedback.oracle");
+}
+
+/** Whether one switch of spec 155 reads on for a repository (off by default, off under `parity`). */
+function rejections155SwitchOf(root: string, key: Switch155Key): boolean {
+  return rejectionsConfigurationOf({
+    home: homedir(),
+    workdir: root,
+    environment: process.env,
+  }).switches[key].on;
 }

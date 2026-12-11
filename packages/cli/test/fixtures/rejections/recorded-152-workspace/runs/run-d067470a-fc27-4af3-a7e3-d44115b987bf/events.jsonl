@@ -1,0 +1,30 @@
+{"type":"strategy.selected","at":"2026-11-10T15:53:35.981Z","data":{"strategy":"micro","level":"L1","manifestHashes":["359350c7589f970bbdd8e9097463ac959a9acfec46bc05f47016d4fb49ffea39","359350c7589f970bbdd8e9097463ac959a9acfec46bc05f47016d4fb49ffea39","359350c7589f970bbdd8e9097463ac959a9acfec46bc05f47016d4fb49ffea39","359350c7589f970bbdd8e9097463ac959a9acfec46bc05f47016d4fb49ffea39","359350c7589f970bbdd8e9097463ac959a9acfec46bc05f47016d4fb49ffea39","359350c7589f970bbdd8e9097463ac959a9acfec46bc05f47016d4fb49ffea39","359350c7589f970bbdd8e9097463ac959a9acfec46bc05f47016d4fb49ffea39"]}}
+{"type":"integrity.noted","at":"2026-11-10T15:53:36.018Z","data":{"type":"integrity.noted","kind":"approval-invalid","phase":1,"failed":"tree","detail":"phase 1: the commit 6ddedbe7eb174c5667e81c46a895feb74e41530f of the approval is gone from the history of the workspace"}}
+{"type":"phase.started","at":"2026-11-10T15:53:36.019Z","data":{"phase":1,"title":"Setup (Shared Infrastructure)","total":7,"shape":""}}
+{"type":"attempt.started","at":"2026-11-10T15:53:36.750Z","data":{"phase":1,"attempt":4,"strategy":"micro"}}
+{"type":"iter_start","at":"2026-11-10T15:53:36.752Z","data":{"iter":1,"max_iter":9007199254740991}}
+{"type":"iter_done","at":"2026-11-10T16:38:38.119Z","data":{"iter":1,"evidence":"missing"}}
+{"type":"iter_start","at":"2026-11-10T16:38:40.120Z","data":{"iter":2,"max_iter":9007199254740991}}
+{"type":"iter_done","at":"2026-11-10T17:23:42.001Z","data":{"iter":2,"evidence":"missing"}}
+{"type":"iter_start","at":"2026-11-10T17:23:44.007Z","data":{"iter":3,"max_iter":9007199254740991}}
+{"type":"iter_error","at":"2026-11-10T18:01:33.516Z","data":{"iter":3,"subtype":"agent_error","consec":1,"reason":"agent_error","kill_class":"agent"}}
+{"type":"iter_done","at":"2026-11-10T18:01:33.521Z","data":{"iter":3,"evidence":"missing"}}
+{"type":"iter_start","at":"2026-11-10T18:01:35.524Z","data":{"iter":4,"max_iter":9007199254740991}}
+{"type":"iter_done","at":"2026-11-10T18:46:36.680Z","data":{"iter":4,"evidence":"missing"}}
+{"type":"iter_start","at":"2026-11-10T18:46:38.681Z","data":{"iter":5,"max_iter":9007199254740991}}
+{"type":"iter_done","at":"2026-11-10T19:31:40.704Z","data":{"iter":5,"evidence":"missing"}}
+{"type":"iter_start","at":"2026-11-10T19:31:42.707Z","data":{"iter":6,"max_iter":9007199254740991}}
+{"type":"iter_done","at":"2026-11-10T20:16:44.022Z","data":{"iter":6,"evidence":"missing"}}
+{"type":"iter_start","at":"2026-11-10T20:16:46.026Z","data":{"iter":7,"max_iter":9007199254740991}}
+{"type":"iter_done","at":"2026-11-10T21:01:47.096Z","data":{"iter":7,"evidence":"missing"}}
+{"type":"iter_start","at":"2026-11-10T21:01:49.100Z","data":{"iter":8,"max_iter":9007199254740991}}
+{"type":"iter_done","at":"2026-11-10T21:46:50.077Z","data":{"iter":8,"evidence":"missing"}}
+{"type":"iter_start","at":"2026-11-10T21:46:52.078Z","data":{"iter":9,"max_iter":9007199254740991}}
+{"type":"iter_done","at":"2026-11-10T22:31:53.351Z","data":{"iter":9,"evidence":"missing"}}
+{"type":"iter_start","at":"2026-11-10T22:31:55.353Z","data":{"iter":10,"max_iter":9007199254740991}}
+{"type":"iter_done","at":"2026-11-10T23:16:56.283Z","data":{"iter":10,"evidence":"missing"}}
+{"type":"iter_start","at":"2026-11-10T23:16:58.284Z","data":{"iter":11,"max_iter":9007199254740991}}
+{"type":"iter_done","at":"2026-11-11T00:02:00.157Z","data":{"iter":11,"evidence":"missing"}}
+{"type":"iter_start","at":"2026-11-11T00:02:02.160Z","data":{"iter":12,"max_iter":9007199254740991}}
+{"type":"iter_done","at":"2026-11-11T00:47:03.191Z","data":{"iter":12,"evidence":"missing"}}
+{"type":"iter_start","at":"2026-11-11T00:47:05.195Z","data":{"iter":13,"max_iter":9007199254740991}}

@@ -17,7 +17,7 @@ import { expandBraceCitation, extractPaths, GROUNDING_MAX_FILES } from "./ground
 export const EXTRACTION_CAP = GROUNDING_MAX_FILES * budgetsData.extractionCapFactor;
 
 /** Where a citation came from (the data model, field `source`). */
-export type CitationSource = "evidence" | "section" | "carried" | "directory";
+export type CitationSource = "evidence" | "section" | "carried" | "directory" | "docs";
 
 /** The form of a citation as cited (the data model, field `form`). */
 export type CitationForm = "relative" | "absolute" | "wildcard" | "placeholder";

@@ -332,7 +332,11 @@ export type PassLoopResult = {
   readonly blocked?: {
     readonly reason: "declared-block" | "source-changed";
     /** T143 (feature 152): the commit-gate rule data is a watched source too. */
-    readonly file?: "spec" | "plan" | "tasks" | "commitGateRules";
+    /**
+     * T158 (feature 155): a declared oracle is a watched source too, named
+     * `oracle:<path>`; the result schema's `file` stays its three members.
+     */
+    readonly file?: "spec" | "plan" | "tasks" | "commitGateRules" | `oracle:${string}`;
     readonly needs?: string;
   };
   readonly message?: string;

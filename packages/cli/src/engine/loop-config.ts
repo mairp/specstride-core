@@ -10,7 +10,7 @@
  * configuration file or from the default, which is what the catalogue's
  * layers and the merge give us on their own.
  */
-import { realpathSync } from "node:fs";
+import { readFileSync, realpathSync } from "node:fs";
 import {
   loadConfigFiles,
   resolveConfiguration,
@@ -36,6 +36,13 @@ import {
   SPECULATE_WINDOW_DEFAULT,
 } from "../../../core/src/speculation/speculation-rule.ts";
 import { REQUEST_DEFAULTS } from "../../../core/src/pass-loop/request.ts";
+import { leverBoundRecordOf, type LeverBoundRecord } from "../../../core/src/lever/bound.ts";
+import type { Ceiling } from "@specstride/policy/budget";
+import {
+  rulingOf,
+  type RulingRoot155,
+  type RulingRow155,
+} from "../../../contracts/src/rulings/rulings-155.ts";
 
 /** The key of the pass handoff switch (feature 153, row 8 of annex E §E.2). */
 export const LEDGER_HANDOFF_KEY = "carry.ledger_handoff";
@@ -748,4 +755,433 @@ export function loopConfigurationOf(input: {
     maxRejects: limitOf("loop.maxRejects", REJECT_LIMIT_DEFAULT),
     parallel: parallelConfigurationOf(resolved),
   });
+}
+
+/* ------------------------------------------------------------------ *
+ * Feature 155 — true rejections: the 13 switches and the three
+ * narrowing values (T016, T018; F155-FR-001, -010, -011, -019, -022,
+ * -036, -049). Rows 154 to 166 of annex X §X.7
+ * (`packages/contracts/data/parity-profile.json`, owner `155`).
+ * ------------------------------------------------------------------ */
+
+/**
+ * The 13 switches of spec 155, in the order of spec.md "Rows of the `parity`
+ * profile", each with the ruling rows of data-model.md D13 it needs before it
+ * may read on (tasks.md, the `Switch` line of each phase). A switch whose
+ * ruling is `null` in `packages/contracts/data/rulings-155.json` refuses `on`
+ * with a configuration warning and reads `off` (F155-FR-011).
+ */
+export const SWITCHES_155 = Object.freeze([
+  { key: "loop.rejections.reportRows", profileRow: 154, rulings: [] },
+  { key: "budget.lever.bound", profileRow: 155, rulings: [] },
+  { key: "loop.digest.markerNotOk", profileRow: 156, rulings: [] },
+  { key: "loop.digest.marks", profileRow: 157, rulings: ["CQ-155-26"] },
+  {
+    key: "loop.stop.frozenSignature",
+    profileRow: 158,
+    rulings: ["CQ-155-03", "CQ-155-16", "CQ-155-20", "CQ-155-21"],
+  },
+  { key: "loop.diagnostician.signatureSource", profileRow: 159, rulings: [] },
+  { key: "loop.diagnostician.idsOnly", profileRow: 160, rulings: ["CQ-155-04"] },
+  { key: "loop.diagnostician.cap", profileRow: 161, rulings: ["CQ-155-24"] },
+  { key: "loop.feedback.handoffOutput", profileRow: 162, rulings: [] },
+  { key: "loop.feedback.groundingDocs", profileRow: 163, rulings: [] },
+  { key: "loop.feedback.oracle", profileRow: 164, rulings: [] },
+  { key: "launch.sliceCheck", profileRow: 165, rulings: ["CQ-155-07"] },
+  { key: "commitGate.fixtureExemption", profileRow: 166, rulings: ["CQ-155-08"] },
+] as const satisfies ReadonlyArray<{
+  key: string;
+  profileRow: number;
+  rulings: readonly RulingRow155[];
+}>);
+
+/** One switch key of spec 155. */
+export type Switch155Key = (typeof SWITCHES_155)[number]["key"];
+
+/** Why a switch of spec 155 reads what it reads. */
+export type Switch155Why =
+  /** No source asked for it: off, its default. */
+  | "default"
+  /** A source asked for it off. */
+  | "asked-off"
+  /** The `parity` profile is in force: off whatever a source holds (F155-FR-001). */
+  | "parity"
+  /** Asked on, but a ruling row it needs is `null`: off, with a warning (F155-FR-011). */
+  | "ruling-open"
+  /** Asked on, and every ruling it needs is answered. */
+  | "on";
+
+/** The reading of one switch of spec 155. */
+export type Switch155Reading = {
+  readonly key: Switch155Key;
+  readonly on: boolean;
+  /** A source held the switch on (whatever it then reads). */
+  readonly askedOn: boolean;
+  readonly why: Switch155Why;
+  /** The ruling rows still `null` that the switch needs. */
+  readonly openRulings: readonly RulingRow155[];
+};
+
+/**
+ * The directory of a ruling copy the trial harness wrote, over the file
+ * system: `@specstride/contracts` holds no node built-in, so the read it needs
+ * is handed in from here. It reads and never writes; an absent file is
+ * `undefined` (the shipped record stands), any other failure is raised.
+ */
+export function rulingRootAt(dir: string): RulingRoot155 {
+  return Object.freeze({
+    dir,
+    readText: (path: string): string | undefined => {
+      try {
+        return readFileSync(path, "utf8");
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code === "ENOENT") return undefined;
+        throw error;
+      }
+    },
+  });
+}
+
+/** The key of K, the number of consecutive equal gate deaths that end a phase (F155-FR-036). */
+export const FROZEN_SIGNATURE_K_KEY = "loop.stop.frozenSignature.k";
+/** The default of K in the default layer (F155-FR-036; the catalogue's default). */
+export const FROZEN_SIGNATURE_K_DEFAULT = 3;
+/** The key of the diagnostician's cap per phase (F155-FR-049); its default is CQ-155-24's `value`. */
+export const DIAGNOSTICIAN_CAP_CALLS_KEY = "loop.diagnostician.cap.calls";
+/** The key of the lever bound: diagnostician calls per rejected attempt (F155-FR-021, -022). */
+export const LEVER_BOUND_DIAGNOSTICIAN_CALLS_KEY = "budget.lever.bound.diagnosticianCalls";
+/** The default of the lever bound in the default layer: the serial loop's count (F155-FR-021). */
+export const LEVER_BOUND_DIAGNOSTICIAN_CALLS_DEFAULT = 1;
+
+/** A value that a project file may only narrow (F155-FR-010, -022). */
+export type NarrowedValue155 = {
+  readonly key: string;
+  /** The value in force; `null` where no layer and no ruling gives one. */
+  readonly value: number | null;
+  /** Where the value in force came from. */
+  readonly from: "default" | "ruling" | "consumer" | "project-configuration" | "none";
+  /** The value the default layer or the consumer gave, before the project file. */
+  readonly ceiling: number | null;
+};
+
+/** The configuration of spec 155 of a run. */
+export type RejectionsConfiguration155 = {
+  readonly profile: string | undefined;
+  readonly switches: Readonly<Record<Switch155Key, Switch155Reading>>;
+  readonly frozenSignatureK: NarrowedValue155;
+  readonly diagnosticianCap: NarrowedValue155;
+  readonly leverBoundDiagnosticianCalls: NarrowedValue155;
+  /**
+   * The `calls` ceilings in force at role scope and at run scope (T062;
+   * F155-FR-020): `budget.role.<role>.calls` and `budget.run.calls`, as the
+   * ceilings of feature 127 hold them. An off ceiling is kept with its limit:
+   * the evaluation reads it as off (F127-FR-024).
+   */
+  readonly callCeilings: readonly Ceiling[];
+  /** The configuration warnings, one line each (F155-FR-011, -010). */
+  readonly warnings: readonly string[];
+};
+
+/** The lever bound of a launch (T062, T063; F155-FR-020…-024). */
+export type LeverBoundLaunch155 = {
+  /** The switch `budget.lever.bound` reads on. */
+  readonly on: boolean;
+  /** The `specstride.lever-bound/1` record the launch and the dry run print. */
+  readonly record: LeverBoundRecord;
+  /** The diagnostician calls a rejected attempt may make (the narrowed value in force). */
+  readonly diagnosticianCalls: number;
+};
+
+/** The roles of the critic class the bound counts. */
+export const LEVER_ROLES_155 = Object.freeze(["diagnostician", "critic"] as const);
+
+/**
+ * The lever bound of a launch (T062, T063): off, or the record of the declared
+ * bound. The default layer's counts are the serial loop's; the one lever this
+ * engine can switch on today is the pin that raises the diagnostician's calls
+ * per rejected attempt (`budget.lever.bound.diagnosticianCalls` above its
+ * default), declared as the count of its calls so the announced multiplier
+ * equals it (F155-FR-024). The run bound in calls is the run-scope `calls`
+ * ceiling where it is active, else the declared count of the run: the
+ * per-attempt calls times the attempts the loop may start (`loop.maxIter`).
+ * A cost the tree does not record is `null` (F155-FR-022).
+ */
+export function leverBoundLaunchOf(
+  config: RejectionsConfiguration155,
+  loop: { readonly maxIter: number },
+): LeverBoundLaunch155 {
+  const on = config.switches["budget.lever.bound"].on;
+  const diagnosticianCalls = config.leverBoundDiagnosticianCalls.value ?? 0;
+  if (!on)
+    return {
+      on: false,
+      record: leverBoundRecordOf({ diagnosticianCalls, levers: [], runCalls: 0, runCostUsd: null }),
+      diagnosticianCalls,
+    };
+  const levers =
+    diagnosticianCalls > 1
+      ? [
+          {
+            key: LEVER_BOUND_DIAGNOSTICIAN_CALLS_KEY,
+            role: "diagnostician" as const,
+            callsPerAttempt: diagnosticianCalls,
+            costUsdPerCall: null,
+          },
+        ]
+      : [];
+  const active = (dimension: "calls" | "costUsd", scope: "role" | "run"): number | null => {
+    let limit: number | null = null;
+    for (const ceiling of config.callCeilings) {
+      if (ceiling.dimension !== dimension || ceiling.scope !== scope) continue;
+      if (
+        typeof ceiling.limit !== "number" ||
+        !Number.isFinite(ceiling.limit) ||
+        ceiling.limit === 0
+      )
+        continue;
+      limit = limit === null ? ceiling.limit : Math.min(limit, ceiling.limit);
+    }
+    return limit;
+  };
+  const perAttempt = 1 + 1 + diagnosticianCalls;
+  const record = leverBoundRecordOf({
+    diagnosticianCalls,
+    levers,
+    runCalls: active("calls", "run") ?? perAttempt * Math.max(1, loop.maxIter),
+    runCostUsd: active("costUsd", "run"),
+  });
+  return { on, record, diagnosticianCalls };
+}
+
+/**
+ * The reading of the 13 switches (T016): each OFF by default, OFF under the
+ * `parity` profile whatever a source holds (F155-FR-001), and OFF with a
+ * configuration warning when a ruling row it needs is `null` (F155-FR-011,
+ * -019). Under `parity` no warning is written: no line without an as-is
+ * equivalent is printed there (row 19 of annex X §X.7).
+ */
+function switches155Of(
+  resolved: ResolvedConfiguration,
+  rulingsRoot: RulingRoot155 | undefined,
+  warnings: string[],
+): Readonly<Record<Switch155Key, Switch155Reading>> {
+  const readings = {} as Record<Switch155Key, Switch155Reading>;
+  for (const row of SWITCHES_155) {
+    const merged = resolved.values.get(row.key);
+    const held = merged !== undefined && merged.source !== "default";
+    const askedOn = held && switchIsOn(merged.value);
+    const openRulings = row.rulings.filter((ruling) => rulingOf(ruling, rulingsRoot) === null);
+    let why: Switch155Why;
+    if (resolved.profile === "parity") why = "parity";
+    else if (!held) why = "default";
+    else if (!askedOn) why = "asked-off";
+    else if (openRulings.length > 0) why = "ruling-open";
+    else why = "on";
+    if (why === "ruling-open") {
+      warnings.push(
+        `configuration: \`${row.key}\` is asked on, but the ruling ` +
+          `${openRulings.join(", ")} is not answered (\`answer: null\` in ` +
+          `packages/contracts/data/rulings-155.json); the switch reads off (F155-FR-011)`,
+      );
+    }
+    readings[row.key] = Object.freeze({
+      key: row.key,
+      on: why === "on",
+      askedOn,
+      why,
+      openRulings: Object.freeze(openRulings),
+    });
+  }
+  return Object.freeze(readings);
+}
+
+/** A whole number of at least `min`, or undefined. */
+function wholeAtLeast(value: unknown, min: number): number | undefined {
+  const number = typeof value === "string" && value.trim() !== "" ? Number(value) : value;
+  return typeof number === "number" && Number.isSafeInteger(number) && number >= min
+    ? number
+    : undefined;
+}
+
+/**
+ * A narrowing value (T018; F155-FR-010, -022): the value in force is the
+ * default layer's (or the ruling's) or the consumer's — the highest-ranked
+ * source other than the project file — LOWERED by a project file and never
+ * raised. A project value above it is ignored with a warning, whether the
+ * trust filter of feature 110 already refused it (`N lo`) or the ceiling is
+ * one the filter cannot see (a pin, a flag, or a default that lives in a
+ * ruling). A value that is not a whole number of at least `min` is ignored
+ * with a warning, never guessed or clamped.
+ */
+function narrowedValueOf(
+  resolved: ResolvedConfiguration,
+  key: string,
+  fallback: { readonly value: number | null; readonly from: "default" | "ruling" | "none" },
+  min: number,
+  warnings: string[],
+): NarrowedValue155 {
+  let ceiling = fallback.value;
+  let from: NarrowedValue155["from"] = fallback.from;
+  const offers = offersOf(resolved, key);
+  const consumer = offers.find(
+    (offer) => offer.layer !== "project-configuration" && offer.layer !== "default",
+  );
+  if (consumer !== undefined) {
+    const number = wholeAtLeast(consumer.value, min);
+    if (number === undefined) {
+      warnings.push(
+        `configuration: \`${key}\` must be a whole number of at least ${min}; the value ` +
+          `${String(consumer.value)} from ${consumer.layer} is ignored`,
+      );
+    } else {
+      ceiling = number;
+      from = "consumer";
+    }
+  }
+  let value = ceiling;
+  // The trust filter refused a project value that raises a value it can see.
+  for (const outcome of resolved.trust) {
+    if (outcome.key === key && !outcome.accepted) {
+      warnings.push(
+        `configuration: ${outcome.launchMessage}; a project file lowers \`${key}\` and never raises it (F155-FR-010)`,
+      );
+    }
+  }
+  for (const offer of offers.filter((o) => o.layer === "project-configuration")) {
+    const number = wholeAtLeast(offer.value, min);
+    if (number === undefined) {
+      warnings.push(
+        `configuration: \`${key}\` must be a whole number of at least ${min}; the value ` +
+          `${String(offer.value)} from the project file is ignored`,
+      );
+    } else if (ceiling !== null && number > ceiling) {
+      warnings.push(
+        `configuration: the project file raises \`${key}\` from ${ceiling} to ${number}; ` +
+          `the raise is ignored — a project file lowers it and never raises it (F155-FR-010)`,
+      );
+    } else if (ceiling === null) {
+      warnings.push(
+        `configuration: the project file sets \`${key}\` to ${number}, but no default and no ` +
+          `consumer value stands for it to lower; the value is ignored (F155-FR-010)`,
+      );
+    } else {
+      value = number;
+      from = "project-configuration";
+    }
+  }
+  return Object.freeze({ key, value, from, ceiling });
+}
+
+/**
+ * The configuration of spec 155 over one resolved configuration (T016, T018).
+ * `rulingsRoot`, when the trial harness gives one, names the directory whose
+ * copy of the ruling record is read instead of the shipped one.
+ */
+export function rejectionsConfigurationOfResolved(
+  resolved: ResolvedConfiguration,
+  options: { readonly rulingsRoot?: string | undefined } = {},
+): RejectionsConfiguration155 {
+  const warnings: string[] = [];
+  const rulingsRoot =
+    options.rulingsRoot === undefined ? undefined : rulingRootAt(options.rulingsRoot);
+  const switches = switches155Of(resolved, rulingsRoot, warnings);
+  const frozenSignatureK = narrowedValueOf(
+    resolved,
+    FROZEN_SIGNATURE_K_KEY,
+    { value: FROZEN_SIGNATURE_K_DEFAULT, from: "default" },
+    1,
+    warnings,
+  );
+  // The cap's default is the `value` of CQ-155-24's ruling, never a literal:
+  // while the row is open there is no default, and the switch refuses on.
+  const capRuling = rulingOf("CQ-155-24", rulingsRoot);
+  const capDefault = wholeAtLeast(capRuling?.value, 0);
+  const diagnosticianCap = narrowedValueOf(
+    resolved,
+    DIAGNOSTICIAN_CAP_CALLS_KEY,
+    capDefault === undefined
+      ? { value: null, from: "none" }
+      : { value: capDefault, from: "ruling" },
+    0,
+    warnings,
+  );
+  const leverBoundDiagnosticianCalls = narrowedValueOf(
+    resolved,
+    LEVER_BOUND_DIAGNOSTICIAN_CALLS_KEY,
+    { value: LEVER_BOUND_DIAGNOSTICIAN_CALLS_DEFAULT, from: "default" },
+    0,
+    warnings,
+  );
+  return Object.freeze({
+    profile: resolved.profile,
+    switches,
+    frozenSignatureK,
+    diagnosticianCap,
+    leverBoundDiagnosticianCalls,
+    callCeilings: callCeilingsOf(resolved),
+    warnings: Object.freeze(warnings),
+  });
+}
+
+/**
+ * The `calls` ceilings of the bound (T062; F155-FR-020) from the one real
+ * merge: `budget.role.<role>.calls` for each role of the critic class, and
+ * `budget.run.calls`. A value that is not a whole number is kept as `null`
+ * (off): the evaluation of the ceilings never guesses (F127-FR-024).
+ */
+function callCeilingsOf(resolved: ResolvedConfiguration): readonly Ceiling[] {
+  const whole = (key: string): number | null => {
+    const merged = resolved.values.get(key);
+    if (merged === undefined) return null;
+    const number = wholeAtLeast(merged.value, 0);
+    return number === undefined ? null : number;
+  };
+  const runCalls = whole("budget.run.calls");
+  const runCost = resolved.values.get("budget.run.costUsd");
+  const runCostNumber =
+    runCost === undefined
+      ? null
+      : typeof runCost.value === "number" && Number.isFinite(runCost.value) && runCost.value > 0
+        ? runCost.value
+        : null;
+  return Object.freeze([
+    ...LEVER_ROLES_155.map((role) => ({
+      scope: "role" as const,
+      role,
+      dimension: "calls" as const,
+      limit: whole(`budget.role.${role}.calls`),
+    })),
+    { scope: "run" as const, dimension: "calls" as const, limit: runCalls },
+    { scope: "run" as const, dimension: "costUsd" as const, limit: runCostNumber },
+  ]);
+}
+
+/**
+ * The configuration of spec 155 of a run, through the REAL configuration of
+ * feature 110 — the user file, the project file `specstride.yaml` of the
+ * workspace, the environment, the defaults of the catalogue — and, where a
+ * launch contract gives them, its pins (the consumer's raise, F155-FR-022).
+ */
+export function rejectionsConfigurationOf(input: {
+  readonly home: string;
+  readonly workdir: string;
+  readonly environment: NodeJS.ProcessEnv;
+  readonly pins?: Readonly<Record<string, unknown>> | undefined;
+  readonly rulingsRoot?: string | undefined;
+}): RejectionsConfiguration155 {
+  const files = loadConfigFiles({
+    home: input.home,
+    ...(input.environment.XDG_CONFIG_HOME === undefined
+      ? {}
+      : { xdgConfigHome: input.environment.XDG_CONFIG_HOME }),
+    workspaceRealPath: realpathSync(input.workdir),
+    startDir: input.workdir,
+  });
+  const resolved = resolveConfiguration({
+    ...(input.pins === undefined ? {} : { pins: input.pins }),
+    ...(files.user === undefined ? {} : { user: files.user }),
+    ...(files.project === undefined ? {} : { project: files.project }),
+    environment: input.environment,
+  });
+  return rejectionsConfigurationOfResolved(resolved, { rulingsRoot: input.rulingsRoot });
 }

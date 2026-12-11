@@ -21,6 +21,7 @@ import { holdsLogicalName } from "@specstride/contracts/ids/logical-names";
 import { physicalStatePath } from "../draft/verification-commands.ts";
 import { LAUNCH_CONTRACT_SCHEMA, BOOTSTRAP_FINDING_ID } from "../draft/build.ts";
 import type { LaunchContractDraft, StageDraft } from "../draft/build.ts";
+import { SLICE_FINDING_MEMBER } from "../draft/complete.ts";
 
 /** One problem of the post-schema rules. */
 export type ValidationProblem = {
@@ -921,6 +922,8 @@ export function findingsProblems(
   const problems: ValidationProblem[] = [];
   const seen = new Set<string>();
   let openBlocker: ValidationProblem | undefined;
+  // True once an open blocker was reported (a slice blocker reports itself).
+  let openBlockerReported = false;
   for (const [index, finding] of record.findings.entries()) {
     const at = `/findings/${index}`;
     if (seen.has(finding.id))
@@ -942,7 +945,45 @@ export function findingsProblems(
     if (typeof finding.resolution !== "string" || finding.resolution === "") {
       problems.push(problem("findings", `${at}/resolution`, "a finding needs a resolution"));
     }
-    if (finding.severity === "blocker" && finding.status === "open" && openBlocker === undefined) {
+    // F155-FR-062 (feature 155, T163) — an open blocker the slice check wrote
+    // is reported ONCE PER FINDING with its id, its source line and its
+    // provenance (the `x-` member of the finding names the table, the rule,
+    // the read and the ruling). It counts as the open blocker of the record:
+    // the generic first-open-blocker line is not repeated for it.
+    const slice = (finding as { readonly [SLICE_FINDING_MEMBER]?: unknown })[SLICE_FINDING_MEMBER];
+    if (
+      finding.severity === "blocker" &&
+      finding.status === "open" &&
+      typeof slice === "object" &&
+      slice !== null
+    ) {
+      const detail = slice as {
+        readonly ruleId?: unknown;
+        readonly provenance?: Record<string, unknown>;
+      };
+      const provenance =
+        typeof detail.provenance === "object" && detail.provenance !== null
+          ? Object.entries(detail.provenance)
+              .map(([key, value]) => `${key}=${String(value)}`)
+              .join(" ")
+          : `rule=${String(detail.ruleId ?? "")}`;
+      problems.push(
+        problem(
+          "findings",
+          at,
+          `findings[${index}] is an open blocker (${finding.id}) at ${finding.source.path}:${String(finding.source.line)}: ${finding.message} [provenance: ${provenance}]`,
+          "readiness",
+        ),
+      );
+      openBlockerReported = true;
+      continue;
+    }
+    if (
+      finding.severity === "blocker" &&
+      finding.status === "open" &&
+      openBlocker === undefined &&
+      !openBlockerReported
+    ) {
       openBlocker = problem(
         "findings",
         at,

@@ -1,0 +1,32 @@
+# Phase 4 — critic feedback (REJECTED)
+
+The following must be addressed before re-writing GATE4-EVIDENCE.md:
+
+T082: MET
+T083: MET
+T084: MET
+T085: MET
+T086: MET
+T087: MET
+T088: MET
+T089: MET
+T090: MET
+T091: MET
+T092: MET
+T093: MET
+T094: MET
+T165: MET
+T166: MET
+T095: MET
+T096: UNMET contracts sync check failed (PR body listing missing)
+T097: MET
+T098: MET
+T099: MET
+T100: MET
+T101: MET
+T102: MET
+T103: MET
+T104: MET
+T105: MET
+VERDICT 90174e491667a07f: REJECTED
+

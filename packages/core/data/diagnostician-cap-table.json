@@ -1,0 +1,56 @@
+{
+  "schema": "specstride.table/1",
+  "id": "recovery.diagnostician-cap",
+  "version": "1.0.0",
+  "description": "The diagnostician's cap per phase (DC-1\u2026DC-4). A pure table of spec 155 (F155-FR-049; constraint 11). The cap's default is the open ruling CQ-155-24, read from the ruling record, never a literal. PROPOSAL until feature 155's tasks carry it into its package's data/ and pin its bytes.",
+  "points": {
+    "recovery.diagnostician-cap": {
+      "signals": {
+        "signatureDiagnosed": "boolean",
+        "callsAtCap": "boolean",
+        "boundRefuses": "boolean"
+      },
+      "choices": [
+        "stale",
+        "refuse-cap",
+        "refuse-bound",
+        "call"
+      ]
+    }
+  },
+  "rows": {
+    "recovery.diagnostician-cap": [
+      {
+        "ruleId": "DC-1",
+        "when": {
+          "op": "equal",
+          "signal": "signatureDiagnosed",
+          "value": true
+        },
+        "choice": "stale"
+      },
+      {
+        "ruleId": "DC-2",
+        "when": {
+          "op": "equal",
+          "signal": "callsAtCap",
+          "value": true
+        },
+        "choice": "refuse-cap"
+      },
+      {
+        "ruleId": "DC-3",
+        "when": {
+          "op": "equal",
+          "signal": "boundRefuses",
+          "value": true
+        },
+        "choice": "refuse-bound"
+      },
+      {
+        "ruleId": "DC-4",
+        "choice": "call"
+      }
+    ]
+  }
+}

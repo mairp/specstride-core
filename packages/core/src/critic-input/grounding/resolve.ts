@@ -368,6 +368,79 @@ export function resolveCitation(token: string, context: ResolveContext): Resolve
   return { citation: token, kind: "missing", label: token };
 }
 
+/* ------------------------------------------------------------------ *
+ * T152 of feature 155 — the documentation files the tasks name
+ * (F155-FR-054; F117-FR-013's cap of 12).
+ * ------------------------------------------------------------------ */
+
+/** The documentation extensions a named path may carry (F155-FR-054: "documentation files"). */
+export const DOCS_EXTENSIONS: readonly string[] = Object.freeze([
+  ".md",
+  ".mdx",
+  ".rst",
+  ".txt",
+  ".adoc",
+]);
+
+/** At most this many docs paths join the path list — the cap of F117-FR-013. */
+export const DOCS_PATH_CAP = 12;
+
+const DOCS_PATH_RE = new RegExp(
+  `[A-Za-z0-9._][A-Za-z0-9._\\-/]*\\.(?:${DOCS_EXTENSIONS.map((ext) => ext.slice(1)).join("|")})(?![A-Za-z0-9.])`,
+  "g",
+);
+
+/**
+ * The documentation paths the TEXTS of the tasks name, in the order named,
+ * without repeats: a path with a documentation extension, as the canonical
+ * model holds the task text. A URL is not a path; a token of another kind
+ * (`src/index.ts`, `docs/old.md.bak`) is not a document.
+ */
+export function docsPathsNamedByTheTasks(texts: readonly string[]): string[] {
+  const out: string[] = [];
+  for (const text of texts) {
+    for (const match of text.matchAll(DOCS_PATH_RE)) {
+      const token = match[0];
+      // A URL is not a path: the scheme stands right before the token's start.
+      if (/^[a-z][a-z0-9+.-]*:\/\/[^\s`]*$/i.test(text.slice(0, match.index ?? 0).split(/\s/).at(-1) ?? "")) {
+        continue;
+      }
+      if (!out.includes(token)) out.push(token);
+    }
+  }
+  return out;
+}
+
+/**
+ * `namedDocsPaths` of the engine: the docs paths the tasks name that are FILES
+ * under the workspace root, at most `DOCS_PATH_CAP` (the cap cuts from the
+ * end). A path that is not there, or a directory, never joins the list.
+ */
+export function namedDocsPaths(
+  texts: readonly string[],
+  workdir: string,
+  io: FileReadingPort,
+): string[] {
+  return docsPathList(docsPathsNamedByTheTasks(texts), workdir, io);
+}
+
+/** The docs paths that are files, without repeats, under the cap. */
+export function docsPathList(
+  docsPaths: readonly string[] | undefined,
+  workdir: string,
+  io: FileReadingPort,
+): string[] {
+  if (docsPaths === undefined) return [];
+  const out: string[] = [];
+  for (const token of docsPaths) {
+    if (out.length >= DOCS_PATH_CAP) break;
+    if (!token || out.includes(token) || escapesWorkspace(token, workdir)) continue;
+    if (io.stat(join(workdir, token))?.isFile !== true) continue;
+    out.push(token);
+  }
+  return out;
+}
+
 /** Convenience: resolve the manifests of the members and build the context. */
 export function resolveContextWithManifests(
   context: ResolveContext & { readonly hintText?: string },

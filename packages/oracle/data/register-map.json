@@ -1446,6 +1446,36 @@
    "families": [],
    "note": "Requested by feature 153 (specs/153-loop-feedback-speed/amendments.md, section 'Annex X \u00a7X.7 and the divergence register \u2014 the new rows of feature 153'). PENDING OWNER APPROVAL of the divergence register: the register source (docs/ecosystem/consolidation.md section 6) lives on the private `main` and is unchanged. Written into the oracle's development data copy only so the parity waivers of feature 153 phase 23 load (F141-FR-022); every waiver that names one of these rows stays subject to the owner's approval of the row itself.",
    "registerText": "The task groups (F153-FR-054 to -057). Reference: no task groups and no pass handoff; port: the pass handoff file stands (F153-FR-058; amendments row 5)"
+  },
+  {
+   "row": "DV-132",
+   "handling": [
+    "off"
+   ],
+   "rules": [],
+   "families": [],
+   "note": "The switch loop.rejections.reportRows (parity-profile row 154) is off under parity, so the as-is report runs and no fixture is compared differently: the rows are read by `specstride report`, not by a run (feature 155, tier A; specs/155-true-rejections/verified.md). Id assigned above the map's DV-131 (CQ-155-19 A, 2026-12-09).",
+   "registerText": "**Off** under the `parity` profile (row 154); own tests T054 to T056 of specs/155-true-rejections/tasks.md"
+  },
+  {
+   "row": "DV-133",
+   "handling": [
+    "off"
+   ],
+   "rules": [],
+   "families": [],
+   "note": "The switch budget.lever.bound (parity-profile row 155) is off under parity, so the diagnostician is called as at the baseline and the stub fixtures of the trial are not families of the oracle. Feature 155, tier A; CQ-155-17 A. Id assigned above the map's DV-131 (CQ-155-19 A, 2026-12-09).",
+   "registerText": "**Off** under the `parity` profile (row 155); own tests T057 to T068 of specs/155-true-rejections/tasks.md"
+  },
+  {
+   "row": "DV-134",
+   "handling": [
+    "off"
+   ],
+   "rules": [],
+   "families": [],
+   "note": "The switch loop.digest.markerNotOk (parity-profile row 156) is off under parity, so the digest names no marker line and no fixture is compared differently; under parity the vocabulary stays v1 (CQ-155-05 A). Feature 155, tier A; CQ-155-17 A. Id assigned above the map's DV-131 (CQ-155-19 A, 2026-12-09).",
+   "registerText": "**Off** under the `parity` profile (row 156); own tests T077 to T082 of specs/155-true-rejections/tasks.md"
   }
  ]
 }

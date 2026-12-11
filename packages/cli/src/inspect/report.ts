@@ -14,12 +14,13 @@
  */
 
 import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { homedir } from "node:os";
 import { join } from "node:path";
 import { parseInspectArgs } from "../router/inspect-args.ts";
 import type { RoutedCall } from "../router/route.ts";
 import { controlPlaneOf } from "../router/guards.ts";
 import { controlRootOfWorkspace } from "../engine/workspace-control-root.ts";
-import { reportEventFiles } from "./select.ts";
+import { reportEventFiles, type SelectedFile, type SkippedRunFile } from "./select.ts";
 import {
   NOT_IN_EVENTS,
   groupSummaryOf,
@@ -31,6 +32,14 @@ import {
   type ReportRow,
 } from "@specstride/core/report";
 import { readEvents as readEnveloped, type ReadResult } from "../status/event-reader.ts";
+import { rejectionsConfigurationOf } from "../engine/loop-config.ts";
+import {
+  rows155DocumentOf,
+  rows155Lines,
+  rows155Of,
+  runIdOfLogicalName,
+  type Rows155,
+} from "./rejections-155.ts";
 
 /** The terse marking of a row the events cannot hold (F153-FR-040). */
 const TERSE_NOT_IN_EVENTS = "not in the events";
@@ -248,6 +257,90 @@ function marking(value: number | string): string {
 }
 
 /**
+ * T041, T044 (spec 155, F155-FR-013, -018) — the run-file lines of the terse form.
+ * First the label of every total: the run files the totals count, by name, so that
+ * a segment figure is never printed as a feature total. Then each run file that
+ * was skipped, by name, with its reason and its rule id. Only names, counts and
+ * closed-set reasons are printed; no forecast.
+ */
+export function runFileLines(
+  feature: string,
+  read: readonly SelectedFile[],
+  skipped: readonly SkippedRunFile[],
+): readonly string[] {
+  const noun = read.length === 1 ? "run file" : "run files";
+  const lines: string[] = [
+    `totals counted over: ${read.length} attributed ${noun} of ${feature}, ${skipped.length} skipped`,
+  ];
+  for (const file of read) {
+    const rule = (file as { ruleId?: unknown }).ruleId;
+    lines.push(
+      `run file counted: ${file.logicalName}${typeof rule === "string" ? ` rule=${rule}` : ""}`,
+    );
+  }
+  for (const file of skipped) {
+    lines.push(`run file skipped: ${file.file} reason=${file.reason} rule=${file.ruleId}`);
+  }
+  return lines;
+}
+
+/**
+ * T041, T044 — the run files of the `--json` document, in the shape of
+ * `runFiles` of `specstride.report-rows-155/1`: the logical names read and the
+ * skipped ones as `{ file, reason, ruleId }`. The key is added only when the
+ * attribution of spec 155 changed the read: a file was skipped, or a file was read
+ * by a rule other than RA-1 (today's rule). A control plane the old rule fully
+ * covers keeps the document of `specstride.report-rows/1` byte for byte
+ * (F155-FR-013: on under `parity`, changing only runs the old rule could not attribute).
+ */
+export function runFilesDocumentOf(
+  read: readonly SelectedFile[],
+  skipped: readonly SkippedRunFile[],
+):
+  | {
+      readonly read: readonly string[];
+      readonly skipped: readonly { file: string; reason: string; ruleId: string }[];
+    }
+  | undefined {
+  const beyondToday = read.some((file) => {
+    const rule = (file as { ruleId?: unknown }).ruleId;
+    return typeof rule === "string" && rule !== "RA-1";
+  });
+  if (skipped.length === 0 && !beyondToday) return undefined;
+  return {
+    read: read.map((file) => file.logicalName),
+    skipped: skipped.map((file) => ({ file: file.file, reason: file.reason, ruleId: file.ruleId })),
+  };
+}
+
+/**
+ * T053 (spec 155, F155-FR-001) — is `loop.rejections.reportRows` on for this call?
+ * The switch is read through the configuration of feature 110 (the user file, the
+ * workdir's project file, the environment alias `SPECSTRIDE_LOOP_REJECTIONS_REPORT_ROWS`,
+ * the catalogue's default `off`). It reads off under the `parity` profile whatever a
+ * source holds (`rejectionsConfigurationOf`). A configuration that cannot be read
+ * leaves the rows out with one line on standard error, and the report still answers
+ * (F155-FR-007).
+ */
+export function reportRowsSwitchOf(call: RoutedCall): { readonly on: boolean } {
+  if (process.env.SPECSTRIDE_PROFILE === "parity") return { on: false };
+  try {
+    const config = rejectionsConfigurationOf({
+      home: process.env.HOME ?? homedir(),
+      workdir: call.workdir,
+      environment: process.env,
+    });
+    return { on: config.switches["loop.rejections.reportRows"].on };
+  } catch (error) {
+    call.io.err(
+      `specstride report: the configuration could not be read (${(error as Error).message}); ` +
+        "the rows of `loop.rejections.reportRows` are left out\n",
+    );
+    return { on: false };
+  }
+}
+
+/**
  * T151 to T154 — the handler of `report`. Without a readable events file it
  * writes one line to standard error and returns 1; otherwise it prints the
  * rows (terse by default, one JSON document under `--json`) and returns 0.
@@ -261,26 +354,66 @@ export function reportHandler(call: RoutedCall): number {
   // events. Engine runs win: the call's plane, then the engine's root of the
   // workdir, then the single file of the older layout.
   const engineRoot = controlPlaneOf(call.workdir, controlRootOfWorkspace(call.workdir));
-  const chosen =
-    [call.controlPlane, engineRoot]
-      .map((cp) => reportEventFiles(args, cp, true))
-      .find((found) => found.files.length > 0) ?? reportEventFiles(args, call.controlPlane);
+  const found = [call.controlPlane, engineRoot]
+    .map((cp) => ({ cp, found: reportEventFiles(args, cp, true) }))
+    .find((candidate) => candidate.found.files.length > 0);
+  const chosen = found?.found ?? reportEventFiles(args, call.controlPlane);
+  // The control root the run files were read from holds the feature's notices (T053).
+  const chosenRoot = (found?.cp ?? call.controlPlane).stateDir;
   if (chosen.files.length === 0) {
+    // T041 — the skipped run files are named even when none could be read.
+    for (const file of chosen.skipped)
+      call.io.out(`run file skipped: ${file.file} reason=${file.reason} rule=${file.ruleId}\n`);
     call.io.err(
       `specstride report: no events of the feature ${chosen.feature} in the control plane\n`,
     );
     return 1;
   }
-  const events =
-    chosen.files.length === 1
-      ? readReportEvents(chosen.files[0]?.path ?? "")
-      : mergedInTime(chosen.files.map((file) => readReportEvents(file.path)));
+  const streams = chosen.files.map((file) => readReportEvents(file.path));
+  const events = streams.length === 1 ? (streams[0] ?? []) : mergedInTime(streams);
   const report = reportRowsOf(events, chosen.runId ?? null);
-  if (args.json === true) {
-    // T154 — one JSON document and nothing else.
-    call.io.out(`${JSON.stringify(report, null, 2)}\n`);
+  // T053 — the rows of spec 155 (F155-FR-014…-017), only with `loop.rejections.reportRows`
+  // on; never under `parity` (F155-FR-001).
+  const rows155: Rows155 | undefined = reportRowsSwitchOf(call).on
+    ? rows155Of({
+        controlRoot: chosenRoot,
+        workdir: call.workdir,
+        feature: chosen.feature,
+        runs: chosen.files.map((file, index) => ({
+          runId: runIdOfLogicalName(file.logicalName, chosen.runId ?? null) ?? file.logicalName,
+          events: streams[index] ?? [],
+        })),
+        mergedEvents: events,
+      })
+    : undefined;
+  if (args.json === true && rows155 !== undefined) {
+    // T056 — with the switch on, the one JSON document is `specstride.report-rows-155/1`
+    // (F155-FR-008): the run files read and skipped, the classes, the notices, the
+    // frozen runs and the shares. The rows of 153 stay in the terse form.
+    const document = rows155DocumentOf({
+      feature: chosen.feature,
+      read: chosen.files.map((file) => file.logicalName),
+      skipped: chosen.skipped.map((file) => ({
+        file: file.file,
+        reason: file.reason,
+        ruleId: file.ruleId,
+      })),
+      rows: rows155,
+    });
+    call.io.out(`${JSON.stringify(document, null, 2)}\n`);
     return 0;
   }
+  if (args.json === true) {
+    // T154 — one JSON document and nothing else. T041/T044 — with the run files
+    // read and skipped where the attribution of spec 155 changed the read.
+    const runFiles = runFilesDocumentOf(chosen.files, chosen.skipped);
+    const document = runFiles === undefined ? report : { ...report, runFiles };
+    call.io.out(`${JSON.stringify(document, null, 2)}\n`);
+    return 0;
+  }
+  // T041/T044 — the label of the totals and the skipped run files, by name.
+  for (const line of runFileLines(chosen.feature, chosen.files, chosen.skipped))
+    call.io.out(`${line}\n`);
   for (const line of terseLines(report)) call.io.out(`${line}\n`);
   // T040 — the feature-154 rows (F154-FR-012, -014, -015) follow the rows of
   // feature 153, in default output only. Under the `parity` profile none of
@@ -302,5 +435,7 @@ export function reportHandler(call: RoutedCall): number {
     }
   }
   for (const line of rows154Lines(events, chosen.feature, workerChecks)) call.io.out(`${line}\n`);
+  // T053 — the rows of spec 155 follow the rows of 154 (F155-FR-014…-017).
+  if (rows155 !== undefined) for (const line of rows155Lines(rows155)) call.io.out(`${line}\n`);
   return 0;
 }

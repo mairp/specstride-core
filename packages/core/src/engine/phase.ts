@@ -398,6 +398,19 @@ export type AfterARejection =
        * the run needs. Every other halt leaves it absent.
        */
       readonly blocked?: { readonly reason: string; readonly needs: string } | undefined;
+    }
+  | {
+      /**
+       * T113 of spec 155 (F155-FR-038, -040) — the phase ENDED, not approved,
+       * by the frozen-signature stop (FS-2): its trail is written before this
+       * is returned, nothing is approved and no count is spent. The loop maps
+       * it to the phase outcome `blocked`, the existing member.
+       */
+      readonly go: "end-phase";
+      readonly exitCode: number;
+      readonly stopReason: string;
+      /** The blocked reason and its `needs`, read from the ruling record (CQ-155-03). */
+      readonly blocked?: { readonly reason: string; readonly needs: string } | undefined;
     };
 
 /** What the loop over phase attempts reports back. */
@@ -409,6 +422,20 @@ export type PhaseOutcome =
       readonly exitCode: number;
       readonly stopReason: string;
       /** The blocked reason and its `needs`, where the halt is a blocked path. */
+      readonly blocked?: { readonly reason: string; readonly needs: string } | undefined;
+    }
+  | {
+      /**
+       * T030 of spec 155 (F155-FR-038, -041) — the phase ENDED, not approved,
+       * blocked on a human (the existing member `blocked` of closed set 273,
+       * "Outcomes of a phase"). With the run loop's `phaseAdmission` seam
+       * absent it ends the run exactly as `halted` does, with the same exit
+       * code and stop reason (`run-loop.ts`).
+       */
+      readonly outcome: "blocked";
+      readonly ordinal: number;
+      readonly exitCode: number;
+      readonly stopReason: string;
       readonly blocked?: { readonly reason: string; readonly needs: string } | undefined;
     };
 
@@ -449,6 +476,16 @@ export async function runPhaseAttempts(
       return Object.freeze({ outcome: "approved" as const, ordinal });
     }
     const decision = await deps.afterARejection(ordinal, outcome);
+    // T113 of spec 155 — the frozen-signature stop ends the phase `blocked`.
+    if (decision.go === "end-phase") {
+      return Object.freeze({
+        outcome: "blocked" as const,
+        ordinal,
+        exitCode: decision.exitCode,
+        stopReason: decision.stopReason,
+        ...(decision.blocked === undefined ? {} : { blocked: decision.blocked }),
+      });
+    }
     if (decision.go === "halt") {
       return Object.freeze({
         outcome: "halted" as const,

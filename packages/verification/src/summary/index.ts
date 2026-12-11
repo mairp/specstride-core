@@ -4,3 +4,4 @@
  * feedback of a phase attempt holds (F105-FR-037).
  */
 export * from "./failure-summary.ts";
+export * from "./failing-test-ids.ts";

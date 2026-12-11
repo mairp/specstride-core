@@ -23,6 +23,7 @@ import {
   type CitationSource,
 } from "./extract.ts";
 import type { FileReadingPort } from "../ports.ts";
+import { docsPathList } from "./resolve.ts";
 
 /** The phase evidence is read up to this many characters (F117-FR-004). */
 export const EVIDENCE_MAX_CHARS = budgetsData.evidenceMaxChars;
@@ -120,6 +121,11 @@ export interface PathListInputs {
   readonly proofsDir?: string;
   /** The feedback of the phase attempt before, when there is one. */
   readonly feedbackText?: string;
+  /**
+   * T152 (spec 155, F155-FR-054) — the documentation files the phase's tasks
+   * name (`namedDocsPaths`), at most 12; they join AFTER today's paths.
+   */
+  readonly docsPaths?: readonly string[] | undefined;
 }
 
 export interface PathListContext {
@@ -203,6 +209,14 @@ export function buildPathList(inputs: PathListInputs, context: PathListContext):
   // 5. The directories of the section (F117-FR-004).
   for (const dir of sectionDirectories(scopedSection, workdir, io)) {
     push(dir, "directory", true, false, true);
+  }
+
+  // 6. T152 (spec 155, F155-FR-054) — the documentation files the tasks name,
+  //    AFTER today's paths, priority paths, at most `DOCS_PATH_CAP` (12: the
+  //    cap of F117-FR-013, cutting from the end). The same `resolveCitation`
+  //    and the same excerpt budget serve them below.
+  for (const token of docsPathList(inputs.docsPaths, workdir, io)) {
+    push(token, "docs", true);
   }
   return out.slice(0, EXTRACTION_CAP);
 }

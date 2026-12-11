@@ -77,8 +77,8 @@ export const EXCLUDED_KEYS: readonly string[] = [
   "verification.scopes.<commandId>.sideEffects",
 ];
 
-/** The number of keys `contracts/config-keys.tsv` holds, per T004 as carried forward (feature 152's `commit.backpressure`, feature 153's switches and feature 154's `loop.speculate.*` included). */
-export const CATALOGUE_KEY_COUNT = 282;
+/** The number of keys `contracts/config-keys.tsv` holds, per T004 as carried forward (feature 152's `commit.backpressure`, feature 153's switches, feature 154's `loop.speculate.*` and feature 155's switches with their three narrowing values included). */
+export const CATALOGUE_KEY_COUNT = 298;
 
 /** A row of `contracts/config-keys.tsv`. */
 export interface CatalogueRow {

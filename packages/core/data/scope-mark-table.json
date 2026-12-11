@@ -1,0 +1,45 @@
+{
+  "schema": "specstride.table/1",
+  "id": "digest.scope-mark",
+  "version": "1.0.0",
+  "description": "The out-of-scope mark of one failing test (OS-1\u2026OS-3). A pure table of spec 155 (F155-FR-033): write scopes read through the canonical model, never from the proposer's claim. PROPOSAL until feature 155's tasks carry it into its package's data/ and pin its bytes.",
+  "points": {
+    "digest.scope-mark": {
+      "signals": {
+        "pathDerivable": "boolean",
+        "pathInsideAWriteScope": "boolean"
+      },
+      "choices": [
+        "out-of-scope",
+        "none",
+        "scope-not-derivable"
+      ]
+    }
+  },
+  "rows": {
+    "digest.scope-mark": [
+      {
+        "ruleId": "OS-3",
+        "when": {
+          "op": "equal",
+          "signal": "pathDerivable",
+          "value": false
+        },
+        "choice": "scope-not-derivable"
+      },
+      {
+        "ruleId": "OS-2",
+        "when": {
+          "op": "equal",
+          "signal": "pathInsideAWriteScope",
+          "value": true
+        },
+        "choice": "none"
+      },
+      {
+        "ruleId": "OS-1",
+        "choice": "out-of-scope"
+      }
+    ]
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "schema": "specstride.commit-gate-block/1",
+  "feature": "153-loop-feedback-speed",
+  "phase": 5,
+  "ordinal": 1,
+  "runId": "run-41581c00-5b0a-46bb-9eed-0d1724a45c3b",
+  "engineStartId": "e1",
+  "verdictId": "v-5-1",
+  "hits": [
+    {
+      "rule": "cg-private-key-block",
+      "file": "packages/cli/test/engine/loop-speed-gate-feedback.test.ts",
+      "line": 212
+    }
+  ],
+  "hitsOmitted": 0,
+  "signature": "f75ae4b4966dd3dfd52f7ebc4edaabff5177172984b9edea27fede40a084bab5",
+  "ruleDataHash": "6227c1fe7d163eecc0699552ca52f9926e493c598b892dc4dfca9a166d8b8cf8",
+  "nonce": "48542611c50b6eeb",
+  "at": "2026-11-15T07:47:11.072Z",
+  "path": "pre-scan"
+}
