@@ -23,11 +23,12 @@ const RULES: readonly (readonly [RegExp, string])[] = [
   [/\/tmp\/specstride-inert-155-[A-Za-z0-9_]+/g, "@root"],
   [/workspaces\/[0-9a-f]{16}/g, "workspaces/@ws"],
   // where Node's npm lives on the host at hand: the gate record names the failing
-  // command by the absolute path of npm-cli.js (`/usr/lib/node_modules/...` on the
-  // dev host, `/opt/hostedtoolcache/node/<version>/x64/lib/node_modules/...` on
+  // command by the absolute path of npm-cli.js, and the manifest's `resolvedVia` by
+  // that file's directory (`/usr/lib/node_modules/npm/bin[...]` on the dev host,
+  // `/opt/hostedtoolcache/node/<version>/x64/lib/node_modules/npm/bin[...]` on
   // GitHub's runner), so a baseline recorded on one host differs from a notice
-  // written on another by that path alone (155, PR #47's CI run)
-  [/\/[^\s'"`]*\/node_modules\/npm\/bin\/npm-cli\.js/g, "@npm-cli"],
+  // written on another by that path alone (155, PR #47's CI runs)
+  [/\/[^\s'"`]*\/node_modules\/npm\/bin(?:\/npm-cli\.js)?/g, "@npm-cli"],
   // the run id (a UUID) and the as-is run id `<YYYYMMDD>-<HHMMSS>-<pid>`
   [/run-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g, "run-@id"],
   [/\b\d{8}-\d{6}-\d{1,7}\b/g, "@run"],
