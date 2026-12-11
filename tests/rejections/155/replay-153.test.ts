@@ -178,10 +178,12 @@ test("T123 under answer B of CQ-155-20 the count is not reproduced: the record s
   assert.ok(record.phases.every((row) => row.stop === null && row.endedBy === "approved"));
 });
 
-test("T123 with the ruling open (the shipped record, CQ-155-20 null) no bare notice has a key", (t) => {
+test("T123 with the ruling open (a trial copy, CQ-155-20 null) no bare notice has a key", (t) => {
   const workspace = recordedWorkspace155("153");
   t.after(() => workspace.cleanup());
-  // No copy is written: rulingOf reads the shipped record, where the row is null.
+  // The shipped record answers CQ-155-20 A (2026-12-10); a trial copy opens the row, as the
+  // shipped record once did, so a bare notice has no key.
+  workspace.rule({ "CQ-155-20": null, "CQ-155-21": null });
   const record = replayOf(workspace, { switchOn: true, k: 3 });
   assert.equal(record.rulings["CQ-155-20"], null);
   assert.equal(record.phasesEndedByTheRule, 0);

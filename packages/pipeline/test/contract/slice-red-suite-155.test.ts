@@ -85,11 +85,6 @@ test("T165 on FX-155-SLICE: the declared non-zero expectation is an open blocker
           ruleIds: ["SX-1", "SX-2", "SX-5"],
           unchecked: [
             {
-              check: "model",
-              reason:
-                "CQ-155-27 is open: no field of a verification declaration names a declared expected result, so SX-1 was not evaluated over the verification declarations",
-            },
-            {
               check: "oracle",
               reason:
                 "phase 1: no oracle is declared for its tasks, so an editable oracle was not checked",

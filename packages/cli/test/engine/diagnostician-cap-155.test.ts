@@ -176,11 +176,11 @@ test("T143 a failed call writes no hint and only warns (F155-FR-049, -051)", asy
 });
 
 test("T143 with the ruling CQ-155-24 null the switch refuses on: a warning, no cap line, no refusal", async () => {
-  // The shipped record: `answer: null`, `value: null`.
+  // The shipped record answers CQ-155-24 A; a trial copy opens the row (`answer: null`, `value: null`).
   const f = phase13Fixture("moving", {
     markerNotOk: true,
     switches: { signatureSource: true, cap: true },
-    rulings: {},
+    rulings: { "CQ-155-24": { answer: null, ruledOn: null, value: null } },
   });
   try {
     const exit = await f.run();

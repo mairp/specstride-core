@@ -64,13 +64,7 @@ test("T168 a declared oracle inside a write scope is an open blocker naming it; 
         {
           phase: 1,
           ruleIds: ["SX-4"],
-          unchecked: [
-            {
-              check: "model",
-              reason:
-                "CQ-155-27 is open: no field of a verification declaration names a declared expected result, so SX-1 was not evaluated over the verification declarations",
-            },
-          ],
+          unchecked: [],
         },
       ],
     });
@@ -106,11 +100,6 @@ test("T168 with no oracle declared the check is `unchecked` with its reason and 
           phase: 1,
           ruleIds: ["SX-5"],
           unchecked: [
-            {
-              check: "model",
-              reason:
-                "CQ-155-27 is open: no field of a verification declaration names a declared expected result, so SX-1 was not evaluated over the verification declarations",
-            },
             {
               check: "oracle",
               reason:

@@ -146,8 +146,8 @@ export type RecordedWorkspace155 = {
   readonly rulings: string;
   readonly feature: RecordedFeature155;
   readonly slug: string;
-  /** Write a copy of the shipped ruling record with `answers` applied under `rulings`. */
-  readonly rule: (answers: Readonly<Record<string, string>>) => void;
+  /** Write a copy of the shipped ruling record with `answers` applied under `rulings`; `null` opens a row. */
+  readonly rule: (answers: Readonly<Record<string, string | null>>) => void;
   /** The notices and the attributed run files of the copy. */
   readonly read: () => {
     readonly notices: ReturnType<typeof noticesOf>;
@@ -254,7 +254,9 @@ export function recordedWorkspace155(feature: RecordedFeature155): RecordedWorks
               ...Object.fromEntries(
                 Object.entries(answers).map(([row, answer]) => [
                   row,
-                  { answer, ruledOn: "2026-12-09" },
+                  answer === null
+                    ? { answer: null, ruledOn: null }
+                    : { answer, ruledOn: "2026-12-09" },
                 ]),
               ),
             },

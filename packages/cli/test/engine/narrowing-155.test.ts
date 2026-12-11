@@ -32,8 +32,9 @@ const ENV: NodeJS.ProcessEnv = { PATH: process.env.PATH ?? "" };
 type Setup = {
   readonly project?: Readonly<Record<string, number>>;
   readonly pins?: Readonly<Record<string, number>>;
-  /** The `value` of CQ-155-24 in a ruling copy under a trial root; absent: the shipped record. */
-  readonly capRuling?: number;
+  /** CQ-155-24 in a ruling copy under a trial root: a number answers A with that `value`, `null`
+   * opens the row; absent, the shipped record (answered A, 3, since 2026-12-10) is read. */
+  readonly capRuling?: number | null;
 };
 
 /** Read the configuration of a throwaway workspace whose project file holds `project`. */
@@ -55,7 +56,10 @@ function read(setup: Setup): RejectionsConfiguration155 {
       const record = JSON.parse(readFileSync(RULINGS, "utf8")) as {
         rows: Record<string, unknown>;
       };
-      record.rows["CQ-155-24"] = { answer: "A", ruledOn: "2026-12-08", value: setup.capRuling };
+      record.rows["CQ-155-24"] =
+        setup.capRuling === null
+          ? { answer: null, ruledOn: null, value: null }
+          : { answer: "A", ruledOn: "2026-12-08", value: setup.capRuling };
       writeFileSync(join(rulingsRoot, "rulings-155.json"), JSON.stringify(record));
     }
     return rejectionsConfigurationOf({
@@ -124,14 +128,14 @@ test("T018 K: the consumer's pin raises the ceiling; a project file lowers it an
 /* ------------------------ the diagnostician cap -------------------- */
 
 test("T018 cap: no literal — with CQ-155-24 open there is no cap in force, and a project value has nothing to lower", () => {
-  const open = read({});
+  const open = read({ capRuling: null });
   assert.deepEqual(open.diagnosticianCap, {
     key: DIAGNOSTICIAN_CAP_CALLS_KEY,
     value: null,
     from: "none",
     ceiling: null,
   });
-  const projectOnly = read({ project: { [DIAGNOSTICIAN_CAP_CALLS_KEY]: 2 } });
+  const projectOnly = read({ capRuling: null, project: { [DIAGNOSTICIAN_CAP_CALLS_KEY]: 2 } });
   assert.equal(projectOnly.diagnosticianCap.value, null);
   assert.equal(warningsOf(projectOnly, DIAGNOSTICIAN_CAP_CALLS_KEY).length, 1);
 });

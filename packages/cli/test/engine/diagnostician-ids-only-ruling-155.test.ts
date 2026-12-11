@@ -24,10 +24,12 @@ import { normalise } from "../../../../tests/inertness/155/normalise.ts";
 import { fixture155 } from "../../../../tests/inertness/155/helpers.ts";
 import { firstNoticeOf } from "./marks-155-helpers.ts";
 import { bandOf, idsOnlyFixture, promptsOf } from "./diagnostician-155-helpers.ts";
+import { rulingsCopyOf } from "./signature-155-helpers.ts";
+import { join } from "node:path";
 
 test("T100 with the ruling of CQ-155-04 null the switch refuses on, and the diagnostician's prompt is today's", async () => {
-  // The row is open in the shipped record (read only).
-  assert.equal(rulingOf("CQ-155-04"), null, "CQ-155-04 is answered null in the shipped record");
+  // The shipped record answers CQ-155-04 A (2026-12-10); the refusal is read under a trial copy that opens it.
+  assert.equal(rulingOf("CQ-155-04")?.answer, "A", "CQ-155-04 is answered A in the shipped record");
 
   // A run with the switch not asked: today's prompt.
   const off = fixture155("tap", { captureOutput: true });
@@ -47,13 +49,16 @@ test("T100 with the ruling of CQ-155-04 null the switch refuses on, and the diag
     off.restore();
   }
 
-  // The switch asked on, with no ruling copy: the shipped record stands.
+  // The switch asked on under a trial copy that opens CQ-155-04: the switch refuses.
   const asked = fixture155("tap", {
     captureOutput: true,
     extraConfig: { "loop.diagnostician.idsOnly": true },
   });
+  const openRoot = rulingsCopyOf(join(asked.root, "rulings"), {
+    "CQ-155-04": { answer: null, ruledOn: null },
+  });
   try {
-    const exit = await asked.run();
+    const exit = await asked.run({ rulingsRoot: openRoot });
     assert.equal(exit, offExit, "the same end of the run");
 
     // The switch refused `on`, with the warning of F155-FR-011.

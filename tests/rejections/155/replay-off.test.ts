@@ -30,6 +30,7 @@ import {
   writeReplay,
   type ReplayRecord,
 } from "./replay-155-helpers.ts";
+import { rulingOf } from "../../../packages/contracts/src/rulings/rulings-155.ts";
 
 /**
  * The reference document: today's record, read from `features/<slug>/ledger.json`
@@ -63,7 +64,11 @@ function todaysRecord(workspace: ReturnType<typeof recordedWorkspace155>): Repla
     feature: workspace.slug,
     switchOn: false,
     k: 3,
-    rulings: { "CQ-155-20": null, "CQ-155-21": null },
+    // The two rows as the record in force answers them: the shipped record, since no copy is written.
+    rulings: {
+      "CQ-155-20": rulingOf("CQ-155-20")?.answer ?? null,
+      "CQ-155-21": rulingOf("CQ-155-21")?.answer ?? null,
+    },
     attemptsRecorded: phases.reduce((sum, row) => sum + row.recordedAttempts, 0),
     attemptsUnderRule: phases.reduce((sum, row) => sum + row.attemptsUnderRule, 0),
     phasesEndedByTheRule: 0,
@@ -118,11 +123,12 @@ test("T125 the replay of 153 with every switch off writes records byte-identical
   assert.doesNotMatch(text, /FS-2/);
 });
 
-test("T125 with the stop asked on but the ruling record the shipped one, the record is today's", (t) => {
-  // The stop is asked on with no ruling copy: the shipped record holds every row
-  // open, so a bare notice has no key (ruling-open) and the phase never ends by it.
+test("T125 with the stop asked on but the rulings open, the record is today's", (t) => {
+  // The stop is asked on under a trial copy that opens the two rows the key reads,
+  // as the shipped record once held them: a bare notice has no key and the phase never ends by it.
   const workspace = recordedWorkspace155("153");
   t.after(() => workspace.cleanup());
+  workspace.rule({ "CQ-155-20": null, "CQ-155-21": null });
   const off = replayOf(workspace, { switchOn: false });
   const onOpen = replayOf(workspace, { switchOn: true });
   assert.equal(onOpen.rulings["CQ-155-20"], null);

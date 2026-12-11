@@ -84,13 +84,28 @@ test("T015: the record validates against rulings-155.schema.json (F155-FR-008)",
   );
 });
 
-/** The rows the owner answered on 2026-12-09, with the answer recorded in both places (D13). */
-const ANSWERED_155: Readonly<Record<string, { answer: string; ruledOn: string }>> = {
+/** The rows the owner answered (2026-12-09 for -08 and -09, 2026-12-10 for the rest), with the
+ * answer recorded in both places (D13); CQ-155-24's A is the cap's default, 3, and
+ * CQ-155-27's A names the field `expectedExit` of a verification declaration. */
+const ANSWERED_155: Readonly<
+  Record<string, { answer: string; ruledOn: string; value?: number | string }>
+> = {
+  "CQ-155-03": { answer: "A", ruledOn: "2026-12-10" },
+  "CQ-155-04": { answer: "A", ruledOn: "2026-12-10" },
+  "CQ-155-07": { answer: "A", ruledOn: "2026-12-10" },
   "CQ-155-08": { answer: "A", ruledOn: "2026-12-09" },
   "CQ-155-09": { answer: "A", ruledOn: "2026-12-09" },
+  "CQ-155-16": { answer: "A", ruledOn: "2026-12-10" },
+  "CQ-155-18": { answer: "A", ruledOn: "2026-12-10" },
+  "CQ-155-20": { answer: "A", ruledOn: "2026-12-10" },
+  "CQ-155-21": { answer: "A", ruledOn: "2026-12-10" },
+  "CQ-155-24": { answer: "A", ruledOn: "2026-12-10", value: 3 },
+  "CQ-155-25": { answer: "A", ruledOn: "2026-12-10" },
+  "CQ-155-26": { answer: "A", ruledOn: "2026-12-10" },
+  "CQ-155-27": { answer: "A", ruledOn: "2026-12-10", value: "expectedExit" },
 };
 
-test("T013: the record holds the 13 rows of data-model.md D13, answered only where the owner ruled", () => {
+test("T013: the record holds the 13 rows of data-model.md D13, each answered as the owner ruled", () => {
   const record = readRecord();
   assert.deepEqual(Object.keys(record.rows), D13_ROWS);
   assert.deepEqual([...RULING_ROWS_155], D13_ROWS);
@@ -99,8 +114,8 @@ test("T013: the record holds the 13 rows of data-model.md D13, answered only whe
     assert.equal(record.rows[row]?.["answer"], answered?.answer ?? null, `${row}: answer`);
     assert.equal(record.rows[row]?.["ruledOn"], answered?.ruledOn ?? null, `${row}: ruledOn`);
   }
-  // The diagnostician cap's default is the `value` of CQ-155-24, open: null.
-  assert.equal(record.rows["CQ-155-24"]?.["value"], null);
+  // The diagnostician cap's default is the `value` of CQ-155-24: A is 3, equal to K.
+  assert.equal(record.rows["CQ-155-24"]?.["value"], 3);
 });
 
 test("T015: rulingOf returns null for every open row and the answer for every answered one (F155-FR-011)", () => {
@@ -108,7 +123,9 @@ test("T015: rulingOf returns null for every open row and the answer for every an
     const answered = ANSWERED_155[row];
     assert.deepEqual(
       rulingOf(row),
-      answered ? { row, answer: answered.answer, ruledOn: answered.ruledOn, value: null } : null,
+      answered
+        ? { row, answer: answered.answer, ruledOn: answered.ruledOn, value: answered.value ?? null }
+        : null,
       row,
     );
   }
@@ -122,12 +139,14 @@ test("T015: a copy under a temporary root is read in place of the shipped record
     const before = readFileSync(RECORD_PATH);
     const mtime = statSync(RECORD_PATH).mtimeMs;
     // A root that holds no copy reads the shipped record.
-    assert.equal(rulingOf("CQ-155-24", root), null);
+    assert.deepEqual(rulingOf("CQ-155-24", root), rulingOf("CQ-155-24"));
     assert.deepEqual(readdirSync(dir), [], "reading wrote nothing under the root");
 
     const copy = readRecord();
     copy.rows["CQ-155-24"] = { answer: "A", ruledOn: "2026-12-08", value: 3 };
     copy.rows["CQ-155-20"] = { answer: "B", ruledOn: "2026-12-08" };
+    // A row the copy opens reads open.
+    copy.rows["CQ-155-03"] = { answer: null, ruledOn: null };
     writeFileSync(join(dir, RULINGS_155_FILE), `${JSON.stringify(copy, null, 2)}\n`);
     const copyBytes = readFileSync(join(dir, RULINGS_155_FILE));
 
@@ -143,9 +162,14 @@ test("T015: a copy under a temporary root is read in place of the shipped record
       ruledOn: "2026-12-08",
       value: null,
     });
-    assert.equal(rulingOf("CQ-155-03", root), null, "an open row of the copy stays open");
-    // The shipped record is untouched and still answers null.
-    assert.equal(rulingOf("CQ-155-24"), null);
+    assert.equal(rulingOf("CQ-155-03", root), null, "a row the copy opens reads open");
+    // The shipped record is untouched and still answers as shipped.
+    assert.deepEqual(rulingOf("CQ-155-24"), {
+      row: "CQ-155-24",
+      answer: "A",
+      ruledOn: "2026-12-10",
+      value: 3,
+    });
     assert.ok(readFileSync(RECORD_PATH).equals(before), "the shipped record is unchanged");
     assert.equal(statSync(RECORD_PATH).mtimeMs, mtime);
     assert.ok(readFileSync(join(dir, RULINGS_155_FILE)).equals(copyBytes), "the copy is unchanged");

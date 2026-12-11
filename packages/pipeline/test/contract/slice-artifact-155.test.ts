@@ -64,11 +64,6 @@ test("T166 an absent named path is an open blocker whose source is the task's li
           ruleIds: ["SX-3", "SX-5"],
           unchecked: [
             {
-              check: "model",
-              reason:
-                "CQ-155-27 is open: no field of a verification declaration names a declared expected result, so SX-1 was not evaluated over the verification declarations",
-            },
-            {
               check: "oracle",
               reason:
                 "phase 1: no oracle is declared for its tasks, so an editable oracle was not checked",

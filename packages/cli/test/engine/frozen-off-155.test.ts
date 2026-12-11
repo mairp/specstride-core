@@ -18,8 +18,11 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
+import { join } from "node:path";
+
 import { SWITCH_KEYS_155, fixture155 } from "../../../../tests/inertness/155/helpers.ts";
 import { attemptsStartedOf, digestOf, noticesOf, trailOf } from "./frozen-155-helpers.ts";
+import { rulingsCopyOf } from "./signature-155-helpers.ts";
 
 /** Nothing of the stop exists in what the run left. */
 function assertNoFrozenSignature(f: ReturnType<typeof fixture155>): void {
@@ -80,14 +83,22 @@ test("T122 with every switch of the feature off no phase of FX-155-FROZEN ends b
 });
 
 test("T122 with the stop asked on but a ruling it needs null, the switch reads off and nothing freezes", async () => {
-  // The shipped ruling record answers nothing: the reader refuses `on` (T016),
-  // so the switch is off and the phase ends by the reject limit.
+  // The shipped ruling record answers every row (2026-12-10); a trial copy opens the four the
+  // stop needs, as the shipped record once held them: the reader refuses `on` (T016), so the
+  // switch is off and the phase ends by the reject limit.
   const f = fixture155("frozen", {
     captureOutput: true,
     extraConfig: { "loop.stop.frozenSignature": true },
   });
+  const openRow = { answer: null, ruledOn: null };
+  const openRoot = rulingsCopyOf(join(f.root, "rulings"), {
+    "CQ-155-03": openRow,
+    "CQ-155-16": openRow,
+    "CQ-155-20": openRow,
+    "CQ-155-21": openRow,
+  });
   try {
-    const exit = await f.run();
+    const exit = await f.run({ rulingsRoot: openRoot });
     assert.equal(exit, 2);
     assert.deepEqual(digestOf(f.output()), { exit: 2, stop: "max_rejects" });
     assertNoFrozenSignature(f);

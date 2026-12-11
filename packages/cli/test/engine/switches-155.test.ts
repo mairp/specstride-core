@@ -47,6 +47,18 @@ function everySwitchOn(extra = ""): string {
   return `schema: 1\n${extra}${SWITCHES_155.map((row) => `"${row.key}": true\n`).join("")}`;
 }
 
+/** A ruling copy under a trial root with every row open (`null`), as the shipped record once was. */
+function openRulingsRoot(root: string): string {
+  const dir = join(root, "rulings-open");
+  mkdirSync(dir);
+  const record = JSON.parse(readFileSync(RULINGS, "utf8")) as {
+    rows: Record<string, Record<string, unknown>>;
+  };
+  for (const row of Object.keys(record.rows)) record.rows[row] = { answer: null, ruledOn: null };
+  writeFileSync(join(dir, "rulings-155.json"), JSON.stringify(record));
+  return dir;
+}
+
 /** A ruling copy under a trial root with every row answered A. */
 function answeredRulingsRoot(root: string): string {
   const dir = join(root, "rulings");
@@ -118,11 +130,19 @@ test("T017: under `parity` every switch reads off with the switch asked on, and 
 test("T017: a null ruling refuses `on` with the configuration warning (F155-FR-011, -019)", () => {
   const f = fixture(everySwitchOn());
   try {
-    const config = rejectionsConfigurationOf({ home: f.home, workdir: f.dir, environment: ENV });
-    // A switch is gated while at least one of its rulings is open in the shipped record.
-    const record = JSON.parse(readFileSync(RULINGS, "utf8")) as {
+    // The shipped record answers every row (2026-12-10); the refusal is read under a trial copy
+    // with every row open, as the shipped record once was.
+    const openRoot = openRulingsRoot(f.root);
+    const config = rejectionsConfigurationOf({
+      home: f.home,
+      workdir: f.dir,
+      environment: ENV,
+      rulingsRoot: openRoot,
+    });
+    const record = JSON.parse(readFileSync(join(openRoot, "rulings-155.json"), "utf8")) as {
       rows: Record<string, { answer: string | null }>;
     };
+    // A switch is gated while at least one of its rulings is open in the copy the engine reads.
     const isOpen = (ruling: string): boolean => record.rows[ruling]?.answer === null;
     const gated = SWITCHES_155.filter((row) => row.rulings.some(isOpen));
     assert.deepEqual(
@@ -133,6 +153,7 @@ test("T017: a null ruling refuses `on` with the configuration warning (F155-FR-0
         "loop.diagnostician.idsOnly",
         "loop.diagnostician.cap",
         "launch.sliceCheck",
+        "commitGate.fixtureExemption",
       ],
     );
     for (const row of gated) {
@@ -147,19 +168,13 @@ test("T017: a null ruling refuses `on` with the configuration warning (F155-FR-0
       assert.match(warning, /reads off/);
     }
     assert.equal(config.warnings.length, gated.length, "one warning per refused switch");
-    // A switch that needs no ruling, or whose rulings the owner answered
-    // (commitGate.fixtureExemption: CQ-155-08 A on 2026-12-09), reads on when asked.
+    // A switch that needs no ruling reads on when asked; the gated ones read on under the answered
+    // record in the next test.
     for (const row of SWITCHES_155.filter((candidate) => !gated.includes(candidate))) {
       const reading = config.switches[row.key as Switch155Key];
       assert.equal(reading.on, true, `${row.key} has no open ruling and reads on when asked`);
       assert.equal(reading.why, "on");
     }
-    assert.ok(
-      SWITCHES_155.some(
-        (row) => row.key === "commitGate.fixtureExemption" && row.rulings.length > 0,
-      ),
-      "the answered switch still names its ruling",
-    );
   } finally {
     rmSync(f.root, { recursive: true, force: true });
   }
