@@ -44,7 +44,10 @@ The baseline was recorded twice on `2cf13d15` and the two recordings diffed. The
 the fields `tests/inertness/155/normalise.ts` replaces, on both sides, with the one function
 `normalise`: the instants (`at`, `createdAt`, … and any ISO-8601 instant; `capturedAt` as epoch
 seconds in the `parity` layout), `durationMs` and `latencyMs`, the temporary root
-`/tmp/specstride-inert-155-<suffix>` and the workspace id derived from it, the run id (a UUID; the
+`/tmp/specstride-inert-155-<suffix>` and the workspace id derived from it, the absolute path of
+`npm-cli.js` by which the gate record names its failing command (`@npm-cli`: `/usr/lib/node_modules/…`
+on the dev host, `/opt/hostedtoolcache/node/<version>/…` on GitHub's runner — a baseline recorded on
+one host otherwise differs from a notice written on the other by that path alone), the run id (a UUID; the
 as-is `<YYYYMMDD>-<HHMMSS>-<pid>` under `parity`), the content hashes keyed on those paths
 (`CMD-<hash>`, `VO-<hash>`, `verification-<hash>`, 64- and 40-hex digests), the plan's source
 bundle id (a ULID) and the per-call session ids and verdict nonces. After `normalise`, the two
