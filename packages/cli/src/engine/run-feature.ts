@@ -964,18 +964,74 @@ function excludeTheStateDirectory(workdir: string): void {
 }
 
 /**
+ * Feature 156 — content hashes of every untracked file that already stood in
+ * `workdir` BEFORE a reverse run started. A reverse run makes no git commit
+ * (`loop.gitCommits=off`), so pre-existing untracked files stay in
+ * `git ls-files --others` throughout the run; skipping those whose content
+ * hash is unchanged keeps the critic from mistaking pre-existing files for
+ * out-of-scope writes of the current phase, while still surfacing any file
+ * the proposer actually modified.
+ */
+function snapshotUntrackedHashes(workdir: string): ReadonlyMap<string, string> {
+  const out = new Map<string, string>();
+  const untracked = git(workdir, ["ls-files", "--others", "--exclude-standard"])
+    .out.split("\n")
+    .filter((name) => name !== "" && name !== "prompts.jsonl");
+  for (const name of untracked) {
+    try {
+      const path = join(workdir, name);
+      if (!statSync(path).isFile()) continue;
+      out.set(name, createHash("sha256").update(readFileSync(path)).digest("hex"));
+    } catch {
+      // Unreadable or vanished before snapshot; leave absent so any change shows.
+    }
+  }
+  return out;
+}
+
+/** True when `name` was already untracked at baseline with the exact same bytes. */
+function isUnchangedBaselineUntracked(
+  workdir: string,
+  name: string,
+  baseline: ReadonlyMap<string, string> | undefined,
+): boolean {
+  const expected = baseline?.get(name);
+  if (expected === undefined) return false;
+  try {
+    const path = join(workdir, name);
+    if (!statSync(path).isFile()) return false;
+    return createHash("sha256").update(readFileSync(path)).digest("hex") === expected;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * What the critic reads of the change: the diff of the tracked files and the
  * CONTENT of the new ones, because a diff shows no untracked file. A cut is
  * stated, so that a critic never takes a shortened change for the whole.
  */
-function changeOf(workdir: string, specDocs = ""): string {
-  const parts = [git(workdir, ["diff", "HEAD"]).out];
+function changeOf(
+  workdir: string,
+  specDocs = "",
+  unchangedUntracked?: ReadonlyMap<string, string>,
+): string {
+  // The feature's own documents (spec-docs.ts) come first so unrelated
+  // untracked files in the repository can never push them past CHANGE_CAP_BYTES.
+  const parts: string[] = [];
+  if (specDocs !== "") parts.push(specDocs);
+  parts.push(git(workdir, ["diff", "HEAD"]).out);
   const added = git(workdir, ["ls-files", "--others", "--exclude-standard"])
     .out.split("\n")
     // F153-FR-019 — the transcript of the run's own agent prompts is not part
     // of the change: it carries the red-gate notice and the check output, and
     // no critic may see either through the change block.
-    .filter((name) => name !== "" && name !== "prompts.jsonl");
+    .filter(
+      (name) =>
+        name !== "" &&
+        name !== "prompts.jsonl" &&
+        !isUnchangedBaselineUntracked(workdir, name, unchangedUntracked),
+    );
   for (const name of added) {
     const path = join(workdir, name);
     const size = statSync(path).size;
@@ -986,8 +1042,6 @@ function changeOf(workdir: string, specDocs = ""): string {
       parts.push(`\n--- new file ${name}\n${bytes.toString("utf8")}\n`);
     }
   }
-  // The feature's documents when git does not track them (spec-docs.ts).
-  if (specDocs !== "") parts.push(specDocs);
   const change = parts.join("");
   return change.length <= CHANGE_CAP_BYTES
     ? change
@@ -999,9 +1053,15 @@ function changeOf(workdir: string, specDocs = ""): string {
  * `changeOf` reads: the tracked diff and the untracked files (the run's own
  * transcript excluded, F153-FR-019).
  */
-function changedPathsOf(workdir: string): readonly string[] {
+function changedPathsOf(
+  workdir: string,
+  unchangedUntracked?: ReadonlyMap<string, string>,
+): readonly string[] {
   const fromDiff = git(workdir, ["diff", "HEAD", "--name-only"]).out;
-  const untracked = git(workdir, ["ls-files", "--others", "--exclude-standard"]).out;
+  const untracked = git(workdir, ["ls-files", "--others", "--exclude-standard"])
+    .out.split("\n")
+    .filter((name) => !isUnchangedBaselineUntracked(workdir, name, unchangedUntracked))
+    .join("\n");
   return [
     ...new Set(
       [fromDiff, untracked]
@@ -6116,6 +6176,12 @@ async function runFeatureOfTheLaunch(
     number,
     ReadonlyMap<string, ReadonlyMap<string, string>>
   >();
+  // Pre-existing untracked files present before a reverse run started (with
+  // their content hashes) so unchanged pre-existing files never appear in the
+  // critic's diff as out-of-scope writes of the current phase.
+  const reverseBaselineUntracked = slug.startsWith("reverse-")
+    ? snapshotUntrackedHashes(workdir)
+    : undefined;
   const extraSpecDocsBlockOf = (phase: number): string => {
     const parts: string[] = [];
     if (specDocsAtAttemptStart !== undefined) {
@@ -8768,7 +8834,7 @@ async function runFeatureOfTheLaunch(
                             ? `${
                                 perTaskEvidenceOf({
                                   tasks: taskPathsOf(phase),
-                                  changedPaths: changedPathsOf(workdir),
+                                  changedPaths: changedPathsOf(workdir, reverseBaselineUntracked),
                                   contentOf: (path: string) => {
                                     try {
                                       return readFileSync(join(workdir, path), "utf8");
@@ -8781,7 +8847,11 @@ async function runFeatureOfTheLaunch(
                                   totalBudgetBytes: CHANGE_CAP_BYTES,
                                 }).text
                               }${extraSpecDocsBlockOf(phase)}`
-                            : changeOf(workdir, extraSpecDocsBlockOf(phase)),
+                            : changeOf(
+                                workdir,
+                                extraSpecDocsBlockOf(phase),
+                                reverseBaselineUntracked,
+                              ),
                         )}`,
                         ...(pinStep.block === "" ? [] : [`\n${pinStep.block}`]),
                         // T153 (spec 155, F155-FR-054) — the docs files the

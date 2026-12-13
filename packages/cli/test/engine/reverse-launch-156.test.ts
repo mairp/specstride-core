@@ -159,6 +159,9 @@ if (critic) {
     const done = spawnSync("git", argv, { cwd: work, encoding: "utf8" });
     assert.equal(done.status, 0, done.stderr);
   }
+  // A pre-existing untracked file already present before the reverse run
+  // starts: it must NOT appear in the critic's change block while untouched.
+  writeFileSync(join(work, "preexisting-untracked.md"), "already here before reverse\n");
   // The environment of the launch: the stub on the search path, a home of the
   // fixture's own, and nothing of the host's Specstride or XDG variables.
   const env: NodeJS.ProcessEnv = {};
@@ -403,6 +406,11 @@ test("F156-FR-010, F156-FR-012 — a reverse launch runs its native driver to tw
       "the critic sees ignored reverse claims files in its change block",
     );
     assert.match(prompts, /\+- observed claim in unit root/);
+    assert.doesNotMatch(
+      prompts,
+      /preexisting-untracked\.md/,
+      "unchanged pre-existing untracked files do not pollute the critic change block",
+    );
     assert.equal(prompts.split("\n=====CALL=====\n").filter((one) => one !== "").length, 2);
   } finally {
     fixture.cleanup();
