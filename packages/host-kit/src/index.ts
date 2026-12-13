@@ -199,6 +199,7 @@ export {
   INJECTED_LINE_FOLLOWS,
   INJECTED_LINE_HOLDS_REPOSITORY_TEXT,
   PRODUCT_LABEL_PATTERN,
+  type DataFramingOptions,
   dataFramingSection,
   JUDGMENT_BATCH_TOKEN_CAP,
   JUDGMENT_OPENS_THE_LAUNCH_CONTRACT,
@@ -243,6 +244,7 @@ export {
 export {
   type DoctorExit,
   type DoctorSkillBudgets,
+  type DoctorSkillTextOptions,
   DOCTOR_SKILL_LOGICAL_ID,
   DOCTOR_COMMAND,
   FINDING_SEVERITIES,

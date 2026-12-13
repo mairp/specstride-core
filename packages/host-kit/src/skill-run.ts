@@ -451,6 +451,12 @@ export type RunSkillHost = {
    * without a predecessor states its mode rule there instead.
    */
   readonly oldModeNamesLine: string;
+  /**
+   * Optional host-specific replacement text for step 2 (`cli-check`), for hosts
+   * that resolve the CLI from the search path without a bundled shim or whose
+   * directory policy forbids install commands in skill text.
+   */
+  readonly cliCheckStep?: string;
 };
 
 /** The one-line description of the skill, which the host shows in its list. */
@@ -474,6 +480,12 @@ function optionsSelectedOn(call: string): readonly string[] {
 
 /** The Markdown body of the run skill, built from the declarations above. */
 export function runSkillBodyOf(host: RunSkillHost): string {
+  const renderedSteps =
+    host.cliCheckStep === undefined
+      ? RUN_STEPS
+      : RUN_STEPS.map((step) =>
+          step.id === "cli-check" ? Object.freeze({ ...step, text: host.cliCheckStep! }) : step,
+        );
   const lines: string[] = [
     "# Run Specstride",
     "",
@@ -482,7 +494,7 @@ export function runSkillBodyOf(host: RunSkillHost): string {
     "",
     "## Order",
     "",
-    ...stepLines(RUN_STEPS),
+    ...stepLines(renderedSteps),
     "",
     "- Stop at the FIRST refusal and print the line of the CLI that names the fix.",
     `- If no finished feature exists, say so and stop: "${NO_FINISHED_FEATURE_LINE}"`,

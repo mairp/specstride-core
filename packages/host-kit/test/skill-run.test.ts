@@ -27,6 +27,8 @@ import {
   prohibitionsOf,
   supervisionSectionOf,
 } from "../src/skill-common.ts";
+import { doctorSkillBody } from "../src/skill-doctor.ts";
+import { reverseSkillBodyOf } from "../src/skill-reverse.ts";
 import {
   COMMENT_BYPASS_PATTERNS,
   COMMENT_FLAG,
@@ -330,6 +332,39 @@ test("the source is frozen, carries no reference, and refuses an over-budget bod
     () => runSkillSourceOf({ ...PLAIN_HOST, budgets: budgetsOf(11_200, 100) }),
     /budget-exceeded/,
   );
+});
+
+test("cliCheckStep and doctor text options support PATH-only directory-policy hosts without changing defaults", () => {
+  const customCheck =
+    "Find the CLI on the search path and run `--protocol`. If absent, stop and report.";
+  const customRun = runSkillBodyOf({ ...PLAIN_HOST, cliCheckStep: customCheck });
+  assert.ok(customRun.includes(`2. ${customCheck}`));
+  assert.equal(customRun.includes("2. Run the shim's CLI check"), false);
+
+  const customReverse = reverseSkillBodyOf({
+    sections: PLAIN_HOST.sections,
+    cliCheckStep: customCheck,
+  });
+  assert.ok(customReverse.includes(`2. ${customCheck}`));
+  assert.equal(customReverse.includes("2. Run the shim's CLI check"), false);
+
+  const defaultDoctor = doctorSkillBody();
+  assert.match(defaultDoctor, /through the shim/);
+  assert.match(defaultDoctor, /host hook/);
+
+  const policyDoctor = doctorSkillBody({
+    intro: "A thin layer over the Specstride CLI on the search path.",
+    runStep: "Run `doctor` through the CLI you found.",
+    missingCliBullet:
+      "No CLI: report that the `specstride` CLI is not available on this machine and stop.",
+    protocolMismatchSource: "the CLI's",
+    neverLines: [
+      "- Read-only check: make no changes to software on the machine and edit no repository file.",
+    ],
+    includeHostHookRule: false,
+  });
+  assert.doesNotMatch(policyDoctor, /\b(npm|install(s|ed|ing)?|fetch|hooks?|shim)\b/i);
+  assert.match(policyDoctor, /Read-only check/);
 });
 
 /* ------------------------------------------------------------- neutrality */

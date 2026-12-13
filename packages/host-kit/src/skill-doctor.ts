@@ -124,16 +124,42 @@ export type DoctorSkillBudgets = {
   assertBodyFitsItsLimit(logicalId: string, body: string): void;
 };
 
+/** Optional wording overrides for hosts whose distribution or directory policy differs. */
+export type DoctorSkillTextOptions = {
+  /** Opening paragraph under the title. */
+  readonly intro?: string;
+  /** Step 1 text (without the leading `1. `). */
+  readonly runStep?: string;
+  /** Missing-CLI bullet (without the leading `- `). */
+  readonly missingCliBullet?: string;
+  /** Label for the source of the mismatch line (`the shim's` by default). */
+  readonly protocolMismatchSource?: string;
+  /** Lines under `## Never`. */
+  readonly neverLines?: readonly string[];
+  /** Passed to `dataFramingSection`; defaults to true. */
+  readonly includeHostHookRule?: boolean;
+};
+
 /** The Markdown body of the doctor skill, built from the declarations above. */
-export function doctorSkillBody(): string {
+export function doctorSkillBody(options?: DoctorSkillTextOptions): string {
+  const intro = options?.intro ?? "A thin layer over the Specstride CLI.";
+  const runStep = options?.runStep ?? `Run \`${DOCTOR_COMMAND}\` through the shim.`;
+  const missingCliBullet =
+    options?.missingCliBullet ??
+    `No CLI: print the command to run, \`${MISSING_CLI_COMMAND}\`, and stop. Never run it.`;
+  const mismatchSource = options?.protocolMismatchSource ?? "the shim's";
+  const neverLines = options?.neverLines ?? [
+    "- Never install, update, fetch or remove anything, and never edit a file of the",
+    "  consumer's repository. You print commands; the consumer runs them.",
+  ];
   const lines: string[] = [
     "# Check Specstride on this machine",
     "",
-    "A thin layer over the Specstride CLI.",
+    intro,
     "",
     "## Order",
     "",
-    `1. Run \`${DOCTOR_COMMAND}\` through the shim.`,
+    `1. ${runStep}`,
     `2. Print every finding TERSE: one line each, \`<severity> <check> — <fix>\`. The`,
     `   severities are \`${FINDING_SEVERITIES.join("`, `")}\`; a finding without a fix is`,
     "   printed with the fix the CLI gave, and never with one of your own.",
@@ -142,8 +168,8 @@ export function doctorSkillBody(): string {
     "",
     "## A missing or mismatched CLI",
     "",
-    `- No CLI: print the command to run, \`${MISSING_CLI_COMMAND}\`, and stop. Never run it.`,
-    `- Protocol mismatch: print the shim's one line, which starts \`${MISMATCH_LINE}\`, names ` +
+    `- ${missingCliBullet}`,
+    `- Protocol mismatch: print ${mismatchSource} one line, which starts \`${MISMATCH_LINE}\`, names ` +
       `this skill and carries both integers, and exit ${MISMATCH_EXIT_CODE}. The protocol this ` +
       `plugin supports is ${SUPPORTED_PROTOCOL_RANGE}.`,
     "- A plugin version and a CLI version that differ while the protocol matches are a " +
@@ -151,18 +177,20 @@ export function doctorSkillBody(): string {
     "",
     "## Never",
     "",
-    "- Never install, update, fetch or remove anything, and never edit a file of the",
-    "  consumer's repository. You print commands; the consumer runs them.",
+    ...neverLines,
     "",
-    ...dataFramingSection(),
+    ...dataFramingSection({ includeHostHookRule: options?.includeHostHookRule }),
     "",
   ];
   return lines.join("\n");
 }
 
 /** The doctor skill source of a host, as `renderSkill` takes it. See `DoctorSkillBudgets`. */
-export function doctorSkillSourceOf(budgets: DoctorSkillBudgets): SkillSource {
-  const body = doctorSkillBody();
+export function doctorSkillSourceOf(
+  budgets: DoctorSkillBudgets,
+  options?: DoctorSkillTextOptions,
+): SkillSource {
+  const body = doctorSkillBody(options);
   budgets.assertBodyFitsItsLimit(DOCTOR_SKILL_LOGICAL_ID, body);
   return Object.freeze({
     logicalId: DOCTOR_SKILL_LOGICAL_ID,
