@@ -25,6 +25,13 @@
 import { realpathSync, statSync } from "node:fs";
 import { join } from "node:path";
 
+import {
+  grammarNamed,
+  setFlagsRefusalsOfTheLaunch,
+  SPEC_FORMAT_FLAG,
+  valueOfTheLaunchFlag,
+} from "../engine/launch-flags.ts";
+
 /** The exit of a value-taking flag given without a value (F119-FR-005). */
 export const VALUELESS_FLAG_EXIT = 127 as const;
 
@@ -46,14 +53,18 @@ export const ENGINE_HELP_EXIT = 0 as const;
  * `--reset-counts`); `-w`/`--workdir` is the front door's own flag
  * (F119-FR-006). `--verbose` is the front door's verbosity flag (exit.ts
  * reads it off the same argv): it is accepted here and ignored by the engine,
- * so the stack of an uncaught `run` error stays reachable. Everything else is
- * an unknown argument.
+ * so the stack of an uncaught `run` error stays reachable. `--telemetry` and
+ * `--otel` are the two value-less short flags of §K.10 the `run` row of the
+ * protocol table names (feature 156, F156-FR-013). Everything else is an
+ * unknown argument.
  */
 export const ENGINE_FLAGS_WITHOUT_VALUE: readonly string[] = Object.freeze([
   "--detach",
   "--new-run",
   "--reset-counts",
   "--verbose",
+  "--telemetry",
+  "--otel",
 ]);
 
 /**
@@ -61,7 +72,17 @@ export const ENGINE_FLAGS_WITHOUT_VALUE: readonly string[] = Object.freeze([
  * document of the verification commands that the engine's plan derivation reads
  * as a plan source (F105-FR-015, delivered in the engine path by F153-FR-010);
  * the reference engine takes the same flag on its engine call, so the call knows
- * it here too. Every other argument stays unknown (F119-FR-005).
+ * it here too.
+ *
+ * Feature 156 (F156-FR-009, F156-FR-014) adds the flags of a REVERSE launch,
+ * the one engine start `reverse` builds (F108-FR-007): `--feature`, the
+ * feature `reverse-<slug>`, selected without its directory; `--spec-format`,
+ * the grammar the phases are read with (`native` for a driver); `--test-plan`
+ * and `--generate-tests`, where the verification plan for people and the
+ * scaffolds go; `--set`, a setting at the rank of a flag; and the four
+ * pass-through flags the engine already reads from its environment. Every
+ * other argument stays unknown (F119-FR-005) — the other eight pass-through
+ * flags of F108-FR-003 among them (F156-FR-014).
  */
 export const ENGINE_FLAGS_WITH_VALUE: readonly string[] = Object.freeze([
   "-w",
@@ -69,6 +90,17 @@ export const ENGINE_FLAGS_WITH_VALUE: readonly string[] = Object.freeze([
   "-s",
   "--specs",
   "--verification-commands",
+  "--feature",
+  "--spec-format",
+  "--test-plan",
+  "--generate-tests",
+  "--set",
+  "--proposer",
+  "--critic",
+  "--max-rejects",
+  "--max-iter",
+  "--loki-url",
+  "--otel-url",
 ]);
 
 /** The sentence about the capability modes the usage MUST carry (F119-FR-005). */
@@ -76,12 +108,16 @@ export const CAPABILITY_MODE_SENTENCE =
   "Each agent invocation records a capability mode (structured, raw-text or degraded); " +
   "setting SPECSTRIDE_AGENT_STREAM to false forces the raw-text fallback.";
 
-/** The engine usage (F119-FR-005). */
+/** The engine usage (F119-FR-005; the reverse launch of F156-FR-009). */
 export function engineUsageText(): string {
   return [
-    "usage: specstride run [-w DIR] [--detach] [--new-run] [--reset-counts] [--verbose]",
+    "usage: specstride run [-w DIR] [-s SPEC] [--verification-commands FILE]",
+    "                     [--feature SLUG] [--spec-format NAME] [--test-plan FILE] [--generate-tests DIR]",
+    "                     [--set KEY=VALUE] [--proposer ROLE] [--critic ROLE] [--max-rejects N] [--max-iter N]",
+    "                     [--detach] [--new-run] [--reset-counts] [--verbose]",
     "",
-    "Runs the engine in the foreground in the start mode standalone.",
+    "Runs the engine in the foreground in the start mode standalone. A reverse run is the",
+    "same call over a driver in the native format: --feature reverse-<slug> and --spec-format native.",
     CAPABILITY_MODE_SENTENCE,
   ].join("\n");
 }
@@ -91,9 +127,38 @@ export function unknownArgMessage(arg: string): string {
   return `engine: unknown arg: ${arg}`;
 }
 
+/** The message of a `--spec-format` no grammar answers to (F156-FR-011). */
+export function unknownSpecFormatMessage(name: string, formats: readonly string[]): string {
+  return `engine: unknown --spec-format '${name}'; the formats are ${formats.join(", ")}`;
+}
+
+/** The message of a `--set` or short flag the launch cannot carry (F156-FR-013). */
+export function refusedSettingMessage(message: string): string {
+  return `engine: refused setting: ${message}`;
+}
+
 /** The message of a working directory that does not exist (F119-FR-006). */
 export function workdirNotFoundMessage(dir: string): string {
   return `workdir not found: ${dir}`;
+}
+
+/**
+ * F156-FR-011, F156-FR-013 — the one refusal the values of a launch carry:
+ * the first that does not stand, or `undefined` where all of them do. The
+ * formats are the registry's own (an added format needs no change here), and
+ * the settings are judged by the loader of the configuration, never restated.
+ */
+export async function launchFlagsRefusalOf(argv: readonly string[]): Promise<string | undefined> {
+  const format = valueOfTheLaunchFlag(argv, SPEC_FORMAT_FLAG);
+  if (format !== undefined) {
+    if (grammarNamed(format) === undefined) {
+      const { model } = await import("@specstride/spec-formats");
+      return unknownSpecFormatMessage(format, model.FORMAT_NAMES);
+    }
+  }
+  const refused = setFlagsRefusalsOfTheLaunch(argv);
+  if (refused.length > 0) return refusedSettingMessage(refused.join("; "));
+  return undefined;
 }
 
 /** What the parser read out of one engine call. */
@@ -188,6 +253,15 @@ export async function runEngineCall(
     // Before any state is touched, with the baseline's status, not the
     // documented 3 (F119-FR-005, B-0235).
     return VALUELESS_FLAG_EXIT;
+  }
+  // F156-FR-011, F156-FR-013 — the VALUES of a reverse launch are judged
+  // here, before any state is touched: a `--spec-format` no grammar answers
+  // to, and a `--set` or short flag the configuration refuses or that cannot
+  // reach the engine, end the call with the code of an unknown argument.
+  const refused = await launchFlagsRefusalOf(argv);
+  if (refused !== undefined) {
+    ports.io.err(`${refused}\n${engineUsageText()}\n`);
+    return UNKNOWN_ARG_EXIT;
   }
   const raw = plan.workdir ?? ports.io.cwd;
   let physical: string;

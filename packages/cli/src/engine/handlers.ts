@@ -62,10 +62,28 @@ import type { RouteIo, RoutedCall } from "../router/route.ts";
 /** The exit of a verb this build refuses (annex G: a usage error). */
 export const NOT_IN_THIS_BUILD_EXIT = 3 as const;
 
-/** The verb this build does not have, and what to do instead. */
-export const NOT_IN_THIS_BUILD: Readonly<Record<string, string>> = Object.freeze({
-  reverse: "reverse specification is not in this build",
-});
+/**
+ * The verbs this build does not have, and what to do instead. Empty since
+ * feature 156 mounted `reverse` (T001): every verb the table of `verbs.ts`
+ * holds now reaches a handler here or through its owner. The truthful refusal
+ * stays in place for a verb whose owner has not mounted one.
+ */
+export const NOT_IN_THIS_BUILD: Readonly<Record<string, string>> = Object.freeze({});
+
+/**
+ * `specstride reverse`: the composition of feature 156 over
+ * `@specstride/reverse` (`commands/reverse.ts`) — the four verbs of F108-FR-012
+ * and the wrapper form, over the control the router resolved. The module
+ * loads here, lazily, so no other command pays for the reverse package.
+ */
+export async function reverseHandler(call: RoutedCall): Promise<number> {
+  const { reverseCommand } = await import("../commands/reverse.ts");
+  return reverseCommand(call.extras, {
+    io: call.io,
+    workdir: call.workdir,
+    ...(call.mode === undefined ? {} : { mode: call.mode }),
+  });
+}
 
 /** Writes what an owner returned and gives its exit code. */
 function written(

@@ -17,4 +17,5 @@
  */
 export { route } from "./router/route.ts";
 export { main } from "./runtime-root/pipeline-main.ts";
+export { runEngineRoot } from "./runtime-root/engine-main.ts";
 export { launcherStartRefusal } from "../../pipeline/src/contract/launch/integrity.ts";
