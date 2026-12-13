@@ -13,7 +13,10 @@
  *   layout is the one the bundled modules compute from the package root; the
  *   plan data of `@specstride/harness` and the data of `@specstride/adapter-dsh`
  *   sit there too, because the bundle reads them;
- * - `dist/data/mode-phrases.json` — the phrase table of `@specstride/learning`.
+ * - `dist/data/mode-phrases.json` — the phrase table of `@specstride/learning`;
+ * - `templates/` — the Spec Kit templates `@specstride/reverse` ships with
+ *   their MIT notice (feature 140, F140-FR-026), reached by the logical name
+ *   `package:templates:<name>` since feature 156 mounted `reverse`.
  *
  * The staged manifest pins the version and the licence, names NO dependency,
  * NO development dependency (no tool of the build — rollup and friends stay
@@ -118,6 +121,13 @@ copyAsset(join(repositoryRoot, "packages", "pipeline", "data"), join(staging, "d
 // (2026-11-23: `plugin e2e` on CI — the packed CLI answered nothing to
 // `--protocol` and the shim refused with `protocol-mismatch found=none`).
 copyAsset(join(repositoryRoot, "packages", "check-runner", "data"), join(staging, "data"));
+// Feature 156 (T001) — `reverse` is mounted, and the reverse package reads its
+// schemas, its finding codes and the Spec Kit templates it ships BY PATH from
+// the package root (`data/` and `templates/`, the logical names
+// `package:templates:<name>`): a pack without them plans nothing and lints
+// against nothing.
+copyAsset(join(repositoryRoot, "packages", "reverse", "data"), join(staging, "data"));
+copyAsset(join(repositoryRoot, "packages", "reverse", "templates"), join(staging, "templates"));
 
 writeFileSync(
   join(staging, "bin", "specstride"),
@@ -154,7 +164,7 @@ writeFileSync(
       type: "module",
       engines: { node: ">=22" },
       bin: { specstride: "bin/specstride" },
-      files: ["bin/", "dist/", "data/"],
+      files: ["bin/", "dist/", "data/", "templates/"],
     },
     null,
     2,
