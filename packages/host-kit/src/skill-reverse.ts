@@ -133,10 +133,21 @@ export type ReverseSkillBudgets = RunSkillBudgets;
 export type ReverseSkillHost = {
   /** The host's five shared sections. */
   readonly sections: ReverseSkillSections;
+  /**
+   * Optional host-specific replacement text for step 2 (`cli-check`), for hosts
+   * that resolve the CLI from the search path without a bundled shim.
+   */
+  readonly cliCheckStep?: string;
 };
 
 /** The Markdown body of the reverse skill, built from the declarations above. */
 export function reverseSkillBodyOf(host: ReverseSkillHost): string {
+  const renderedSteps =
+    host.cliCheckStep === undefined
+      ? REVERSE_STEPS
+      : REVERSE_STEPS.map((step) =>
+          step.id === "cli-check" ? Object.freeze({ ...step, text: host.cliCheckStep! }) : step,
+        );
   const lines: string[] = [
     "# Reverse-specify with Specstride",
     "",
@@ -144,7 +155,7 @@ export function reverseSkillBodyOf(host: ReverseSkillHost): string {
     "",
     "## Order",
     "",
-    ...stepLines(REVERSE_STEPS),
+    ...stepLines(renderedSteps),
     "",
     "- Stop at the FIRST refusal and print the line of the CLI that names the fix.",
     "",

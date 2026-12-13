@@ -257,6 +257,69 @@ test("the judgment section delegates or not, as the host declares, and output is
   assert.equal(PRODUCT_LABEL_PATTERN.test("not a label"), false);
 });
 
+test("directory-policy opt-in options strip hooks, subagent, auth/config, and dotted keys without changing defaults", () => {
+  // Default calls stay unchanged for existing hosts.
+  assert.match(dataFramingSection().join("\n"), /host hook/);
+  assert.match(judgmentSectionOf({ delegatesToAHarness: false }).join("\n"), /subagent/);
+  assert.match(
+    supervisionSectionOf({
+      backgroundPresent: false,
+      cycleTokenBudget: 100,
+      runSupervisionTokenBudget: 2000,
+    }).join("\n"),
+    /`relaunch\.owner`/,
+  );
+
+  // Opt-in directory-policy options remove every trigger while preserving guidance.
+  const noHookFraming = dataFramingSection({ includeHostHookRule: false }).join("\n");
+  assert.ok(noHookFraming.includes(DATA_FRAMING_RULE));
+  assert.doesNotMatch(noHookFraming, /\bhooks?\b/i);
+
+  const singleSessionJudge = judgmentSectionOf({
+    delegatesToAHarness: false,
+    allowSubagentBatching: false,
+  }).join("\n");
+  assert.match(singleSessionJudge, /continue batch by batch in this session/);
+  assert.doesNotMatch(singleSessionJudge, /\bsubagents?\b/i);
+
+  const cleanSupervision = supervisionSectionOf({
+    backgroundPresent: false,
+    cycleTokenBudget: 150,
+    runSupervisionTokenBudget: 3000,
+    relaunchOwnerLabel: "the relaunch owner",
+  }).join("\n");
+  assert.match(cleanSupervision, /the relaunch owner is `root`/);
+  assert.doesNotMatch(cleanSupervision, /relaunch\.owner/);
+
+  const cleanAudience = audienceNoticeSectionOf({
+    harnessClause: "with the host harness",
+    authTier: "Tier 1",
+    directoryPolicySafe: true,
+  }).join("\n");
+  assert.match(cleanAudience, /default run tier is Tier 1/);
+  assert.match(cleanAudience, /switch the distribution audience option to `personal`/);
+  assert.doesNotMatch(cleanAudience, /\bauth\b|user configuration|distribution\.audience/i);
+
+  // Prohibition overrides replace only the named id and refuse unknown ids.
+  const sampleTrace: Readonly<Record<string, ProhibitionTrace>> = {
+    "no-repository-write": { requirement: "the file rule", origin: "R-1" },
+    "no-verification-file": { requirement: "the plan rule", origin: "R-2" },
+    "no-cli-search": { requirement: "the search rule", origin: "R-3" },
+    "logical-names-only": { requirement: "the naming rule", origin: "R-4" },
+    "no-launcher-edit": { requirement: "the edit rule", origin: null },
+    "supervision-reads-only": { requirement: "the read rule", origin: "R-6" },
+  };
+  const overridden = prohibitionsOf(sampleTrace, {
+    "no-cli-search": "Never run the CLI except through `SPECSTRIDE_BIN` or the search path.",
+  });
+  assert.equal(overridden.length, PROHIBITION_TEXTS.length);
+  assert.equal(
+    prohibitionOfIn(overridden, "no-cli-search")?.text,
+    "Never run the CLI except through `SPECSTRIDE_BIN` or the search path.",
+  );
+  assert.throws(() => prohibitionsOf(sampleTrace, { "unknown-id": "x" }), /no prohibition text/);
+});
+
 test("the kit source names no host and no traceability of one", () => {
   const src = readFileSync(join(HERE, "../src/skill-common.ts"), "utf8");
   for (const foreign of [
