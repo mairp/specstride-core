@@ -13,6 +13,7 @@ import { join } from "node:path";
 import {
   isIgnored,
   keepTicksOf,
+  reverseArtifactDirectories,
   snapshotSpecDocs,
   specDocsBlock,
   specDocsChange,
@@ -109,6 +110,42 @@ test("a contract file a task writes into contracts/ is in the critic's block too
     const edited = specDocsChange(dir, now, "specs/153-f");
     assert.match(edited, /--- specs\/153-f\/contracts\/attempt-end-cause-table\.json\n\+\+\+/);
     assert.doesNotMatch(edited, /\(new\)/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("reverse artifact directories and claims/checklists/memory subdirectories reach the critic", () => {
+  const dir = mkdtempSync(join(tmpdir(), "spec-docs-reverse-"));
+  try {
+    const stateDir = join(dir, ".specstride", "reverse", "demo");
+    const driver = join(stateDir, "DRIVER.md");
+    const outDir = join(dir, "specs", "001-as-is-demo");
+    const driverText = [
+      "# Reverse-engineer `demo` into Spec Kit (as-is)",
+      "",
+      "## Run boundaries",
+      "",
+      `- Output directory: \`${outDir}\` (logical name \`reverse:demo:output\`)`,
+    ].join("\n");
+    assert.deepEqual(reverseArtifactDirectories(dir, "001-demo", driver, driverText), []);
+    assert.deepEqual(reverseArtifactDirectories(dir, "reverse-demo", driver, driverText), [
+      stateDir,
+      outDir,
+    ]);
+
+    const beforeState = snapshotSpecDocs(stateDir);
+    mkdirSync(join(stateDir, "claims"), { recursive: true });
+    writeFileSync(join(stateDir, "claims", "root.md"), "- claim about README\n");
+    const claimsDiff = specDocsChange(stateDir, beforeState, ".specstride/reverse/demo");
+    assert.match(claimsDiff, /--- \.specstride\/reverse\/demo\/claims\/root\.md \(new\)/);
+    assert.match(claimsDiff, /\+- claim about README/);
+
+    const beforeOut = snapshotSpecDocs(outDir);
+    mkdirSync(join(outDir, "checklists"), { recursive: true });
+    writeFileSync(join(outDir, "checklists", "requirements.md"), "- [x] item\n");
+    const outDiff = specDocsChange(outDir, beforeOut, "specs/001-as-is-demo");
+    assert.match(outDiff, /--- specs\/001-as-is-demo\/checklists\/requirements\.md \(new\)/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
