@@ -48,12 +48,13 @@ the three test files below, `CT-156-001` is the pack check, `CT-156-002` the e2e
 ## Phase 4 — The pack and the record
 
 - [x] T012 [US5] Build the packed CLI with the mount and the assets (`npm run pack:cli` — F156-FR-008 — done when the staged package answers `reverse plan` from a clean install; CT-156-001, CT-156-002)
-- [ ] T013 [US5] Run the e2e of the built plugin (`npm run test:e2e`) — CT-156-002 — done when `plugin e2e: passed`
-- [ ] T014 [US1] Run the whole suite of the CLI and of the reverse package (`packages/cli`, `packages/reverse`) — done when every file passes
-- [ ] T015 [US1] Run the gates of the PR (`typecheck:src`, `lint`, `format:check`, `check:imports`) — done when each exits 0
+- [x] T013 [US5] Run the e2e of the built plugin (`npm run test:e2e`) — CT-156-002 — done when `plugin e2e: passed`
+- [x] T014 [US1] Run the whole suite of the CLI and of the reverse package (`packages/cli`, `packages/reverse`) — done when every file passes
+- [x] T015 [US1] Run the gates of the PR (`typecheck:src`, `lint`, `format:check`, `check:imports`) — done when each exits 0
 - [x] T016 [—] Record the specification, the plan and these tasks (`specs/156-reverse-composed/`) — done when the three files agree with the code
-- [ ] T017 [US5] Expose the build without touching the pinned install and verify it through the shim (`SPECSTRIDE_BIN=<pack>/bin/specstride specstride-dsh reverse plan <consumer repo> --dry-run`) — done when the shim answers with the dry run of the consumer repository
+- [x] T017 [US5] Expose the build without touching the pinned install and verify it through the shim (`SPECSTRIDE_BIN=<pack>/bin/specstride specstride-dsh reverse <consumer repo> --dry-run`) — done when the shim answers with the dry run of the consumer repository
 
 ## Debug Log
 
 - 2026-12-13 — Mount, engine, detached root implemented and proven (T001–T012, T016).
+- 2026-12-13 — All gates green: `typecheck:src` 0, `lint` 0, `format:check` 0, `check:imports` 0 (6,480 imports), `packages/cli` 965/965, `packages/reverse` CI suite 129/129 + `check:codes`, `test:e2e` passed; packed CLI verified through `specstride-dsh` via `SPECSTRIDE_BIN` on both scratch repos (including `--detach` → `[DIGEST]`) and the consumer repository (`--dry-run` + `guard`) (T013–T015, T017).
