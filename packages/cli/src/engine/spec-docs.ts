@@ -19,7 +19,7 @@
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, isAbsolute, join, resolve } from "node:path";
 import { phasesOf } from "../../../spec-formats/src/adapters/speckit-tasks.ts";
 
 /** A spec document above this size is not snapshotted. */
@@ -92,17 +92,50 @@ export function snapshotSpecDocs(directory: string): Map<string, string> {
   // The feature's contracts live in `contracts/` beside the documents; a task
   // that writes one there (153 phase 8 T093) must be as visible to the critic
   // as an edit of tasks.md is — the directory is ignored by git all the same.
-  const contracts = join(directory, "contracts");
-  let contractNames: string[] = [];
-  try {
-    contractNames = readdirSync(contracts).sort();
-  } catch {
-    contractNames = []; // no contracts directory, nothing to snapshot
-  }
-  for (const name of contractNames) {
-    read(join("contracts", name), join(contracts, name));
+  // A reverse run (feature 156) also writes `checklists/`, `memory/` (under
+  // `reverse:<slug>:output`) and `claims/` (under `.specstride/reverse/<slug>`).
+  for (const subdir of ["contracts", "checklists", "memory", "claims"]) {
+    const dir = join(directory, subdir);
+    let subNames: string[] = [];
+    try {
+      subNames = readdirSync(dir).sort();
+    } catch {
+      continue;
+    }
+    for (const name of subNames) {
+      read(join(subdir, name), join(dir, name));
+    }
   }
   return out;
+}
+
+/**
+ * Feature 156 — the artifact directories a reverse run writes to that git
+ * ignores (so `git diff` / `git ls-files --others` never show them to the
+ * tool-less critic):
+ *
+ *  - `dirname(tasksPath)` (`.specstride/reverse/<slug>`), which holds the
+ *    per-unit scratch `claims/*.md` and the phase-5 `ANALYSIS.md`;
+ *  - the output directory declared in the driver's `## Run boundaries`
+ *    (`- Output directory: \`<out>\` ...`), when git ignores it.
+ *
+ * Returns empty for any non-reverse feature.
+ */
+export function reverseArtifactDirectories(
+  workdir: string,
+  slug: string,
+  tasksPath: string,
+  tasksText: string,
+): readonly string[] {
+  if (!slug.startsWith("reverse-")) return Object.freeze([]);
+  const dirs: string[] = [dirname(tasksPath)];
+  const match = /^- Output directory:\s*`([^`]+)`/m.exec(tasksText);
+  if (match !== null) {
+    const raw = match[1] as string;
+    const out = isAbsolute(raw) ? raw : resolve(workdir, raw);
+    if (!dirs.includes(out)) dirs.push(out);
+  }
+  return Object.freeze(dirs);
 }
 
 /**

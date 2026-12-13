@@ -120,6 +120,8 @@ if (critic) {
   const evidence = /write (\\.specstride\\S+?):/.exec(prompt)[1];
   fs.mkdirSync(path.dirname(evidence), { recursive: true });
   fs.writeFileSync(evidence, "the thing was made\\n");
+  fs.mkdirSync(".specstride/reverse/demo/claims", { recursive: true });
+  fs.writeFileSync(".specstride/reverse/demo/claims/root.md", "- observed claim in unit root\\n");
   fs.writeFileSync("made.txt", "work\\n");
   console.log(JSON.stringify({ type: "result", result: "ok", total_cost_usd: 0.02 }));
 }
@@ -395,6 +397,12 @@ test("F156-FR-010, F156-FR-012 — a reverse launch runs its native driver to tw
     // phase by its acceptance criteria.
     const prompts = readFileSync(join(fixture.root, "critic-prompts.txt"), "utf8");
     assert.match(prompts, /the spec is in the `native` format: judge its acceptance criteria/);
+    assert.match(
+      prompts,
+      /--- \.specstride\/reverse\/demo\/claims\/root\.md \(new\)/,
+      "the critic sees ignored reverse claims files in its change block",
+    );
+    assert.match(prompts, /\+- observed claim in unit root/);
     assert.equal(prompts.split("\n=====CALL=====\n").filter((one) => one !== "").length, 2);
   } finally {
     fixture.cleanup();

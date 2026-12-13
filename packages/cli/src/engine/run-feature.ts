@@ -171,6 +171,7 @@ import { startPassGuard, writePassGuardScript } from "./pass-guard.ts";
 import {
   isIgnored,
   keepTicksOf,
+  reverseArtifactDirectories,
   snapshotSpecDocs,
   specDocsBlock,
   specDocsChange,
@@ -6107,6 +6108,34 @@ async function runFeatureOfTheLaunch(
     writeFileSync(join(workdir, ".specstride", "cost.log"), `${String(costUsd)}\n`, { flag: "a" });
   };
   let specDocsAtAttemptStart: Map<string, string> | undefined;
+  // Feature 156 — for a reverse run, snapshot its ignored artifact directories
+  // (`.specstride/reverse/<slug>` for `claims/*.md` + `ANALYSIS.md`, and the
+  // output directory when git ignores it) ONCE at the start of each phase so
+  // the tool-less critic sees the phase's complete artifacts on every attempt.
+  const reverseDocsAtPhaseStart = new Map<
+    number,
+    ReadonlyMap<string, ReadonlyMap<string, string>>
+  >();
+  const extraSpecDocsBlockOf = (phase: number): string => {
+    const parts: string[] = [];
+    if (specDocsAtAttemptStart !== undefined) {
+      const label = relative(workdir, featureDirectory);
+      const block = specDocsBlock(
+        specDocsChange(featureDirectory, specDocsAtAttemptStart, label),
+        label,
+      );
+      if (block !== "") parts.push(block);
+    }
+    const reverseSnapshots = reverseDocsAtPhaseStart.get(phase);
+    if (reverseSnapshots !== undefined) {
+      for (const [dir, before] of reverseSnapshots) {
+        const label = relative(workdir, dir);
+        const block = specDocsBlock(specDocsChange(dir, before, label), label);
+        if (block !== "") parts.push(block);
+      }
+    }
+    return parts.join("");
+  };
   const runOneAttempt = async (phase: number, ordinal: number) => {
     const evidencePath = evidencePathOf(phase);
     rmSync(evidencePath, { force: true });
@@ -6174,6 +6203,19 @@ async function runFeatureOfTheLaunch(
     specDocsAtAttemptStart = isIgnored(workdir, featureDirectory)
       ? snapshotSpecDocs(featureDirectory)
       : undefined;
+    if (!reverseDocsAtPhaseStart.has(phase)) {
+      const reverseDirs = reverseArtifactDirectories(workdir, slug, tasksPath, tasksText);
+      if (reverseDirs.length > 0) {
+        const snapshots = new Map<string, ReadonlyMap<string, string>>();
+        const reverseStateDir = dirname(tasksPath);
+        for (const dir of reverseDirs) {
+          if (dir === reverseStateDir || isIgnored(workdir, dir)) {
+            snapshots.set(dir, snapshotSpecDocs(dir));
+          }
+        }
+        if (snapshots.size > 0) reverseDocsAtPhaseStart.set(phase, snapshots);
+      }
+    }
     const implementer = implementerOfTheRun;
 
     /* --- the kind of this attempt (the recovery cycle, step 2) -------- *
@@ -8738,31 +8780,8 @@ async function runFeatureOfTheLaunch(
                                     Number(process.env.SPECSTRIDE_CRITIC_WINDOW) || undefined,
                                   totalBudgetBytes: CHANGE_CAP_BYTES,
                                 }).text
-                              }${
-                                specDocsAtAttemptStart === undefined
-                                  ? ""
-                                  : specDocsBlock(
-                                      specDocsChange(
-                                        featureDirectory,
-                                        specDocsAtAttemptStart,
-                                        relative(workdir, featureDirectory),
-                                      ),
-                                      relative(workdir, featureDirectory),
-                                    )
-                              }`
-                            : changeOf(
-                                workdir,
-                                specDocsAtAttemptStart === undefined
-                                  ? ""
-                                  : specDocsBlock(
-                                      specDocsChange(
-                                        featureDirectory,
-                                        specDocsAtAttemptStart,
-                                        relative(workdir, featureDirectory),
-                                      ),
-                                      relative(workdir, featureDirectory),
-                                    ),
-                              ),
+                              }${extraSpecDocsBlockOf(phase)}`
+                            : changeOf(workdir, extraSpecDocsBlockOf(phase)),
                         )}`,
                         ...(pinStep.block === "" ? [] : [`\n${pinStep.block}`]),
                         // T153 (spec 155, F155-FR-054) — the docs files the
