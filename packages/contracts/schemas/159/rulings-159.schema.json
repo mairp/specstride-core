@@ -1,0 +1,263 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "specstride.rulings-159/1",
+  "title": "The ruling record of spec 159's Clarifications rows (spec.md, section Clarifications)",
+  "description": "PROPOSAL of spec 159 (specs/159-run-reliability/spec.md, section Clarifications). One entry per ruling row CQ-159-01 to CQ-159-08, in the table's order: `answer: null` while the row is open; the letter the owner ruled and the date once it is answered. Nothing reads the record at run time; the spec's Status cells and this record are written together, and the owner alone rules.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "rows"
+  ],
+  "properties": {
+    "schema": {
+      "const": "specstride.rulings-159/1"
+    },
+    "rows": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "CQ-159-01": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "answer",
+            "ruledOn"
+          ],
+          "properties": {
+            "answer": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "ruledOn": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date"
+            },
+            "value": {
+              "type": [
+                "integer",
+                "string",
+                "null"
+              ]
+            }
+          }
+        },
+        "CQ-159-02": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "answer",
+            "ruledOn"
+          ],
+          "properties": {
+            "answer": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "ruledOn": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date"
+            },
+            "value": {
+              "type": [
+                "integer",
+                "string",
+                "null"
+              ]
+            }
+          }
+        },
+        "CQ-159-03": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "answer",
+            "ruledOn"
+          ],
+          "properties": {
+            "answer": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "ruledOn": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date"
+            },
+            "value": {
+              "type": [
+                "integer",
+                "string",
+                "null"
+              ]
+            }
+          }
+        },
+        "CQ-159-04": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "answer",
+            "ruledOn"
+          ],
+          "properties": {
+            "answer": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "ruledOn": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date"
+            },
+            "value": {
+              "type": [
+                "integer",
+                "string",
+                "null"
+              ]
+            }
+          }
+        },
+        "CQ-159-05": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "answer",
+            "ruledOn"
+          ],
+          "properties": {
+            "answer": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "ruledOn": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date"
+            },
+            "value": {
+              "type": [
+                "integer",
+                "string",
+                "null"
+              ]
+            }
+          }
+        },
+        "CQ-159-06": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "answer",
+            "ruledOn"
+          ],
+          "properties": {
+            "answer": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "ruledOn": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date"
+            },
+            "value": {
+              "type": [
+                "integer",
+                "string",
+                "null"
+              ]
+            }
+          }
+        },
+        "CQ-159-07": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "answer",
+            "ruledOn"
+          ],
+          "properties": {
+            "answer": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "ruledOn": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date"
+            },
+            "value": {
+              "type": [
+                "integer",
+                "string",
+                "null"
+              ]
+            }
+          }
+        },
+        "CQ-159-08": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "answer",
+            "ruledOn"
+          ],
+          "properties": {
+            "answer": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "ruledOn": {
+              "type": [
+                "string",
+                "null"
+              ],
+              "format": "date"
+            },
+            "value": {
+              "type": [
+                "integer",
+                "string",
+                "null"
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}
