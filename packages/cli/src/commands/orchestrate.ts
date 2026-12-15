@@ -53,6 +53,9 @@ import {
 } from "../engine/harness-registry-port.ts";
 import type { RouteIo } from "../router/route.ts";
 import type { UsageMode } from "../router/usage.ts";
+import { runWait, digestLineOfThePipeline, type WaitOptions } from "../status/wait.ts";
+import { project, renderLine } from "../../../view/src/index.ts";
+import { EXIT_MAP } from "../../../pipeline/src/supervisor/verbs.ts";
 
 /** The usage line of the verb (F158-FR-002; the acceptance line of T046). */
 export const ORCHESTRATE_USAGE =
@@ -100,11 +103,24 @@ export type OrchestrateDeps = {
   readonly launchCheckContext?: unknown;
   /** The pass of the registry port (T008); unwired — the tests may inject it. */
   readonly pass?: unknown;
-  /** Phase 4 — the sleep of the supervision loop; absent reads the default. */
+  /** The sleep of the supervision loop; absent reads the default. */
   readonly sleep?: ((ms: number) => Promise<void>) | undefined;
-  /** Phase 4 — the wait call; absent reads `runWait` directly. */
-  readonly wait?: unknown;
+  /**
+   * Phase 4 — the wait call of the supervision; absent reads `runWait`
+   * directly. The seam has the shape of `runWait`: the argv of `wait` and the
+   * `WaitOptions`, and the run that carries the next cursor token.
+   */
+  readonly wait?: OrchestrateWait | undefined;
 };
+
+/** What the supervision reads back from one `wait` call: at least the token. */
+export type WaitRunLike = { readonly token?: unknown };
+
+/** The seam of `wait` (T031): `runWait` itself, or the stub of the tests. */
+export type OrchestrateWait = (
+  argv: readonly string[],
+  options: WaitOptions,
+) => WaitRunLike;
 
 /**
  * The argument reader of the verb (F158-FR-002, T006): one positional, seven
@@ -255,7 +271,23 @@ export async function orchestrateCommand(
   // its task writes it.
   if (args.dryRun) return 0;
   const launched = await launchStep(deps, args, repo);
-  return launched.exit;
+  if (launched.exit !== 0) return launched.exit;
+  // Phase 4 — the foreground supervision (T031): only after a launch that ran
+  // in the mode `run` and wrote its record, and never under `--detach` (the
+  // detached run is supervised by `specstride wait`, not by this verb). A
+  // launch that wrote no record has nothing the supervision can read — the
+  // digest itself is keyed on the newest launch record — so the loop would
+  // have no end; the verb ends with the launch's own exit there.
+  if (launched.mode !== "run" || args.detach || !launched.launchRecordWritten) {
+    return launched.exit;
+  }
+  return superviseStep({
+    io: deps.io,
+    controlRoot: deps.controlRoot,
+    repo,
+    ...(deps.sleep === undefined ? {} : { sleep: deps.sleep }),
+    wait: deps.wait ?? defaultWait,
+  });
 }
 
 /* ------------------------------------------------------------------ *
@@ -472,4 +504,114 @@ export async function launchStep(
   // through the io of the verb; `launchCommand` prints its refusals itself.
   for (const line of launched.lines) deps.io.out(`${line}\n`);
   return launched;
+}
+
+/* ------------------------------------------------------------------ *
+ * Phase 4 — it supervises to the digest (US4).
+ * ------------------------------------------------------------------ */
+
+/** The wait the supervision runs when the tests inject none: `runWait`. */
+const defaultWait: OrchestrateWait = (argv, options) => runWait(argv, options);
+
+/**
+ * The exit code of a digest line (F158-FR-014): the row of `EXIT_MAP` the
+ * digest's `state=…` field names, and 1 where the field names nothing the
+ * map holds.
+ */
+function exitForDigest(digest: string): number {
+  const match = /(?:^|\s)state=(\S+)/.exec(digest);
+  const state = match?.[1];
+  return state === undefined ? 1 : (EXIT_MAP[state] ?? 1);
+}
+
+/**
+ * F158-FR-013, F158-FR-014 (T031) — supervise in the foreground until the
+ * digest. The loop calls the injected `wait` seam (`runWait` by default) with
+ * `--until-change` and the cursor token of the run before, and prints
+ * nothing itself: every status line is the wait handler's own, one per
+ * change. After each return it reads
+ * `digestLineOfThePipeline({ controlRoot, workspaceRealPath })`; the first
+ * non-null digest is printed once, verbatim, and the step ends with
+ * `EXIT_MAP[state]` of the digest. A valid `supervise.wallClockSec` bounds
+ * the wall clock: past the deadline one last digest is taken (printed when
+ * it exists), and with none the step ends `supervision-expired` without
+ * printing anything of its own. The first SIGINT prints the refusal line of
+ * annex G on standard error and ends the step with 130; the listener is
+ * removed on every exit path.
+ */
+export async function superviseStep(step: {
+  readonly io: RouteIo;
+  readonly controlRoot: string;
+  /** The real path of the working tree: the workspace of the control plane. */
+  readonly repo: string;
+  readonly wait: OrchestrateWait;
+  readonly sleep?: ((ms: number) => Promise<void>) | undefined;
+}): Promise<number> {
+  const place = { controlRoot: step.controlRoot, workspaceRealPath: step.repo };
+  // The poll interval of the wait handler: a valid positive `wait.pollSec`
+  // only; anything else is omitted so the handler reads its own default.
+  const pollSec = numberSetting(step.repo, "wait.pollSec");
+  const config: Readonly<Record<string, unknown>> | undefined =
+    pollSec !== undefined && pollSec > 0 ? { "wait.pollSec": pollSec } : undefined;
+  const optionsOf = (): WaitOptions => ({
+    project: project as WaitOptions["project"],
+    renderLine: renderLine as unknown as WaitOptions["renderLine"],
+    place,
+    now: (): string => new Date().toISOString(),
+    clock: (): number => Date.now(),
+    write: (line): void => step.io.out(line),
+    writeError: (line): void => step.io.err(line),
+    ...(config === undefined ? {} : { config }),
+    ...(step.sleep === undefined
+      ? {}
+      : { sleep: (millis: number): void => void step.sleep?.(millis) }),
+  });
+  // The wall clock: a valid positive `supervise.wallClockSec` bounds the
+  // loop; anything else runs without a deadline.
+  const wallClockSec = numberSetting(step.repo, "supervise.wallClockSec");
+  const deadline =
+    wallClockSec !== undefined && wallClockSec > 0 ? Date.now() + wallClockSec * 1000 : undefined;
+
+  let interrupted = false;
+  const onInterrupt = (): void => {
+    if (interrupted) return;
+    interrupted = true;
+    step.io.err("[SPECSTRIDE-REFUSE] action=supervise reason=interrupted\n");
+  };
+  process.on("SIGINT", onInterrupt);
+  try {
+    let token = "";
+    for (;;) {
+      if (interrupted) return EXIT_MAP.interrupted!;
+      // The first call carries no `--cursor` (the empty token is the
+      // baseline: `runWait` takes the signature at the call); from then on
+      // the token the last run ended on is handed back.
+      const run = step.wait(
+        token === "" ? ["--until-change"] : ["--until-change", "--cursor", token],
+        optionsOf(),
+      );
+      const next = (run as WaitRunLike | undefined)?.token;
+      if (typeof next === "string" && next !== "") token = next;
+      if (interrupted) return EXIT_MAP.interrupted!;
+      const digest = digestLineOfThePipeline(place);
+      if (digest !== null) {
+        step.io.out(`${digest}\n`);
+        return exitForDigest(digest);
+      }
+      if (deadline !== undefined && Date.now() >= deadline) {
+        // One last read: a digest that exists now still ends the step with
+        // its own state. Without one, `supervision-expired` stands alone —
+        // the absence of the digest is the message.
+        const last = digestLineOfThePipeline(place);
+        if (last !== null) {
+          step.io.out(`${last}\n`);
+          return exitForDigest(last);
+        }
+        return EXIT_MAP["supervision-expired"]!;
+      }
+      if (step.sleep !== undefined) await step.sleep(0);
+    }
+  } finally {
+    process.removeListener("SIGINT", onInterrupt);
+  }
 }

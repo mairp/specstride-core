@@ -139,6 +139,43 @@ export function settingOf(
     : { value: merged.value, source: merged.source };
 }
 
+/**
+ * The values of `key` the configuration loader REFUSED for its range (a
+ * `type` error of the loader: F158-FR-017's unknown `relaunch.owner` among
+ * them). The merge answers a refused value with nothing — the key reads its
+ * default as if no source held it — so the refused value is invisible to
+ * `settingOf`; the consumer that must distinguish "not configured" from
+ * "configured with a value the range refuses" reads the loader's errors
+ * here, over the same files `settingOf` reads, and never guesses.
+ */
+export function configurationTypeErrorsOf(
+  input: {
+    readonly home: string;
+    readonly workdir: string;
+    readonly environment: NodeJS.ProcessEnv;
+  },
+  key: string,
+): readonly { readonly source: string; readonly value: unknown }[] {
+  const files = loadConfigFiles({
+    home: input.home,
+    ...(input.environment.XDG_CONFIG_HOME === undefined
+      ? {}
+      : { xdgConfigHome: input.environment.XDG_CONFIG_HOME }),
+    workspaceRealPath: realpathSync(input.workdir),
+    startDir: input.workdir,
+  });
+  const refused: { source: string; value: unknown }[] = [];
+  for (const file of [files.user, files.project]) {
+    if (file === undefined) continue;
+    for (const error of file.errors ?? []) {
+      if (error.key === key && error.reason === "type") {
+        refused.push({ source: file.path, value: error.value });
+      }
+    }
+  }
+  return refused;
+}
+
 /** The loop configuration of a run, as the composition root reads it. */
 export type LoopConfiguration = {
   /**

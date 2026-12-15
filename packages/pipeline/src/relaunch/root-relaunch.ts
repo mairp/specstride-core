@@ -32,6 +32,7 @@ import {
   transitionT10RunningToRelaunching,
   transitionT11RelaunchingToRunning,
   transitionT12RelaunchingToFailed,
+  transitionT15RunningToFinished,
   transitionT16ToFailed,
   type RunStateRecord,
 } from "./transitions.ts";
@@ -230,6 +231,25 @@ export async function runRootSupervisionLoop(input: {
   let relaunches = 0;
 
   for (;;) {
+    // A pass that COMPLETED needs no decision: the table's refusal for it
+    // (R-11, `stage-did-not-fail`) is answered here, so a completed launch
+    // never records a failure — the run ends `finished` (T15) with the pass
+    // digest and the pipeline's own exit (F123-FR-033).
+    if (pass.state === "completed") {
+      runState = transitionT15RunningToFinished(runState, {
+        now: input.ports.clock.now(),
+        digest: pass.digest ?? "",
+      });
+      input.ports.writeRunState(runState);
+      return {
+        runState,
+        ledger,
+        budget,
+        exitCode: exitCodeForState(pass.state),
+        pass,
+        relaunches,
+      };
+    }
     const decision = evaluateRootTable(input.ports.table, pass.signals);
     if (decision.decision === "refuse") {
       recordDecision(input.ports, decision);
@@ -271,6 +291,11 @@ export async function runRootSupervisionLoop(input: {
           requestPath: input.ports.holdRequestPath,
           budget,
           clock: input.ports.clock,
+          // The release has to be noticed INSIDE the wall-clock ceiling of
+          // the budget — a ceiling can be a few seconds for a short
+          // pipeline — so the parked poll is a quarter of a second, not the
+          // five-second default a detached observer can afford.
+          pollSeconds: 0.25,
         });
         if (wait.held && wait.deadlinePassedUnderHold) {
           // T12: a hold past the deadline ends the run `failed`.
@@ -299,6 +324,10 @@ export async function runRootSupervisionLoop(input: {
       }
       // The hold lifted: the run is back in `running` and the table decides
       // again (F123-FR-032). T10 fires when the relaunch actually starts.
+      // The `held` signal of the last pass is stale — the request said
+      // `hold: true` when the pass ended — so it is cleared here, or the
+      // table would decide the hold again forever.
+      pass = { ...pass, signals: { ...pass.signals, held: false } };
       runState = {
         ...runState,
         state: "running",
