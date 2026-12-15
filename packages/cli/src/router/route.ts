@@ -310,6 +310,14 @@ async function dispatch(argv: readonly string[], d: DispatchDeps): Promise<numbe
     return routeReverse(rest, d);
   }
 
+  // Feature 158 (F158-FR-001, F158-FR-002) — `orchestrate` reads its own
+  // arguments, so it is routed BEFORE the inspection parsers: the verb's
+  // usage line, not the front door's, answers `--help`, and a valueless flag
+  // of the verb answers 127 as the verb spells it.
+  if (verb === "orchestrate") {
+    return routeOrchestrate(rest, d);
+  }
+
   // The argument parsing of the guard-checked verbs. A value-taking flag
   // without a value ends the call with 127 before any state is touched
   // (F119-FR-007, F119-FR-005, B-0235) — never on the uncaught path.
@@ -464,6 +472,16 @@ async function routeReverse(rest: readonly string[], d: DispatchDeps): Promise<n
   return mounted("reverse", d.handlers, callOf("reverse", rest, cp, d.io, d.mode));
 }
 
+/** Route `orchestrate` (feature 158): the control plane, then the owner's handler. */
+async function routeOrchestrate(rest: readonly string[], d: DispatchDeps): Promise<number> {
+  const guards = await import("./guards.ts");
+  const cp = guards.controlPlaneOf(
+    await import("./inspect-args.ts").then((m) => m.resolveWorkdir(undefined, d.cwd)),
+    d.stateDir,
+  );
+  return mounted("orchestrate", d.handlers, callOf("orchestrate", rest, cp, d.io, d.mode));
+}
+
 /** Hand the call to the owner's handler, or say so truthfully. */
 function mounted(
   verb: string,
@@ -500,6 +518,8 @@ async function composedHandler(verb: string, call: RoutedCall): Promise<number> 
   if (verb === "resume") return composed.resumeHandler(call);
   // Feature 156 (T001) — `reverse` is mounted: the composition of F156-FR-001.
   if (verb === "reverse") return composed.reverseHandler(call);
+  // Feature 158 (F158-FR-001) — `orchestrate` is mounted: the composed verb.
+  if (verb === "orchestrate") return composed.orchestrateHandler(call);
   const refusal = composed.NOT_IN_THIS_BUILD[verb];
   if (refusal === undefined) throw new VerbNotMountedError(verb);
   call.io.err(`specstride ${verb}: ${refusal}\n`);

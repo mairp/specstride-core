@@ -20,6 +20,11 @@
       "Owner": "107; the handshake: 122"
     },
     {
+      "Command": "`orchestrate`",
+      "What it does": "Derives the launch contract of one feature with the judgment delegated, validates, promotes, renders, launches and supervises to the digest",
+      "Owner": "158; the stages: 107, 122, 123, 129"
+    },
+    {
       "Command": "`resume`",
       "What it does": "Continues a run from the records on disk. `--reset-counts` resets counts. `--accept-source-change` accepts an intended change of spec, plan or task list. `--resolve-roles` asks for a new resolution of roles, on `resume` and on `launch`. A run that was launched through the runtime root is continued through the runtime root",
       "Owner": "102; `--resolve-roles`: 124"

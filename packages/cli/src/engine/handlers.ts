@@ -85,6 +85,22 @@ export async function reverseHandler(call: RoutedCall): Promise<number> {
   });
 }
 
+/**
+ * `specstride orchestrate` (feature 158, F158-FR-001, F158-FR-018): the
+ * composed verb over `commands/orchestrate.ts`. The module loads here,
+ * lazily, so no other command pays for the composition; the control root is
+ * the control plane the router resolved.
+ */
+export async function orchestrateHandler(call: RoutedCall): Promise<number> {
+  const { orchestrateCommand } = await import("../commands/orchestrate.ts");
+  return orchestrateCommand(call.extras, {
+    io: call.io,
+    workdir: call.workdir,
+    controlRoot: call.controlPlane.stateDir,
+    ...(call.mode === undefined ? {} : { mode: call.mode }),
+  });
+}
+
 /** Writes what an owner returned and gives its exit code. */
 function written(
   io: RouteIo,
