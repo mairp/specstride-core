@@ -67,6 +67,7 @@ As a consumer who has set `derive.judgment.harness` in user configuration, I run
 - [ ] A harness id outside the resolved registry exits 2 with `harness-not-in-registry` named and the id.
 - [ ] A harness that answers a text that is not one of the item's choices exits 2 with `harness-failed`, and the item keeps its state.
 - [ ] `contract validate` of the promoted contract with a `configuration.relaunch` above `supervise.maxRelaunches` of user configuration fails with exit 20 and names the ceiling.
+- [ ] A draft derived beside a verification-commands document carries that document's inventory record with the property `phase_map` and no property `phases`, and validating it names no `additional properties` error (F158-FR-021).
 
 ### US3 — It launches (P1)
 
@@ -187,6 +188,12 @@ As a reader of the glossary and the divergence register, I learn that *pipeline*
   - disposition: composed
   - test: PT-158-022; PT-158-023
   - divergence: DV-158-05 — the README's "a dry run writes nothing" is narrowed: derive always writes the draft (`derive.ts:7-8`, `:897`)
+
+- **F158-FR-021**: The inventory record of a verification-commands document MUST carry the properties the inventory schema names (`packages/pipeline/src/contract/schemas/inventory.schema.json`, `verification_documents.items.properties`: `path`, `valid_json`, `error`, `feature`, `phase_map`, `commands`). `verificationDocumentRecord` and its type `VerificationDocumentRecord` (`packages/pipeline/src/contract/inventory/candidates.ts:212-262`) MUST write the document's phase map under `phase_map` — `null` where the document holds none — and under no other name, so that a draft derived beside a document passes validation.
+  - origin: F107-FR-004 (the inventory record of the verification-commands document); F107-FR-012 (one composed schema is the validator)
+  - disposition: new — a defect found on 2026-12-15: the record is written with `phases`, the schema names `phase_map`, and `contract validate` refuses the draft with `/inventory/verification_documents/0: must NOT have additional properties`
+  - test: PT-158-043 (a document with a phase map and one without; the record carries `phase_map`; no `additional properties` error)
+  - divergence: none
 
 ### Launching and supervising
 

@@ -35,8 +35,23 @@
       "id": "phase-2-typecheck",
       "phase": 2,
       "executable": "npm",
-      "args": ["run", "typecheck:src"],
+      "args": [
+        "run",
+        "typecheck:src"
+      ],
       "timeoutSec": 1200
+    },
+    {
+      "id": "phase-2-inventory-record",
+      "phase": 2,
+      "executable": "node",
+      "args": [
+        "tests/isolate.ts",
+        "node",
+        "--test",
+        "packages/cli/test/contract-derive-158.test.ts"
+      ],
+      "timeoutSec": 900
     },
     {
       "id": "phase-3-launches",
@@ -55,14 +70,22 @@
       "id": "phase-3-import-boundary",
       "phase": 3,
       "executable": "npm",
-      "args": ["run", "check:imports"],
+      "args": [
+        "run",
+        "check:imports"
+      ],
       "timeoutSec": 600
     },
     {
       "id": "phase-4-oracle-golden",
       "phase": 4,
       "executable": "node",
-      "args": ["tests/isolate.ts", "node", "--test", "packages/oracle/test/golden/golden.test.ts"],
+      "args": [
+        "tests/isolate.ts",
+        "node",
+        "--test",
+        "packages/oracle/test/golden/golden.test.ts"
+      ],
       "timeoutSec": 900
     },
     {
@@ -100,71 +123,102 @@
       "id": "phase-5-lint",
       "phase": 5,
       "executable": "npm",
-      "args": ["run", "lint"],
+      "args": [
+        "run",
+        "lint"
+      ],
       "timeoutSec": 900
     },
     {
       "id": "phase-5-format",
       "phase": 5,
       "executable": "npm",
-      "args": ["run", "format:check"],
+      "args": [
+        "run",
+        "format:check"
+      ],
       "timeoutSec": 900
     },
     {
       "id": "phase-6-typecheck",
       "phase": 6,
       "executable": "npm",
-      "args": ["run", "typecheck:src"],
+      "args": [
+        "run",
+        "typecheck:src"
+      ],
       "timeoutSec": 1200
     },
     {
       "id": "phase-6-lint",
       "phase": 6,
       "executable": "npm",
-      "args": ["run", "lint"],
+      "args": [
+        "run",
+        "lint"
+      ],
       "timeoutSec": 900
     },
     {
       "id": "phase-6-format",
       "phase": 6,
       "executable": "npm",
-      "args": ["run", "format:check"],
+      "args": [
+        "run",
+        "format:check"
+      ],
       "timeoutSec": 900
     },
     {
       "id": "phase-6-import-boundary",
       "phase": 6,
       "executable": "npm",
-      "args": ["run", "check:imports"],
+      "args": [
+        "run",
+        "check:imports"
+      ],
       "timeoutSec": 600
     },
     {
       "id": "phase-6-whole-suite",
       "phase": 6,
       "executable": "npm",
-      "args": ["test"],
+      "args": [
+        "test"
+      ],
       "timeoutSec": 2400
     },
     {
       "id": "phase-6-end-to-end",
       "phase": 6,
       "executable": "npm",
-      "args": ["run", "test:e2e"],
+      "args": [
+        "run",
+        "test:e2e"
+      ],
       "timeoutSec": 2400
     },
     {
       "id": "phase-6-pack",
       "phase": 6,
       "executable": "npm",
-      "args": ["run", "pack:release"],
+      "args": [
+        "run",
+        "pack:release"
+      ],
       "timeoutSec": 900
     },
     {
       "id": "phase-6-packed-cli-answers",
       "phase": 6,
       "executable": "specstride-dsh",
-      "args": ["orchestrate", "--help"],
-      "env": { "SPECSTRIDE_BIN": "packages/cli/.build/pack/bin/specstride" },
+      "args": [
+        "orchestrate",
+        "--help"
+      ],
+      "env": {
+        "SPECSTRIDE_BIN": "packages/cli/.build/pack/bin/specstride"
+      },
       "timeoutSec": 120
     }
   ]

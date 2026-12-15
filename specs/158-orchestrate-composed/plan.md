@@ -24,20 +24,20 @@ Checked against v3.0.3 in `constitution-grounding.md`: 13 principles apply, 7 ar
 
 ```text
 specs/158-orchestrate-composed/
-├── spec.md                  # 20 requirements, 7 stories, 8 clarifications answered
+├── spec.md                  # 21 requirements, 7 stories, 8 clarifications answered
 ├── constitution-grounding.md
 ├── research.md
 ├── plan.md                  # this file
-└── tasks.md                 # T001–T045
+└── tasks.md                 # T001–T046
 ```
 
 ### Source code additions
 
 ```text
 packages/cli/src/
-├── commands/orchestrate.ts           # T006–T008, T017, T018, T022, T030 — the composition of the verb
-├── engine/harness-registry-port.ts   # T013 — the registry port the delegation receives
-└── engine/learning-port.ts           # T011 — the learning binding port the three commands receive
+├── commands/orchestrate.ts           # T006–T008, T018, T019, T023, T031 — the composition of the verb
+├── engine/harness-registry-port.ts   # T014 — the registry port the delegation receives
+└── engine/learning-port.ts           # T012 — the learning binding port the three commands receive
 ```
 
 ### Source code modifications
@@ -45,38 +45,40 @@ packages/cli/src/
 ```text
 packages/cli/src/
 ├── router/verbs.ts                   # T001 — the row `orchestrate`
-├── router/route.ts                   # T004, T032 — the route of `orchestrate`; `supervise hold|release`
-├── engine/handlers.ts                # T005, T033 — orchestrateHandler; superviseHandler
-├── engine/loop-config.ts             # T010 — settingOf
-├── commands/launch.ts                # T020 — the pipelineId seam; pipelineId and runId in the result
-├── commands/supervise.ts             # T034 — hold and release over resolveHoldVerb
-└── runtime-root/pipeline-main.ts     # T025–T027 — relaunch.owner read and recorded; the loop called
-packages/pipeline/src/contract/commands/derive.ts   # T015 — delegateTheNextBatch
-packages/adapter-dsh/src/descriptor/index.ts        # T012 — dshRegistryEntry
-packages/testkit/src/static/product-rules-packaging.ts  # T036 — the old brand and its allow-list
+├── router/route.ts                   # T004, T033 — the route of `orchestrate`; `supervise hold|release`
+├── engine/handlers.ts                # T005, T034 — orchestrateHandler; superviseHandler
+├── engine/loop-config.ts             # T011 — settingOf
+├── commands/launch.ts                # T021 — the pipelineId seam; pipelineId and runId in the result
+├── commands/supervise.ts             # T035 — hold and release over resolveHoldVerb
+└── runtime-root/pipeline-main.ts     # T026–T028 — relaunch.owner read and recorded; the loop called
+packages/pipeline/src/contract/commands/derive.ts   # T016 — delegateTheNextBatch
+packages/pipeline/src/contract/inventory/candidates.ts # T010 — the phase map under phase_map
+packages/adapter-dsh/src/descriptor/index.ts        # T013 — dshRegistryEntry
+packages/testkit/src/static/product-rules-packaging.ts  # T037 — the old brand and its allow-list
 packages/contracts/data/cli-protocol.json            # T002 — the row `orchestrate`
-specs/110-config-and-terms/contracts/alias-table.tsv  # T040 — the row SPECSTRIDE_HARNESS
-specs/100-specstride/annexes/G-cli.md                # T038 — the rows of §G.1 and §G.4
-docs/ecosystem/consolidation.md                      # T038 — the glossary row and the register row
-README.md                                            # T042 — the verb line
+specs/110-config-and-terms/contracts/alias-table.tsv  # T041 — the row SPECSTRIDE_HARNESS
+specs/100-specstride/annexes/G-cli.md                # T039 — the rows of §G.1 and §G.4
+docs/ecosystem/consolidation.md                      # T039 — the glossary row and the register row
+README.md                                            # T043 — the verb line
 ```
 
 ### Test additions
 
 ```text
 packages/cli/test/
-├── commands/orchestrate-mount-158.test.ts        # T009, T019 — the route, the reader, the guards, derive to render
-├── commands/orchestrate-launch-158.test.ts       # T023 — the launch over launchCommand, the checks, the handshake
-├── commands/orchestrate-supervise-158.test.ts    # T031 — the foreground loop, the digest, SIGINT
-├── commands/supervise-hold-158.test.ts           # T035 — hold and release
-├── engine/harness-registry-port-158.test.ts      # T014 — the port over a stub pass
-├── runtime-root/pipeline-main-relaunch-158.test.ts  # T028 — the root's loop
-└── docs/rebrand-158.test.ts                      # T039 — the two rows by their text
-packages/pipeline/test/contract/delegate-next-batch-158.test.ts   # T016
-packages/adapter-dsh/test/descriptor-registry-entry-158.test.ts   # T012
+├── commands/orchestrate-mount-158.test.ts        # T009, T020 — the route, the reader, the guards, derive to render
+├── commands/orchestrate-launch-158.test.ts       # T024 — the launch over launchCommand, the checks, the handshake
+├── commands/orchestrate-supervise-158.test.ts    # T032 — the foreground loop, the digest, SIGINT
+├── commands/supervise-hold-158.test.ts           # T036 — hold and release
+├── engine/harness-registry-port-158.test.ts      # T015 — the port over a stub pass
+├── runtime-root/pipeline-main-relaunch-158.test.ts  # T029 — the root's loop
+├── contract-derive-158.test.ts                   # T010 — the inventory record beside a document
+└── docs/rebrand-158.test.ts                      # T040 — the two rows by their text
+packages/pipeline/test/contract/delegate-next-batch-158.test.ts   # T017
+packages/adapter-dsh/test/descriptor-registry-entry-158.test.ts   # T013
 ```
 
-Also extended: `packages/cli/test/contract-launch-wiring.test.ts` (T021), `packages/contracts/test/protocol.test.ts` (T003), `packages/testkit/test/product-rules.test.ts` (T037), `packages/config/tests/parity/alias.test.ts` (T041).
+Also extended: `packages/cli/test/contract-launch-wiring.test.ts` (T022), `packages/contracts/test/protocol.test.ts` (T003), `packages/testkit/test/product-rules.test.ts` (T038), `packages/config/tests/parity/alias.test.ts` (T042).
 
 ## Design Decisions
 
@@ -92,6 +94,7 @@ Also extended: `packages/cli/test/contract-launch-wiring.test.ts` (T021), `packa
 - **D-158-10 — The legacy-name rule names the old brand with an explicit allow-list.** `product-rules-packaging.ts:checkNoAsIsStateDirectory` (`:109`) reports a file under `packages/` or `tools/` carrying `mixture-of-loops` or `MOL-`/`MOL_` outside `/test/`, `/tests/`, `/fixtures/`, `/old/`, unless it is in `OLD_BRAND_CARRIERS`: the prefix `packages/oracle/` and the twenty-one files F158-FR-020 enumerates (the nineteen it named at first, plus `packages/contracts/data/line-grammar.json` and `packages/observability/data/projection/projection-table.tsv`, which the rule's own pattern finds on 2026-12-15). No carrier is renamed (CQ-158-01 A).
 - **D-158-11 — The record: two rows, an alias row, a route for hold and release.** Glossary row 12 (`consolidation.md:58`) is extended with the sentence that `specstride orchestrate` is the native spelling of what "mixture-of-loops" named; the register (§6) gains a row whose id cell reads `DV-nnn (assigned by the owner after the reconciliation of DV-120; CQ-158-07 A)`, pinned by its text and never by an id this feature assigns. `SPECSTRIDE_HARNESS` enters the alias contract as a row aliasing `derive.judgment.harness` (CQ-158-08 A); `alias-table.json` is the generator's output (`node packages/config/tools/alias-table-gen.ts`). `supervise hold` and `supervise release` reach `superviseCommand` through a route that accepts only those two words (CQ-158-03 B); the other sub-verbs stay unrouted as the spec says.
 - **D-158-12 — No cold-start test exists; the budget is pinned structurally and measured once.** `grep` finds no test of the 150 ms p90 budget in the tree (F119-FR-015 is enforced by `check:imports` and review). The mount test asserts that `route.ts`, `verbs.ts` and `usage.ts` import statically nothing but one another, and the last phase measures `--protocol` thirty times and records the p90 in the Debug Log.
+- **D-158-13 — The inventory record speaks the schema's names.** `verificationDocumentRecord` (`pipeline/src/contract/inventory/candidates.ts:227-262`) returns the phase map of a verification-commands document under `phases`, and the inventory schema names it `phase_map` (`pipeline/src/contract/schemas/inventory.schema.json`, `verification_documents.items.properties`); one composed schema is the validator (F107-FR-012), so `contract validate` refuses every draft derived beside a document (found on 2026-12-15: `/inventory/verification_documents/0: must NOT have additional properties`). The key is renamed on the writer's side, because the schema is the contract (F107-FR-004), and no reader uses the old name.
 
 ## Change Map
 
@@ -117,6 +120,7 @@ Also extended: `packages/cli/test/contract-launch-wiring.test.ts` (T021), `packa
 | F158-FR-018 | `commands/orchestrate.ts`, `engine/harness-registry-port.ts` | `orchestrateCommand` | CT-158-004, PT-158-026 |
 | F158-FR-019 | `docs/ecosystem/consolidation.md` | row 12, the register row | CT-158-005 |
 | F158-FR-020 | `testkit/src/static/product-rules-packaging.ts` | `OLD_BRAND_CARRIERS`, `checkNoAsIsStateDirectory` | CT-158-006 |
+| F158-FR-021 | `pipeline/src/contract/inventory/candidates.ts` | `verificationDocumentRecord`, `VerificationDocumentRecord` | PT-158-043 |
 
 ## Verification declared per phase
 
@@ -138,13 +142,14 @@ and it is written to satisfy three rules that source enforces:
 The multi-line `bash` blocks of the first draft of this plan were filed by the derivation as shell
 candidates only (`classification: candidate-only`): one-line `bash` blocks inside a phase of
 `tasks.md` declare at most one command per phase with a 600 s limit (`:143-171`), and `npm test`
-takes longer than that. The document declares eighteen commands.
+takes longer than that. The document declares nineteen commands.
 
 | Phase | Id | Command, as declared | Limit |
 |---|---|---|---|
 | 1 | `phase-1-verb-answers` | `node tests/isolate.ts node --test "packages/cli/test/commands/orchestrate-*.test.ts" "packages/cli/test/router/verbs.test.ts" "packages/contracts/test/protocol.test.ts" "packages/contracts/test/rulings-158.test.ts"` | 900 s |
 | 2 | `phase-2-derives-natively` | `node tests/isolate.ts node --test "packages/cli/test/commands/orchestrate-*.test.ts" "packages/cli/test/engine/harness-registry-port-158.test.ts" "packages/pipeline/test/contract/delegate-next-batch-158.test.ts" "packages/adapter-dsh/test/descriptor-registry-entry-158.test.ts"` | 900 s |
 | 2 | `phase-2-typecheck` | `npm run typecheck:src` | 1,200 s |
+| 2 | `phase-2-inventory-record` | `node tests/isolate.ts node --test "packages/cli/test/contract-derive-158.test.ts"` | 900 s |
 | 3 | `phase-3-launches` | `node tests/isolate.ts node --test "packages/cli/test/commands/orchestrate-*.test.ts" "packages/cli/test/contract-launch-wiring.test.ts"` | 900 s |
 | 3 | `phase-3-import-boundary` | `npm run check:imports` | 600 s |
 | 4 | `phase-4-oracle-golden` | `node tests/isolate.ts node --test "packages/oracle/test/golden/golden.test.ts"` | 900 s |
@@ -173,12 +178,12 @@ one adapter file 10). The whole suite and the end-to-end check belong to phase 6
 
 | Risk | Mitigation |
 |---|---|
-| No adapter declares a registry entry for the harness a consumer names; `holds` refuses `harness-not-in-registry` | The honest state CQ-158-06 asks for: the refusal names the key; the dsh entry is declared by its adapter (T012); the verb adds no name |
+| No adapter declares a registry entry for the harness a consumer names; `holds` refuses `harness-not-in-registry` | The honest state CQ-158-06 asks for: the refusal names the key; the dsh entry is declared by its adapter (T013); the verb adds no name |
 | The one-shot pass answers prose, not a choice id | The reply's first line must be one of the item's choices or the batch refuses `harness-failed` and records nothing (`delegate.ts:188`); PT-158-017 |
 | A second `orchestrate` overwrites a promoted contract at the same logical name | The lock guard before any write, exit 24 (DV-158-02); PT-158-007 |
-| The root loop changes an exit a golden pins | The goldens pin the `supervise` path and never mention `owner` (S2); the root reads the key; the oracle runs before and after (T024, T029) |
+| The root loop changes an exit a golden pins | The goldens pin the `supervise` path and never mention `owner` (S2); the root reads the key; the oracle runs before and after (T025, T030) |
 | A relaunch storm | Table 2 is the only classifier; the budget is the contract's within the ceilings (default 2, at most 5); the deadline is fixed at the first launch |
-| The legacy-name rule fires on legitimate carriers | The allow-list of F158-FR-020; a planted carrier is the positive test (T037) |
+| The legacy-name rule fires on legitimate carriers | The allow-list of F158-FR-020; a planted carrier is the positive test (T038) |
 | The usage exceeds 2,240 bytes with a ten-letter verb | The row's `what` is one short sentence; `usageWithinLimit()` is pinned (PT-158-039) |
 | The register row's id is not this feature's to assign | The row is pinned by its text, its id cell says who assigns it (CQ-158-07 A) |
 | The flash proposer cannot pass a slice | One file and one thing per task, each with a settling "done when" (L-R3h) |
@@ -202,3 +207,10 @@ one adapter file 10). The whole suite and the end-to-end check belong to phase 6
   twenty-one files the rule's own pattern finds; three citations corrected (`contractId` lives in
   `pipeline/src/contract/inventory/features.ts`, beside `resolveFeatures`; `budgetFromContract` and
   `loadRootTable` anchored). Orchestrator.
+- 2026-12-15 — The native path refused at `contract validate` (exit 20):
+  `/inventory/verification_documents/0: must NOT have additional properties`. The inventory record
+  of a verification-commands document is written with `phases` where the schema names `phase_map`
+  (`candidates.ts:verificationDocumentRecord`); no feature had declared a document before, so no
+  draft had met it. Added as F158-FR-021 with task T010 at the head of phase 2 (PT-158-043); the
+  tasks after it are renumbered, forty-six in all; the document declares a nineteenth command.
+  Orchestrator.
