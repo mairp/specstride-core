@@ -1,0 +1,199 @@
+{
+  "feature": "159-run-reliability",
+  "commands": [
+    {
+      "id": "phase-1-engine-tests",
+      "phase": 1,
+      "executable": "node",
+      "args": [
+        "tests/isolate.ts",
+        "node",
+        "--test",
+        "packages/cli/test/engine/host-hold-154.test.ts",
+        "packages/cli/test/engine/group-run.test.ts",
+        "packages/cli/test/engine/worker-supervisor.test.ts"
+      ],
+      "timeoutSec": 900
+    },
+    {
+      "id": "phase-1-runner-tests",
+      "phase": 1,
+      "executable": "node",
+      "args": [
+        "tests/isolate.ts",
+        "node",
+        "--test",
+        "packages/testkit/test/ci-test-parallel.test.mjs"
+      ],
+      "timeoutSec": 900
+    },
+    {
+      "id": "phase-1-config-keys",
+      "phase": 1,
+      "executable": "node",
+      "args": [
+        "tests/isolate.ts",
+        "node",
+        "--test",
+        "packages/config/tests/parity/alias.test.ts"
+      ],
+      "timeoutSec": 600
+    },
+    {
+      "id": "phase-1-typecheck",
+      "phase": 1,
+      "executable": "npm",
+      "args": ["run", "typecheck:src"],
+      "timeoutSec": 1200
+    },
+    {
+      "id": "phase-1-whole-suite",
+      "phase": 1,
+      "executable": "npm",
+      "args": ["test"],
+      "timeoutSec": 3600
+    },
+    {
+      "id": "phase-2-front-door",
+      "phase": 2,
+      "executable": "node",
+      "args": [
+        "tests/isolate.ts",
+        "node",
+        "--test",
+        "packages/cli/test/engine/role-grammar-and-verbose.test.ts",
+        "packages/cli/test/engine/reverse-launch-156.test.ts"
+      ],
+      "timeoutSec": 900
+    },
+    {
+      "id": "phase-2-derive-wiring",
+      "phase": 2,
+      "executable": "node",
+      "args": [
+        "tests/isolate.ts",
+        "node",
+        "--test",
+        "packages/cli/test/contract-derive-logical-name.test.ts",
+        "packages/cli/test/contract-derive-root.test.ts",
+        "packages/cli/test/contract-derive-task-groups.test.ts"
+      ],
+      "timeoutSec": 900
+    },
+    {
+      "id": "phase-2-literal",
+      "phase": 2,
+      "executable": "node",
+      "args": [
+        "tests/isolate.ts",
+        "node",
+        "--test",
+        "packages/verification/test/literal-declarations.test.ts",
+        "packages/verification/test/failing-test-ids-155.test.ts"
+      ],
+      "timeoutSec": 900
+    },
+    {
+      "id": "phase-2-typecheck",
+      "phase": 2,
+      "executable": "npm",
+      "args": ["run", "typecheck:src"],
+      "timeoutSec": 1200
+    },
+    {
+      "id": "phase-2-lint",
+      "phase": 2,
+      "executable": "npm",
+      "args": ["run", "lint"],
+      "timeoutSec": 900
+    },
+    {
+      "id": "phase-3-gate",
+      "phase": 3,
+      "executable": "node",
+      "args": [
+        "tests/isolate.ts",
+        "node",
+        "--test",
+        "packages/cli/test/engine/loop-speed-gate-feedback.test.ts",
+        "packages/cli/test/engine/notice-ingress-155.test.ts",
+        "packages/cli/test/engine/rejection-block-155.test.ts",
+        "packages/cli/test/engine/hint-reaches-155.test.ts",
+        "packages/cli/test/engine/micro-layer.test.ts"
+      ],
+      "timeoutSec": 1200
+    },
+    {
+      "id": "phase-3-progress",
+      "phase": 3,
+      "executable": "node",
+      "args": [
+        "tests/isolate.ts",
+        "node",
+        "--test",
+        "packages/core/test/pass-loop-phase2-103.test.ts",
+        "packages/core/test/pass-loop-schemas-103.test.ts"
+      ],
+      "timeoutSec": 900
+    },
+    {
+      "id": "phase-3-typecheck",
+      "phase": 3,
+      "executable": "npm",
+      "args": ["run", "typecheck:src"],
+      "timeoutSec": 1200
+    },
+    {
+      "id": "phase-3-lint",
+      "phase": 3,
+      "executable": "npm",
+      "args": ["run", "lint"],
+      "timeoutSec": 900
+    },
+    {
+      "id": "phase-3-format-check",
+      "phase": 3,
+      "executable": "npm",
+      "args": ["run", "format:check"],
+      "timeoutSec": 900
+    },
+    {
+      "id": "phase-3-imports",
+      "phase": 3,
+      "executable": "npm",
+      "args": ["run", "check:imports"],
+      "timeoutSec": 600
+    },
+    {
+      "id": "phase-3-suite",
+      "phase": 3,
+      "executable": "npm",
+      "args": ["test"],
+      "timeoutSec": 3600
+    },
+    {
+      "id": "phase-3-e2e",
+      "phase": 3,
+      "executable": "npm",
+      "args": ["run", "test:e2e"],
+      "timeoutSec": 2400
+    },
+    {
+      "id": "phase-3-data-check",
+      "phase": 3,
+      "executable": "python3",
+      "args": [
+        "specs/141-parity-oracle/contracts/tools/generate.py",
+        "--check"
+      ],
+      "timeoutSec": 600
+    },
+    {
+      "id": "phase-3-pack",
+      "phase": 3,
+      "executable": "npm",
+      "args": ["run", "pack:release"],
+      "timeoutSec": 1800
+    }
+  ]
+}
