@@ -214,3 +214,14 @@ one adapter file 10). The whole suite and the end-to-end check belong to phase 6
   draft had met it. Added as F158-FR-021 with task T010 at the head of phase 2 (PT-158-043); the
   tasks after it are renumbered, forty-six in all; the document declares a nineteenth command.
   Orchestrator.
+- 2026-12-15 — Run `1f39d5d6` (05:58 to 09:44) stopped by the orchestrator after two rejected
+  attempts of phase 1 and no task ticked. The engine's gate had added the discovered project
+  test — the whole suite through `npm test` — to every attempt, and that failed twice on two
+  tests of the CLI suite that end each other's holders when they run side by side under load
+  (`host-hold-154`, `group-run`; the runner's own note at `scripts/ci-test-lib.mjs:37-49`
+  records the same failure of 2026-11-13), each passing alone. Told to "fix the code it points
+  at", the proposer spent four sessions editing the engine's hold code, which no task asks for.
+  The rerun declares `"discovery": "none"` (F105-FR-016) in its commands document, so only the
+  declared commands gate, and executes the phase-6 suite one workspace per command and one file
+  at a time — the same files through the same isolator that `npm test` runs. The command of
+  record in `verification-commands.json` stays `npm test`. Orchestrator.
