@@ -130,7 +130,10 @@ test("PT-158-011 three batches later the file holds every delegated answer", asy
     const finalAnswers = final.inventory.judgment?.answers ?? [];
     const items = draft.inventory.judgment?.answers ?? [];
     assert.equal(finalAnswers.length, items.length);
-    assert.ok(finalAnswers.length >= 17, `expected the items of three batches, got ${finalAnswers.length}`);
+    assert.ok(
+      finalAnswers.length >= 17,
+      `expected the items of three batches, got ${finalAnswers.length}`,
+    );
     assert.equal(sawThree, true);
     for (const answer of finalAnswers) {
       assert.equal(answer.provenance.route, "delegated-harness");

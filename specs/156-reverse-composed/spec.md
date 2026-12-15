@@ -10,7 +10,7 @@
 
 **Sources**: Specs 108 (the wrapper, the plan, the guard), 140 (the inventory and the lint), 119 (the front door), 122 (the handshake of a detached launch), 105 and 153 (the verification plan of a run). Code read on `main` @ `f42ed303`.
 
-**Platform**: Linux and macOS are both first-class (feature 100, Decision 12; F100-FR-025).
+**Platform**: Linux and macOS are both first-class; Windows and WSL are recorded as unvalidated, and every statement about macOS is `unverified` (feature 100, Decision 12; F100-FR-025).
 
 ## What this feature is
 

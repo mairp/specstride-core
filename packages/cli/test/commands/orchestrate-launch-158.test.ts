@@ -24,10 +24,7 @@ import { join } from "node:path";
 import test from "node:test";
 
 import { orchestrateCommand } from "../../src/commands/orchestrate.ts";
-import {
-  launchCommand,
-  ENVIRONMENT_ALLOW_LIST,
-} from "../../src/commands/launch.ts";
+import { launchCommand, ENVIRONMENT_ALLOW_LIST } from "../../src/commands/launch.ts";
 import type { LaunchHandshakeInput } from "../../src/commands/launch-handshake.ts";
 import type { RouteIo } from "../../src/router/route.ts";
 import { contractId, resolveFeatures } from "../../../pipeline/src/contract/inventory/features.ts";
@@ -87,7 +84,10 @@ function richRepo(): string {
   mkdirSync(feature, { recursive: true });
   execFileSync("git", ["init", "-q"], { cwd: repo });
   writeFileSync(join(repo, "README.md"), "# demo\n");
-  writeFileSync(join(feature, "spec.md"), "# Feature Specification: Demo\n\n- **FR-001**: it works.\n");
+  writeFileSync(
+    join(feature, "spec.md"),
+    "# Feature Specification: Demo\n\n- **FR-001**: it works.\n",
+  );
   writeFileSync(
     join(feature, "plan.md"),
     [
@@ -178,7 +178,10 @@ function passingContext(launcherPath: string, lock: WorkspaceLockState = { state
 function failingContext(reason: "invalid-contract" | "stale-sources", launcherPath: string) {
   const base = passingContext(launcherPath);
   if (reason === "stale-sources") {
-    return { ...base, contractValidation: { status: "validated", errorText: "", staleSources: true } };
+    return {
+      ...base,
+      contractValidation: { status: "validated", errorText: "", staleSources: true },
+    };
   }
   return {
     ...base,
@@ -212,10 +215,7 @@ test("PT-158-026: a failing check refuses with the pipeline code, the handshake 
   await withHome(async () => {
     const repo = richRepo();
     try {
-      const cases: readonly [
-        "invalid-contract" | "stale-sources" | "stale-lock",
-        number,
-      ][] = [
+      const cases: readonly ["invalid-contract" | "stale-sources" | "stale-lock", number][] = [
         ["invalid-contract", 20],
         ["stale-sources", 23],
         ["stale-lock", 24],
@@ -227,17 +227,17 @@ test("PT-158-026: a failing check refuses with the pipeline code, the handshake 
           reason === "stale-lock"
             ? passingContext(launcher, { state: "stale", owner: "directory-lock" })
             : failingContext(reason, launcher);
-        const answer = await callVerb(
-          [...BASE_ARGS, repo, "--harness", "dsh:stub/model"],
-          repo,
-          {
-            harnessPass: firstChoicePass(),
-            termsGate: () => true,
-            handshake: stubHandshake(seen, "started", 0),
-            launchCheckContext: context,
-          },
+        const answer = await callVerb([...BASE_ARGS, repo, "--harness", "dsh:stub/model"], repo, {
+          harnessPass: firstChoicePass(),
+          termsGate: () => true,
+          handshake: stubHandshake(seen, "started", 0),
+          launchCheckContext: context,
+        });
+        assert.equal(
+          answer.code,
+          exit,
+          `reason ${reason}: exit ${String(answer.code)} — ${answer.err}`,
         );
-        assert.equal(answer.code, exit, `reason ${reason}: exit ${String(answer.code)} — ${answer.err}`);
         assert.match(answer.out, /\[SPECSTRIDE-REFUSE\] action=launch reason=/);
         assert.equal(seen.length, 0, "the handshake is never called on a refused launch");
         // A refused launch happens after promote and render, so the next
@@ -256,18 +256,14 @@ test("PT-158-026: with the six checks passing the handshake is called once, with
     const repo = richRepo();
     try {
       const seen: LaunchHandshakeInput[] = [];
-      const answer = await callVerb(
-        [...BASE_ARGS, repo, "--harness", "dsh:stub/model"],
-        repo,
-        {
-          harnessPass: firstChoicePass(),
-          termsGate: () => true,
-          handshake: stubHandshake(seen, "started", 0),
-          launchCheckContext: passingContext(
-            launcherPathUnderState(repo, contractId(repo, featureDirsOf(repo))),
-          ),
-        },
-      );
+      const answer = await callVerb([...BASE_ARGS, repo, "--harness", "dsh:stub/model"], repo, {
+        harnessPass: firstChoicePass(),
+        termsGate: () => true,
+        handshake: stubHandshake(seen, "started", 0),
+        launchCheckContext: passingContext(
+          launcherPathUnderState(repo, contractId(repo, featureDirsOf(repo))),
+        ),
+      });
       assert.equal(answer.code, 0, `exit ${String(answer.code)}: ${answer.err}`);
       assert.equal(seen.length, 1, "the handshake is called exactly once");
       assert.equal(seen[0].requestKind, "pipeline");
@@ -296,7 +292,10 @@ test("PT-158-026: a differing --comment refuses comment-changed before the hands
       };
       const controlRoot = join(repo, ".specstride");
       mkdirSync(join(controlRoot, "state", "pipeline", "p"), { recursive: true });
-      writeFileSync(join(controlRoot, "state", "pipeline", "p", "contract"), '{ "comment": "alpha" }\n');
+      writeFileSync(
+        join(controlRoot, "state", "pipeline", "p", "contract"),
+        '{ "comment": "alpha" }\n',
+      );
       const launcher = join(repo, "launcher");
       writeFileSync(launcher, "// launcher\n");
       const result = await launchCommand(

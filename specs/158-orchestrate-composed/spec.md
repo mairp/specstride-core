@@ -10,7 +10,7 @@
 
 **Sources**: Specs 107 (the launch contract and its commands), 119 (the front door), 122 (the handshake), 123 (the pipeline runtime, the supervisor, the relaunch owner), 129 (`wait`), 100 (annexes B, F, G). The grounding of stage 1 (`specs/158-orchestrate-composed/constitution-grounding.md`, S1 to S5) and the ledger (`grounding-ledger.md`, L-T, L-C). Code read in the worktree at `9a8d278a` on `feat/158-orchestrate-composed` (from `main` @ `779ed50e`).
 
-**Platform**: Linux and macOS are both first-class (feature 100, Decision 12; F100-FR-025).
+**Platform**: Linux and macOS are both first-class; Windows and WSL are recorded as unvalidated, and every statement about macOS is `unverified` (feature 100, Decision 12; F100-FR-025).
 
 ## What this feature is
 

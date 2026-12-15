@@ -35,7 +35,11 @@ import { resolveReference } from "../../../harness/src/registry/resolve.ts";
 import { dshRegistryEntry } from "../../../adapter-dsh/src/index.ts";
 import { dshStartPass } from "../../../adapter-dsh/src/start-pass/index.ts";
 import { defaultTier, gateEntry, makeEvaluate, shippedData } from "@specstride/policy/terms";
-import type { CompletionAnswer, CompletionRequest, HarnessRegistryPort } from "../../../pipeline/src/contract/ports.ts";
+import type {
+  CompletionAnswer,
+  CompletionRequest,
+  HarnessRegistryPort,
+} from "../../../pipeline/src/contract/ports.ts";
 
 /** The audience of the terms gate when the environment names none. */
 const DEFAULT_AUDIENCE = "personal";
@@ -79,7 +83,8 @@ function gateFor(
     const decision = termsGateOf(provider, audience);
     return { decide: (): TermsDecision => ({ allowed: decision.decision === "allowed" }) };
   }
-  if (typeof termsGate === "boolean") return { decide: (): TermsDecision => ({ allowed: termsGate }) };
+  if (typeof termsGate === "boolean")
+    return { decide: (): TermsDecision => ({ allowed: termsGate }) };
   if (typeof termsGate === "function") {
     return { decide: (): TermsDecision => ({ allowed: termsGate(provider, audience) }) };
   }
@@ -88,9 +93,9 @@ function gateFor(
 
 /** The time limits of the port: the request's limit on `complete`, the default elsewhere. */
 function timeLimitsOf(limitMs: number): Readonly<Record<PortOperation, number>> {
-  return Object.fromEntries(
-    PORT_OPERATIONS.map((operation) => [operation, limitMs]),
-  ) as Readonly<Record<PortOperation, number>>;
+  return Object.fromEntries(PORT_OPERATIONS.map((operation) => [operation, limitMs])) as Readonly<
+    Record<PortOperation, number>
+  >;
 }
 
 /** The first line of a reply, trimmed. */
@@ -106,10 +111,7 @@ export type HarnessRegistryPortInput = {
   readonly pass: (request: unknown) => Promise<unknown> | unknown;
   /** The terms gate in force; absent reads `termsGateOf`. */
   readonly termsGate?:
-    | TermsGate
-    | boolean
-    | ((provider: string, audience: string) => boolean)
-    | undefined;
+    TermsGate | boolean | ((provider: string, audience: string) => boolean) | undefined;
 };
 
 /**
@@ -118,9 +120,7 @@ export type HarnessRegistryPortInput = {
  * else; `completion` runs one call through the harness port of EP-02 and
  * maps the reply onto the answer of the delegation.
  */
-export function buildHarnessRegistryPort(
-  input: HarnessRegistryPortInput,
-): HarnessRegistryPort {
+export function buildHarnessRegistryPort(input: HarnessRegistryPortInput): HarnessRegistryPort {
   const registry = createRegistry({
     ...(input.profile === undefined ? {} : { profile: input.profile }),
     sources: [() => [dshRegistryEntry()]],

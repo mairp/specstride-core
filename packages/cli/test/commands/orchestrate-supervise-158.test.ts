@@ -120,7 +120,10 @@ function stubRoot(digestState: string): Stub {
  * for one change), and — after observing — applies the next scripted
  * transition. Every status line it printed is recorded for the assertions.
  */
-function scriptedWait(stub: Stub, script: readonly string[]): {
+function scriptedWait(
+  stub: Stub,
+  script: readonly string[],
+): {
   wait: OrchestrateWait;
   changes: string[];
 } {
@@ -143,10 +146,7 @@ function scriptedWait(stub: Stub, script: readonly string[]): {
 }
 
 /** Runs `superviseStep` over the stub with an instant sleep. */
-async function supervise(
-  stub: Stub,
-  wait: OrchestrateWait,
-): Promise<{ code: number } & Streams> {
+async function supervise(stub: Stub, wait: OrchestrateWait): Promise<{ code: number } & Streams> {
   const { io, streams } = ioOf();
   const code = await superviseStep({
     io,

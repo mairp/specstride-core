@@ -115,7 +115,11 @@ function workspaceWithTwoPipelines(): { root: string; controlRoot: string; launc
     writeFileSync(join(controlRoot, "state", "pipeline", id, "contract"), "{}\n");
   }
   // The newest pipeline is the one whose contract was touched last.
-  utimesSync(join(controlRoot, "state", "pipeline", "aaa-older", "contract"), new Date(0), new Date(0));
+  utimesSync(
+    join(controlRoot, "state", "pipeline", "aaa-older", "contract"),
+    new Date(0),
+    new Date(0),
+  );
   const launcher = join(root, "launcher");
   writeFileSync(launcher, "// launcher\n");
   return { root, controlRoot, launcher };

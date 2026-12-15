@@ -16,7 +16,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -175,9 +183,7 @@ function launchEnvironment(
 /** Run the root as its own process over the repository, and capture it. */
 async function runRoot(
   repo: string,
-  input: Parameters<
-    typeof import("../../src/runtime-root/pipeline-main.ts").main
-  >[0],
+  input: Parameters<typeof import("../../src/runtime-root/pipeline-main.ts").main>[0],
   env: Readonly<Record<string, string>>,
 ): Promise<{ exit: number; out: string[]; err: string[] }> {
   const driver = [
@@ -284,7 +290,12 @@ test("one retryable failure relaunches once and completes; the owner is recorded
   try {
     const run = await runRoot(
       repo,
-      { bundleLogicalName: bundle.logicalName, bundleHash: bundle.hash, mode: "run", args: ["--no-color"] },
+      {
+        bundleLogicalName: bundle.logicalName,
+        bundleHash: bundle.hash,
+        mode: "run",
+        args: ["--no-color"],
+      },
       env,
     );
     assert.equal(run.exit, 0, run.err.join("") + " " + JSON.stringify(runStateOf(repo)));
@@ -301,8 +312,7 @@ test("one retryable failure relaunches once and completes; the owner is recorded
     const observed = events.filter((one) => one["name"] === "supervisor.observed");
     assert.ok(observed.length > 0, "an observed event was written");
     const relaunch = events.find((one) => one["name"] === "supervisor.relaunch") as
-      | Record<string, unknown>
-      | undefined;
+      Record<string, unknown> | undefined;
     assert.ok(relaunch !== undefined, "a relaunch event was written");
     const relaunchFields = relaunch["fields"] as Record<string, unknown>;
     assert.equal(relaunchFields["ruleId"], "R-24");
@@ -314,10 +324,16 @@ test("one retryable failure relaunches once and completes; the owner is recorded
     // The observed signals carry the terminal record's retryable flag.
     const withRetryable = observed.find(
       (one) =>
-        typeof ((one["fields"] as Record<string, unknown> | undefined)?.["signals"] as Record<string, unknown> | undefined)?.["retryable"] === "boolean",
+        typeof (
+          (one["fields"] as Record<string, unknown> | undefined)?.["signals"] as
+            Record<string, unknown> | undefined
+        )?.["retryable"] === "boolean",
     ) as Record<string, unknown> | undefined;
     assert.ok(withRetryable !== undefined, "an observed event carries a retryable signal");
-    const signals = (withRetryable["fields"] as Record<string, unknown>)["signals"] as Record<string, unknown>;
+    const signals = (withRetryable["fields"] as Record<string, unknown>)["signals"] as Record<
+      string,
+      unknown
+    >;
     assert.equal(signals["retryable"], true, "the terminal record said retryable");
 
     // The run-state record of the loop ends `finished` (T15), attempt 2.
@@ -346,11 +362,9 @@ test("a declared budget of 0 refuses the relaunch with R-20 (PT-158-037)", async
   });
   const bundle = writeBundle(
     repo,
-    contractOf(
-      repo,
-      [engineStage(repo, alwaysRetryableScript(term, runId), 1)],
-      { relaunch: { max_relaunches: 0, wall_clock_seconds: 1 } },
-    ),
+    contractOf(repo, [engineStage(repo, alwaysRetryableScript(term, runId), 1)], {
+      relaunch: { max_relaunches: 0, wall_clock_seconds: 1 },
+    }),
   );
   const env = launchEnvironment({
     SPECSTRIDE_LAUNCH_ID: "launch-test",
@@ -360,7 +374,12 @@ test("a declared budget of 0 refuses the relaunch with R-20 (PT-158-037)", async
   try {
     const run = await runRoot(
       repo,
-      { bundleLogicalName: bundle.logicalName, bundleHash: bundle.hash, mode: "run", args: ["--no-color"] },
+      {
+        bundleLogicalName: bundle.logicalName,
+        bundleHash: bundle.hash,
+        mode: "run",
+        args: ["--no-color"],
+      },
       env,
     );
     assert.equal(run.exit, 22, `the pipeline code of a failed run (got ${run.exit})`);
@@ -373,7 +392,8 @@ test("a declared budget of 0 refuses the relaunch with R-20 (PT-158-037)", async
     const refused = events.find(
       (one) =>
         one["name"] === "supervisor.observed" &&
-        ((one["fields"] as Record<string, unknown> | undefined)?.["choice"] as string) === "budget-exhausted",
+        ((one["fields"] as Record<string, unknown> | undefined)?.["choice"] as string) ===
+          "budget-exhausted",
     ) as Record<string, unknown> | undefined;
     assert.ok(refused !== undefined, "the budget refusal was observed");
     assert.equal((refused["fields"] as Record<string, unknown>)["ruleId"], "R-20");
@@ -396,7 +416,10 @@ test("`supervise` — configured, or under parity — relaunches nothing; an unk
       "<runId>": runId,
     });
     if (project !== "") writeFileSync(join(repo, "specstride.yaml"), project, "utf8");
-    const bundle = writeBundle(repo, contractOf(repo, [engineStage(repo, alwaysRetryableScript(term, runId), 1)]));
+    const bundle = writeBundle(
+      repo,
+      contractOf(repo, [engineStage(repo, alwaysRetryableScript(term, runId), 1)]),
+    );
     const env = launchEnvironment({
       SPECSTRIDE_LAUNCH_ID: "launch-test",
       SPECSTRIDE_LAUNCH_NONCE: "nonce-test",
@@ -406,7 +429,12 @@ test("`supervise` — configured, or under parity — relaunches nothing; an unk
     try {
       const run = await runRoot(
         repo,
-        { bundleLogicalName: bundle.logicalName, bundleHash: bundle.hash, mode: "run", args: ["--no-color"] },
+        {
+          bundleLogicalName: bundle.logicalName,
+          bundleHash: bundle.hash,
+          mode: "run",
+          args: ["--no-color"],
+        },
         env,
       );
       if (project.includes("nobody")) {
@@ -427,7 +455,11 @@ test("`supervise` — configured, or under parity — relaunches nothing; an unk
       rmSync(repo, { recursive: true, force: true });
     }
   };
-  await runCase("schema: specstride.config/1\nrelaunch.owner: supervise\n", {}, "configured supervise");
+  await runCase(
+    "schema: specstride.config/1\nrelaunch.owner: supervise\n",
+    {},
+    "configured supervise",
+  );
   await runCase("", { SPECSTRIDE_PROFILE: "parity" }, "the parity profile");
   await runCase("schema: specstride.config/1\nrelaunch.owner: nobody\n", {}, "an unknown value");
 });
@@ -460,7 +492,15 @@ test("a hold request parks the run in `relaunching` until a release lifts it (PT
     ].join(" ");
     const child = spawn(process.execPath, ["--input-type=module", "-e", driver], {
       cwd: repo,
-      env: { ...env, [INPUT_VARIABLE]: JSON.stringify({ bundleLogicalName: bundle.logicalName, bundleHash: bundle.hash, mode: "run", args: ["--no-color"] }) },
+      env: {
+        ...env,
+        [INPUT_VARIABLE]: JSON.stringify({
+          bundleLogicalName: bundle.logicalName,
+          bundleHash: bundle.hash,
+          mode: "run",
+          args: ["--no-color"],
+        }),
+      },
       stdio: ["ignore", "pipe", "pipe"],
     });
     let exit = -1;

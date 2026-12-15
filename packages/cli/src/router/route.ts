@@ -289,6 +289,19 @@ async function dispatch(argv: readonly string[], d: DispatchDeps): Promise<numbe
     return doctorHandler(d.cwd, d.io);
   }
 
+  // Feature 158 (T033, F158-FR-016, CQ-158-03 B) — `supervise hold` and
+  // `supervise release` reach the supervise command. Only those two words
+  // are routed: no other sub-verb of `supervise` is, and no row is added to
+  // `verbs.ts` — `supervise` itself stays unknown at the front door (exit 1).
+  if (verb === "supervise" && (rest[0] === "hold" || rest[0] === "release")) {
+    const guards = await import("./guards.ts");
+    const cp = guards.controlPlaneOf(
+      await import("./inspect-args.ts").then((m) => m.resolveWorkdir(undefined, d.cwd)),
+      d.stateDir,
+    );
+    return mounted("supervise", d.handlers, callOf("supervise", rest, cp, d.io, d.mode));
+  }
+
   // F119-FR-003 — a first argument that is not a verb.
   if (!isKnownVerb(verb)) {
     return unknownVerbExit(verb, d.mode, d.io);
@@ -520,6 +533,8 @@ async function composedHandler(verb: string, call: RoutedCall): Promise<number> 
   if (verb === "reverse") return composed.reverseHandler(call);
   // Feature 158 (F158-FR-001) — `orchestrate` is mounted: the composed verb.
   if (verb === "orchestrate") return composed.orchestrateHandler(call);
+  // Feature 158 (T034) — `supervise hold` and `supervise release` are mounted.
+  if (verb === "supervise") return composed.superviseHandler(call);
   const refusal = composed.NOT_IN_THIS_BUILD[verb];
   if (refusal === undefined) throw new VerbNotMountedError(verb);
   call.io.err(`specstride ${verb}: ${refusal}\n`);

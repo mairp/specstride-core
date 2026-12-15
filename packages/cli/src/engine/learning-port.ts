@@ -53,7 +53,9 @@ export function buildLearningPort(input: LearningPortInput): LearningBindingRule
         slug: entry.slug,
       }) as LearningBlock | null;
     },
-    validate(contract: { readonly configuration?: LearningBlock | undefined }): LearningBindingVerdict {
+    validate(contract: {
+      readonly configuration?: LearningBlock | undefined;
+    }): LearningBindingVerdict {
       const verdict = validateLearningBinding({
         contract,
         decisionsFile,

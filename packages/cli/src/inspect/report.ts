@@ -349,7 +349,7 @@ export function reportHandler(call: RoutedCall): number {
   const args = parseInspectArgs(call.extras);
   // The engine writes a workspace under `~/.specstride/workspaces/<id>`
   // (controlRootOfWorkspace, the root `stop` reads); the control plane of the
-  // call is `<workdir>/.specstride` unless the host named one, and its
+  // call is `{workdir}/.specstride` unless the host named one, and its
   // `features/<slug>/runs/*/events.jsonl` are launch records, not engine
   // events. Engine runs win: the call's plane, then the engine's root of the
   // workdir, then the single file of the older layout.

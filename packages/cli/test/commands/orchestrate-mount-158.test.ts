@@ -475,8 +475,15 @@ test("PT-158-008: the verb derives natively and names the contract of the pipeli
         answer.out.indexOf("promoted to validated"),
         answer.out.indexOf("rendered "),
       ];
-      assert.ok(order.every((n) => n >= 0), "every stage printed its line");
-      assert.deepEqual([...order].sort((a, b) => a - b), order, "the stage lines are in order");
+      assert.ok(
+        order.every((n) => n >= 0),
+        "every stage printed its line",
+      );
+      assert.deepEqual(
+        [...order].sort((a, b) => a - b),
+        order,
+        "the stage lines are in order",
+      );
       assert.ok(calls.length > 0, "the delegated judgment reached the injected pass");
       assert.ok(existsSync(draftPathOf(repo)), "the draft file exists");
     } finally {
@@ -523,7 +530,9 @@ test("PT-158-010: with no harness named anywhere the verb ends with 2 and the dr
         findings?: readonly { id: string; status: string }[];
       };
       assert.ok(
-        (draft.findings ?? []).some((f) => f.id === "semantic-derivation-required" && f.status === "open"),
+        (draft.findings ?? []).some(
+          (f) => f.id === "semantic-derivation-required" && f.status === "open",
+        ),
         "the draft on disk keeps the open semantic finding",
       );
     } finally {
@@ -598,9 +607,8 @@ test("PT-158-019: a ceiling above its bound fails validate with 20 and nothing i
       // calls ends with 20, naming the budget — and with the ceiling the
       // configuration itself names (99) the same record validates clean, so
       // the difference is the ceiling the configuration resolved.
-      const { validateContract } = await import(
-        "../../../pipeline/src/contract/commands/validate.ts"
-      );
+      const { validateContract } =
+        await import("../../../pipeline/src/contract/commands/validate.ts");
       const draftPath = draftPathOf(repo);
       const record = JSON.parse(readFileSync(draftPath, "utf8")) as Record<string, unknown>;
       const withRelaunch = {

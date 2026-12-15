@@ -27,6 +27,7 @@ import {
   macosRunnerHasPassed,
 } from "../src/static/product-rules-platform.ts";
 import {
+  OLD_BRAND_CARRIERS,
   OLD_SIDE_FILE,
   asIsDirectoryPlaceholders,
   checkNoAsIsStateDirectory,
@@ -213,4 +214,35 @@ test("CT-100-126: no package, schema or data file names a state directory of the
   );
   // The workspace holds none of them outside the one file.
   assert.deepEqual([...checkNoAsIsStateDirectory()], []);
+});
+
+test("CT-158-006: the legacy-name rule names the old brand, and only the as-is carriers hold it (F158-FR-020)", () => {
+  // The rule names the old brand, and the untouched tree carries it on the
+  // as-is carriers alone (the branch above pins that).
+  const dir = mkdtempSync(join(tmpdir(), "specstride-oldbrand-"));
+  const write = (rel: string, body: string) => {
+    const path = join(dir, rel);
+    mkdirSync(join(path, ".."), { recursive: true });
+    writeFileSync(path, body);
+  };
+  try {
+    // A planted file outside the carriers and the test-only trees is one finding.
+    write("packages/x/a.ts", "// the mixture-of-loops skill named this stage.\n");
+    const findings = checkNoAsIsStateDirectory({ root: dir });
+    assert.equal(findings.length, 1);
+    assert.equal(findings[0]?.file, "packages/x/a.ts");
+    assert.match(findings[0]?.message ?? "", /carries the old brand "mixture-of-loops"/);
+    assert.match(findings[0]?.message ?? "", /only an as-is carrier may \(F158-FR-020\)/);
+    rmSync(join(dir, "packages/x/a.ts"));
+    // The carriers hold it legitimately: the oracle tree and the twenty-one
+    // files the requirement enumerates.
+    write("packages/oracle/fixture.md", "the mixture-of-loops skill wrote MOL-1.\n");
+    for (const carrier of OLD_BRAND_CARRIERS) write(carrier, "// mixture-of-loops MOL-x\n");
+    assert.deepEqual([...checkNoAsIsStateDirectory({ root: dir })], []);
+    // A file under a test-only tree is never a finding.
+    write("packages/x/test/a.ts", "// mixture-of-loops\n");
+    assert.deepEqual([...checkNoAsIsStateDirectory({ root: dir })], []);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

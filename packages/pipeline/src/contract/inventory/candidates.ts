@@ -249,7 +249,11 @@ export function verificationDocumentRecord(input: {
   // (inventory.schema.json, `verification_documents.items.properties`);
   // `null` where the document holds none.
   const rawPhases = record.phase_map ?? record.phases;
-  const hasMap = rawPhases !== undefined && rawPhases !== null && typeof rawPhases === "object" && !Array.isArray(rawPhases);
+  const hasMap =
+    rawPhases !== undefined &&
+    rawPhases !== null &&
+    typeof rawPhases === "object" &&
+    !Array.isArray(rawPhases);
   const phaseMap: Record<string, readonly string[]> = {};
   if (hasMap) {
     for (const [key, value] of Object.entries(rawPhases as Record<string, unknown>)) {

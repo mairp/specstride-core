@@ -17,9 +17,7 @@ import { derive, type DeriveArgs } from "../../pipeline/src/contract/commands/de
 import { validateContract } from "../../pipeline/src/contract/commands/validate.ts";
 
 /** A repository with one feature and, when asked, a document beside it. */
-function aRepository(options: {
-  readonly document?: Record<string, unknown> | undefined;
-}): string {
+function aRepository(options: { readonly document?: Record<string, unknown> | undefined }): string {
   const root = mkdtempSync(join(tmpdir(), "cli-derive-158-"));
   const feature = join(root, "specs", "001-docs");
   mkdirSync(feature, { recursive: true });
@@ -53,7 +51,11 @@ function aRepository(options: {
 
 /** A derived draft at `<repo>/contract.json`, exit 0 asserted. */
 function derivedDraft(repo: string): Record<string, unknown> {
-  const args: DeriveArgs = { repo, feature: ["specs/001-docs"], output: join(repo, "contract.json") };
+  const args: DeriveArgs = {
+    repo,
+    feature: ["specs/001-docs"],
+    output: join(repo, "contract.json"),
+  };
   const result = derive(args);
   assert.equal(result.exitCode, 0, `${result.stdout}${result.stderr}`);
   return JSON.parse(readFileSync(join(repo, "contract.json"), "utf8")) as Record<string, unknown>;
@@ -105,5 +107,8 @@ test("PT-158-043 F158-FR-021: validating the draft derived beside a document nam
   const result = validateContract({ file, allowDraft: true, noSourceCheck: true });
   const output = `${result.stdout}${result.stderr}`;
   assert.doesNotMatch(output, /additional properties/u);
-  assert.equal((draft["inventory"] as Record<string, unknown>)["verification_documents"] !== undefined, true);
+  assert.equal(
+    (draft["inventory"] as Record<string, unknown>)["verification_documents"] !== undefined,
+    true,
+  );
 });

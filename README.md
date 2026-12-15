@@ -114,7 +114,7 @@ that an agent cannot talk its way past:
 ```
 L7 HOSTS      Claude Code plugin · dsh · plain shell             (host port EP-01, host-kit)
      │  CLI protocol v1: argv in, exit code and terse lines out, --json on request
-L6 CLI        derive · validate · launch · status · wait · stop · resume · doctor · learn · supervise
+L6 CLI        derive · validate · launch · orchestrate · status · wait · stop · resume · doctor · learn · supervise
 L5 RUNTIME    detached runtime root · lock and lease · run-state owner · terminal digest
 L4 ENGINE     run → phase → attempt · verification gate → critic → approval record
 L3 PASS LOOP  passes · watchdogs · breakers · yields · loop layers (none | micro | parallel) · router

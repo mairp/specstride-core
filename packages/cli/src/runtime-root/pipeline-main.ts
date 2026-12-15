@@ -96,15 +96,10 @@ import {
   resolveRelaunchOwner,
   type RelaunchOwner,
 } from "../../../pipeline/src/relaunch/owner.ts";
-import {
-  holdInForce,
-} from "../../../pipeline/src/relaunch/hold.ts";
+import { holdInForce } from "../../../pipeline/src/relaunch/hold.ts";
 import { readTerminalRecord } from "../../../pipeline/src/executor/outcome.ts";
 import { readState } from "../../../pipeline/src/executor/state-record.ts";
-import {
-  budgetFromContract,
-  type RelaunchBudget,
-} from "../../../pipeline/src/relaunch/budget.ts";
+import { budgetFromContract, type RelaunchBudget } from "../../../pipeline/src/relaunch/budget.ts";
 import { loadRootTable } from "../../../pipeline/src/relaunch/root-table.ts";
 import {
   buildRelaunchSignals,

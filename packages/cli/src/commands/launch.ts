@@ -480,10 +480,18 @@ export async function launchCommand(
         comment?: string | { hash?: string; shown?: string };
         configuration?: { comment?: string | { hash?: string; shown?: string } };
       };
-      const hashOf = (c: string | { hash?: string; shown?: string } | undefined): string | undefined =>
+      const hashOf = (
+        c: string | { hash?: string; shown?: string } | undefined,
+      ): string | undefined =>
         typeof c === "object" && c !== null && typeof c.hash === "string" ? c.hash : undefined;
-      const textOf = (c: string | { hash?: string; shown?: string } | undefined): string | undefined =>
-        typeof c === "string" ? c : (typeof c === "object" && c !== null && typeof c.shown === "string" ? c.shown : undefined);
+      const textOf = (
+        c: string | { hash?: string; shown?: string } | undefined,
+      ): string | undefined =>
+        typeof c === "string"
+          ? c
+          : typeof c === "object" && c !== null && typeof c.shown === "string"
+            ? c.shown
+            : undefined;
       recordedHash = hashOf(contract.comment) ?? hashOf(contract.configuration?.comment);
       recordedText = textOf(contract.comment) ?? textOf(contract.configuration?.comment);
     } catch {
@@ -491,12 +499,11 @@ export async function launchCommand(
     }
     const changed =
       recordedHash !== undefined
-        ? commentChanged({ comment: parsed.commentShown, recordedHash, hashOf: hashComment }).changed
+        ? commentChanged({ comment: parsed.commentShown, recordedHash, hashOf: hashComment })
+            .changed
         : (recordedText ?? "") !== parsed.commentShown;
     if (changed) {
-      print(
-        refuseLine("comment-changed", "re-derive and promote this comment before launching"),
-      );
+      print(refuseLine("comment-changed", "re-derive and promote this comment before launching"));
       return {
         lines: [],
         exit: PIPELINE_REFUSAL_EXITS["comment-changed"] ?? 21,
@@ -515,7 +522,14 @@ export async function launchCommand(
   });
   if (!resolved.ok) {
     print(refuseLine(resolved.refusal, "run contract render first"));
-    return { lines: [], exit: 20, mode, handshakeCalled: false, launchRecordWritten: false, ...pipelineField };
+    return {
+      lines: [],
+      exit: 20,
+      mode,
+      handshakeCalled: false,
+      launchRecordWritten: false,
+      ...pipelineField,
+    };
   }
   const launcherPath = resolved.launcher;
 
@@ -535,7 +549,14 @@ export async function launchCommand(
   if (checks.decision === "attach") {
     const lines = attachLines(checkContext.lock);
     for (const line of lines) print(line);
-    return { lines, exit: 0, mode, handshakeCalled: false, launchRecordWritten: false, ...pipelineField };
+    return {
+      lines,
+      exit: 0,
+      mode,
+      handshakeCalled: false,
+      launchRecordWritten: false,
+      ...pipelineField,
+    };
   }
   if (checks.decision !== "launch") {
     const reason = checks.reason ?? "refused";

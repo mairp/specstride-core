@@ -36,21 +36,14 @@ import {
 import { harnessNameFrom } from "../../../pipeline/src/contract/judgment/delegate.ts";
 import type { LaunchContractDraft } from "../../../pipeline/src/contract/draft/build.ts";
 import { workspaceLockState } from "../../../pipeline/src/launch-checks/lock-state.ts";
-import {
-  launchCommand,
-  type LaunchCommandDeps,
-  type LaunchCommandResult,
-} from "./launch.ts";
+import { launchCommand, type LaunchCommandDeps, type LaunchCommandResult } from "./launch.ts";
 import {
   loopConfigurationOf,
   rejectionsConfigurationOf,
   settingOf,
 } from "../engine/loop-config.ts";
 import { buildLearningPort } from "../engine/learning-port.ts";
-import {
-  buildHarnessRegistryPort,
-  dshOneShotCompletion,
-} from "../engine/harness-registry-port.ts";
+import { buildHarnessRegistryPort, dshOneShotCompletion } from "../engine/harness-registry-port.ts";
 import type { RouteIo } from "../router/route.ts";
 import type { UsageMode } from "../router/usage.ts";
 import { runWait, digestLineOfThePipeline, type WaitOptions } from "../status/wait.ts";
@@ -117,10 +110,7 @@ export type OrchestrateDeps = {
 export type WaitRunLike = { readonly token?: unknown };
 
 /** The seam of `wait` (T031): `runWait` itself, or the stub of the tests. */
-export type OrchestrateWait = (
-  argv: readonly string[],
-  options: WaitOptions,
-) => WaitRunLike;
+export type OrchestrateWait = (argv: readonly string[], options: WaitOptions) => WaitRunLike;
 
 /**
  * The argument reader of the verb (F158-FR-002, T006): one positional, seven
@@ -296,8 +286,10 @@ export async function orchestrateCommand(
 
 /** One line of the command's own output, through the io the tests inject. */
 function written(io: RouteIo, result: { stdout: string; stderr: string }, exit: number): number {
-  if (result.stdout !== "") io.out(result.stdout.endsWith("\n") ? result.stdout : `${result.stdout}\n`);
-  if (result.stderr !== "") io.err(result.stderr.endsWith("\n") ? result.stderr : `${result.stderr}\n`);
+  if (result.stdout !== "")
+    io.out(result.stdout.endsWith("\n") ? result.stdout : `${result.stdout}\n`);
+  if (result.stderr !== "")
+    io.err(result.stderr.endsWith("\n") ? result.stderr : `${result.stderr}\n`);
   return exit;
 }
 
@@ -339,9 +331,14 @@ export async function deriveAndJudge(
   repo: string,
 ): Promise<number> {
   const slug = slugOf(repo, args.feature);
-  const pipelineId = contractId(repo, (resolveFeatures(repo, [args.feature]) as {
-    featureDirs: readonly string[];
-  }).featureDirs);
+  const pipelineId = contractId(
+    repo,
+    (
+      resolveFeatures(repo, [args.feature]) as {
+        featureDirs: readonly string[];
+      }
+    ).featureDirs,
+  );
   const output = physicalPathOfLogicalName(repo, contractStateName(pipelineId));
   const learningMode = String(
     settingOf(configurationInput(repo), "learning.mode", "merged").value ?? "off",
@@ -409,9 +406,14 @@ export function validatePromoteRender(
   repo: string,
 ): number {
   const slug = slugOf(repo, args.feature);
-  const pipelineId = contractId(repo, (resolveFeatures(repo, [args.feature]) as {
-    featureDirs: readonly string[];
-  }).featureDirs);
+  const pipelineId = contractId(
+    repo,
+    (
+      resolveFeatures(repo, [args.feature]) as {
+        featureDirs: readonly string[];
+      }
+    ).featureDirs,
+  );
   const file = physicalPathOfLogicalName(repo, contractStateName(pipelineId));
   const learningMode = String(
     settingOf(configurationInput(repo), "learning.mode", "merged").value ?? "off",
@@ -475,9 +477,14 @@ export async function launchStep(
   args: Extract<OrchestrateArgs, { feature: string }>,
   repo: string,
 ): Promise<LaunchCommandResult> {
-  const pipelineId = contractId(repo, (resolveFeatures(repo, [args.feature]) as {
-    featureDirs: readonly string[];
-  }).featureDirs);
+  const pipelineId = contractId(
+    repo,
+    (
+      resolveFeatures(repo, [args.feature]) as {
+        featureDirs: readonly string[];
+      }
+    ).featureDirs,
+  );
   const argv = [
     ...(args.comment === undefined ? [] : ["--comment", args.comment]),
     ...(args.json ? ["--json"] : []),
