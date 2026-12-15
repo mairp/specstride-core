@@ -41,7 +41,7 @@ lines below are the same commands spelled for a person's shell.
 - Every CLI test scrubs `SPECSTRIDE_*` and `XDG_*` from the environment and redirects `HOME` to a
   temporary directory (`reverse-mount-156.test.ts:66-78` is the pattern); no test calls a model.
 
-## Phase 1 — The verb answers (US1)
+## Phase 1: The verb answers (US1)
 
 - [ ] T001 [US1] Add the row of the verb to the table (`packages/cli/src/router/verbs.ts:VERBS` — a row `{ verb: "orchestrate", what: "Derives, validates, promotes, renders, launches and supervises one feature's pipeline.", owner: "158; the stages: 107, 122, 123, 129", readOnly: false, inspect: false, exitCodes: [0, 1, 2, 3, 4, 5, 20, 21, 22, 23, 24, 127, 130] }` after the `reverse` row — F158-FR-001 — done when `verbRowOf("orchestrate")` answers the row and `isKnownVerb("orchestrate")` is true; PT-158-001)
 - [ ] T002 [US6] Add the row of the verb to the protocol table (`packages/contracts/data/cli-protocol.json:commands` — a row `{ "Command": "`orchestrate`", "What it does": "Derives the launch contract of one feature with the judgment delegated, validates, promotes, renders, launches and supervises to the digest", "Owner": "158; the stages: 107, 122, 123, 129" }` after the `launch` row — F158-FR-001, F158-FR-018 — done when `loadCommands()` of `contracts/src/grammar/protocol.ts` lists `orchestrate` with `ownerFeature` "158"; CT-158-001)
@@ -55,7 +55,7 @@ lines below are the same commands spelled for a person's shell.
 
 **Checkpoint**: `cd packages/cli && node ../../tests/isolate.ts node --test "test/commands/orchestrate-*.test.ts" "test/router/verbs.test.ts"` and `cd packages/contracts && node ../../tests/isolate.ts node --test "test/protocol.test.ts" "test/rulings-158.test.ts"` are green.
 
-## Phase 2 — It derives natively (US2)
+## Phase 2: It derives natively (US2)
 
 - [ ] T010 [US2] Name the phase map as the schema names it (`packages/pipeline/src/contract/inventory/candidates.ts:verificationDocumentRecord` and its type `VerificationDocumentRecord` — the record of a readable verification-commands document is returned with the property `phases`, where the inventory schema names `phase_map` (`packages/pipeline/src/contract/schemas/inventory.schema.json`, `verification_documents.items.properties`), so a draft derived beside a document is refused with `/inventory/verification_documents/0: must NOT have additional properties` (observed 2026-12-15 on the build at `779ed50e`); return the map under `phase_map`, `null` where the document holds none, and give the type the same property name; no reader uses the old name — F158-FR-021 — done when the new `packages/cli/test/contract-derive-158.test.ts` passes: PT-158-043 (a document with a phase map and one without, each beside a fixture feature: the derived draft's `inventory.verification_documents[0]` carries `phase_map` and has no property `phases`; and validating that draft names no `additional properties` error); PT-158-043)
 - [ ] T011 [US2] Read one setting (`packages/cli/src/engine/loop-config.ts:settingOf` — a function beside `proposerNameOf` (`:67-93`) with the signature `settingOf(input: { home, workdir, environment }, key: string, scope: "user" | "merged"): { value: unknown; source: string }`; `"user"` resolves `files.user` alone, `"merged"` resolves user, project and environment with `aliasTable: true`; absent reads `{ value: undefined, source: "default" }` — what the verb and the root read: the harness, the ceilings, `learning.mode`, `relaunch.owner` — F158-FR-007, F158-FR-008 — done when PT-158-014 (user value, project ignored) and PT-158-019 (a number from user configuration) pass; PT-158-014, PT-158-019)
@@ -71,7 +71,7 @@ lines below are the same commands spelled for a person's shell.
 
 **Checkpoint**: `cd packages/cli && node ../../tests/isolate.ts node --test "test/commands/orchestrate-*.test.ts" "test/engine/harness-registry-port-158.test.ts" "test/contract-derive-158.test.ts"`, `cd packages/pipeline && node ../../tests/isolate.ts node --test "test/contract/delegate-next-batch-158.test.ts"`, `cd packages/adapter-dsh && node ../../tests/isolate.ts node --test "test/descriptor-registry-entry-158.test.ts"` and `npm run typecheck:src` are green.
 
-## Phase 3 — It launches (US3)
+## Phase 3: It launches (US3)
 
 - [ ] T021 [US3] Give `launchCommand` a pipeline seam and two result fields (`packages/cli/src/commands/launch.ts:LaunchCommandDeps.pipelineId`, `LaunchCommandResult.pipelineId`, `LaunchCommandResult.runId` — `pipelineId?: string` on the deps; `const pipelineId = deps.pipelineId ?? newestPipelineId(...)` in the dry-run branch (`:390`) and in the run branch (`:440`); every return of the run mode and of the dry run carries `pipelineId` and, where the handshake ran, `runId` (`:495`); `launch` passes nothing, so its default is unchanged — F158-FR-011 — done when PT-158-024 and PT-158-025 pass and the existing tests of the file pass; PT-158-024, PT-158-025)
 - [ ] T022 [US3] Pin the seam (`packages/cli/test/contract-launch-wiring.test.ts` — adds PT-158-024 (with `deps.pipelineId` the injected handshake receives `slug` and `request.pipeline` equal to it and the result carries the same `pipelineId` and the `runId` the handshake was given) and PT-158-025 (without the seam the newest pipeline is launched, as before) — F158-FR-011 — done when the file's tests pass; PT-158-024, PT-158-025)
@@ -80,7 +80,7 @@ lines below are the same commands spelled for a person's shell.
 
 **Checkpoint**: `cd packages/cli && node ../../tests/isolate.ts node --test "test/commands/orchestrate-*.test.ts" "test/contract-launch-wiring.test.ts"` and `npm run check:imports` are green.
 
-## Phase 4 — It supervises to the digest; the root's loop (US4, US5)
+## Phase 4: It supervises to the digest; the root's loop (US4, US5)
 
 - [ ] T025 [US5] Run the oracle before the wiring (`cd packages/oracle && node ../../tests/isolate.ts node --test "test/golden/golden.test.ts"` — the reference of FX-35 and FX-36 before the root changes — F158-FR-017 — done when the goldens pass and the counts are noted in the Debug Log; CT-158-003)
 - [ ] T026 [US5] Read and record the relaunch owner (`packages/cli/src/runtime-root/pipeline-main.ts:main` — before `startTheRoot` (`:195`): `const owner = resolveRelaunchOwner(settingOf({ home: homedir(), workdir: root, environment: process.env }, "relaunch.owner", "merged").value as string | undefined)` in a `try` that writes `RelaunchOwnerError.message` to standard error and returns 2; at `:241` `relaunchOwner: ownerRecordForRun(owner).relaunchOwner` instead of `"root"` — F158-FR-015, F158-FR-017 — done when PT-158-034 (the supervision record carries the owner) and PT-158-036 (an unknown value exits 2 before the lock) pass; PT-158-034, PT-158-036)
@@ -93,7 +93,7 @@ lines below are the same commands spelled for a person's shell.
 
 **Checkpoint**: `cd packages/oracle && node ../../tests/isolate.ts node --test "test/golden/golden.test.ts"` and `cd packages/cli && node ../../tests/isolate.ts node --test "test/commands/orchestrate-*.test.ts" "test/runtime-root/pipeline-main-relaunch-158.test.ts" "test/runtime-root/pipeline-main.test.ts"` are green.
 
-## Phase 5 — The record (US6, US7)
+## Phase 5: The record (US6, US7)
 
 - [ ] T033 [US5] Route `supervise hold` and `supervise release` (`packages/cli/src/router/route.ts:dispatch` — a branch beside the `contract` one (`:283-286`), before `isKnownVerb` (`:293`): `if (verb === "supervise" && (rest[0] === "hold" || rest[0] === "release")) { const cp = guards.controlPlaneOf(d.cwd, d.stateDir); return mounted("supervise", d.handlers, callOf("supervise", rest, cp, d.io, d.mode)); }`; no other sub-verb is routed and no row is added to `verbs.ts` — F158-FR-016 (CQ-158-03 B) — done when PT-158-040 passes and `usageWithinLimit()` stays true; PT-158-040)
 - [ ] T034 [US5] Mount the handler of `supervise` (`packages/cli/src/engine/handlers.ts:superviseHandler` — awaits `import("../commands/supervise.ts")`, calls `superviseCommand(call.extras, { print: (line) => call.io.out(`${line}\n`) })` and returns its `exit`; one line in `composedHandler` of `route.ts` (`:492`) — F158-FR-016 — done when PT-158-040 passes over `route()`; PT-158-040)
@@ -109,7 +109,7 @@ lines below are the same commands spelled for a person's shell.
 
 **Checkpoint**: `cd packages/cli && node ../../tests/isolate.ts node --test "test/commands/orchestrate-*.test.ts" "test/commands/supervise-hold-158.test.ts" "test/docs/rebrand-158.test.ts"`, `cd packages/testkit && node ../../tests/isolate.ts node --test "test/product-rules.test.ts"`, `cd packages/config && node ../../tests/isolate.ts node --test "tests/parity/alias.test.ts" "tests/unit/alias-table.test.ts"` and `npm run lint && npm run format:check` are green.
 
-## Phase 6 — The gates
+## Phase 6: The gates
 
 - [ ] T044 [—] Format and run the four gates (`npm run format`, then `npm run typecheck:src`, `npm run lint`, `npm run format:check`, `npm run check:imports` from the root — the format once by hand before the gates; the recorded fixtures are not reformatted — F158-FR-018 — done when each exits 0 and the import count is noted in the Debug Log; CT-158-004)
 - [ ] T045 [—] Run the whole suite and the end-to-end check (`npm test`, then `npm run test:e2e` from the root — CT-158-002 — done when every workspace passes and `plugin e2e: passed` is printed; the counts go to the Debug Log; CT-158-002)
