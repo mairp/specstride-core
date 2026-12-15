@@ -386,18 +386,48 @@ function richRepo(): string {
   return repo;
 }
 
-/** Call `orchestrateCommand` over the repo with injected deps. */
+/**
+ * Call `orchestrateCommand` over the repo with injected deps. Phase 3 (T023)
+ * wires the launch into the verb, so a call that survives the guards would
+ * otherwise reach the REAL handshake of feature 122 and start a detached
+ * root; the tests here inject a stub handshake and a launch-check context
+ * whose six checks pass over the launcher of the render, unless the caller
+ * names its own. No test here starts a real run.
+ */
 async function callVerb(
   argv: readonly string[],
   repo: string,
   deps: Partial<Parameters<typeof orchestrateCommand>[1]> = {},
 ): Promise<{ code: number } & Streams> {
   const { io, streams } = ioOf();
+  const launcher = launcherPathUnderState(repo, contractId(repo, featureDirsOf(repo)));
   const code = await orchestrateCommand(argv, {
     io,
     workdir: repo,
     controlRoot: join(repo, ".specstride"),
     ...deps,
+    handshake:
+      deps.handshake ??
+      (async () => ({
+        outcome: "started" as const,
+        exit: 0,
+        line: "[SPECSTRIDE-LAUNCH] outcome=started",
+        record: null,
+        launchNonce: "nonce-158-mount",
+        closedAsAbandoned: [],
+      })),
+    launchCheckContext:
+      deps.launchCheckContext ??
+      ({
+        launcherPath: launcher,
+        contractValidation: { status: "validated", errorText: "" },
+        repoRoot: "/",
+        authorizedRoots: ["/"],
+        syntaxProbe: () => ({ ok: true as const }),
+        dryRun: () => ({ exitCode: 0, output: "" }),
+        flags: {},
+        lock: { state: "free" },
+      } as Parameters<typeof orchestrateCommand>[1]["launchCheckContext"]),
   });
   return { code, ...streams };
 }

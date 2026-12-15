@@ -75,6 +75,8 @@ import {
   StageKindRegistry,
 } from "../../../pipeline/src/kinds/registry.ts";
 import { PIPELINE_REFUSAL_EXITS } from "../../../pipeline/src/supervisor/launch.ts";
+import { commentChanged } from "../../../pipeline/src/contract/launch/modes.ts";
+import { hashComment } from "../../../pipeline/src/contract/kernel.ts";
 // The reach into the runtime package (F100-FR-003, LR-1): its SOURCES by
 // relative path, exactly the pattern of `commands/supervise.ts` — the
 // strategy of EP-17 and the lease token its context demands.
@@ -274,6 +276,13 @@ export type LaunchCommandDeps = {
   /** The real path of the workspace (the handshake's `place`). */
   workspaceRealPath?: string;
   /**
+   * F158-FR-011 — the pipeline the launch launches, instead of the newest
+   * one under the state of the control plane. `launch` passes nothing, so
+   * its default is unchanged; the verb `orchestrate` names the pipeline it
+   * rendered.
+   */
+  pipelineId?: string;
+  /**
    * The dry run itself (T052); the real one by default. The inputs the run
    * needs are injected separately, so a test points the wiring at its own
    * fixture without touching the environment.
@@ -299,6 +308,10 @@ export type LaunchCommandResult = {
   readonly handshakeCalled: boolean;
   /** True when a launch record was written (only the mode `run` can). */
   readonly launchRecordWritten: boolean;
+  /** F158-FR-011 — the pipeline the launch resolved (the seam or the newest). */
+  readonly pipelineId?: string;
+  /** F158-FR-011 — the run the handshake was given (the mode `run`, launched). */
+  readonly runId?: string;
 };
 
 /** The refusal line of annex G §G.3: `[SPECSTRIDE-REFUSE] action=launch ...`. */
@@ -387,7 +400,7 @@ export async function launchCommand(
     // root, read through the one reader, and `boundLineOf` of its record.
     const leverBound = deps.dryRunInput?.leverBound ?? (await leverBoundAnnouncementOf(dryRoot));
     const dryControlRoot = deps.controlRoot ?? controlPlaneOf(dryRoot).stateDir;
-    const dryPipelineId = newestPipelineId(dryControlRoot);
+    const dryPipelineId = deps.pipelineId ?? newestPipelineId(dryControlRoot);
     const outcome = await run({
       contractFile:
         deps.dryRunInput?.contractFile ??
@@ -427,6 +440,7 @@ export async function launchCommand(
       mode,
       handshakeCalled: false,
       launchRecordWritten: false,
+      ...(dryPipelineId === null ? {} : { pipelineId: dryPipelineId }),
     };
   }
 
@@ -437,10 +451,61 @@ export async function launchCommand(
   // and hands the inputs over.
   const root = deps.workspaceRealPath ?? process.cwd();
   const controlRoot = deps.controlRoot ?? controlPlaneOf(root).stateDir;
-  const pipelineId = newestPipelineId(controlRoot);
+  const pipelineId = deps.pipelineId ?? newestPipelineId(controlRoot);
   if (pipelineId === null) {
     print(refuseLine("no-contract", "run contract derive first"));
     return { lines: [], exit: 20, mode, handshakeCalled: false, launchRecordWritten: false };
+  }
+  // F158-FR-011 — from here on the run-mode returns carry the pipeline.
+  const pipelineField = { pipelineId };
+  // F158-FR-011 — the comment pre-check (T024): a `--comment` that differs
+  // from the one the promoted contract recorded refuses `comment-changed`
+  // before the launcher resolves and before the handshake is ever called.
+  // The recorded value is read from the contract JSON, tolerating the field
+  // shapes the promotions have written: `comment`, `comment.shown`,
+  // `configuration.comment`, `configuration.comment.shown`. Absence of a
+  // recorded comment is a mismatch when the call carries one.
+  if (parsed.commentShown !== undefined) {
+    // The recorded comment may be a hash (`comment.hash`, the shape the
+    // promoted contracts of the real chain carry, F107-FR-034) or the text
+    // itself (`comment`, `comment.shown`, and the same shapes under
+    // `configuration.comment`). Absence of any record is a mismatch when
+    // the call carries a comment.
+    let recordedHash: string | undefined;
+    let recordedText: string | undefined;
+    try {
+      const contract = JSON.parse(
+        readFileSync(join(controlRoot, "state", "pipeline", pipelineId, "contract"), "utf8"),
+      ) as {
+        comment?: string | { hash?: string; shown?: string };
+        configuration?: { comment?: string | { hash?: string; shown?: string } };
+      };
+      const hashOf = (c: string | { hash?: string; shown?: string } | undefined): string | undefined =>
+        typeof c === "object" && c !== null && typeof c.hash === "string" ? c.hash : undefined;
+      const textOf = (c: string | { hash?: string; shown?: string } | undefined): string | undefined =>
+        typeof c === "string" ? c : (typeof c === "object" && c !== null && typeof c.shown === "string" ? c.shown : undefined);
+      recordedHash = hashOf(contract.comment) ?? hashOf(contract.configuration?.comment);
+      recordedText = textOf(contract.comment) ?? textOf(contract.configuration?.comment);
+    } catch {
+      // A contract that cannot be read has nothing recorded to match.
+    }
+    const changed =
+      recordedHash !== undefined
+        ? commentChanged({ comment: parsed.commentShown, recordedHash, hashOf: hashComment }).changed
+        : (recordedText ?? "") !== parsed.commentShown;
+    if (changed) {
+      print(
+        refuseLine("comment-changed", "re-derive and promote this comment before launching"),
+      );
+      return {
+        lines: [],
+        exit: PIPELINE_REFUSAL_EXITS["comment-changed"] ?? 21,
+        mode,
+        handshakeCalled: false,
+        launchRecordWritten: false,
+        ...pipelineField,
+      };
+    }
   }
   // The launcher of this launch: the requested path wins, else the launcher
   // the render wrote under the state of the pipeline (F123-FR-026).
@@ -450,7 +515,7 @@ export async function launchCommand(
   });
   if (!resolved.ok) {
     print(refuseLine(resolved.refusal, "run contract render first"));
-    return { lines: [], exit: 20, mode, handshakeCalled: false, launchRecordWritten: false };
+    return { lines: [], exit: 20, mode, handshakeCalled: false, launchRecordWritten: false, ...pipelineField };
   }
   const launcherPath = resolved.launcher;
 
@@ -470,7 +535,7 @@ export async function launchCommand(
   if (checks.decision === "attach") {
     const lines = attachLines(checkContext.lock);
     for (const line of lines) print(line);
-    return { lines, exit: 0, mode, handshakeCalled: false, launchRecordWritten: false };
+    return { lines, exit: 0, mode, handshakeCalled: false, launchRecordWritten: false, ...pipelineField };
   }
   if (checks.decision !== "launch") {
     const reason = checks.reason ?? "refused";
@@ -488,6 +553,7 @@ export async function launchCommand(
       mode,
       handshakeCalled: false,
       launchRecordWritten: false,
+      ...pipelineField,
     };
   }
 
@@ -544,6 +610,8 @@ export async function launchCommand(
     mode,
     handshakeCalled: true,
     launchRecordWritten: outcome.record !== null,
+    pipelineId,
+    runId,
   };
 }
 

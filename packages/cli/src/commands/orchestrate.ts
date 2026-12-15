@@ -37,6 +37,11 @@ import { harnessNameFrom } from "../../../pipeline/src/contract/judgment/delegat
 import type { LaunchContractDraft } from "../../../pipeline/src/contract/draft/build.ts";
 import { workspaceLockState } from "../../../pipeline/src/launch-checks/lock-state.ts";
 import {
+  launchCommand,
+  type LaunchCommandDeps,
+  type LaunchCommandResult,
+} from "./launch.ts";
+import {
   loopConfigurationOf,
   rejectionsConfigurationOf,
   settingOf,
@@ -241,9 +246,16 @@ export async function orchestrateCommand(
   if (derived !== 0) return derived;
   const promoted = validatePromoteRender(deps, args, repo);
   if (promoted !== 0) return promoted;
-  // The launch and the supervision of phases 3 and 4 are called from here as
-  // their tasks write them.
-  return 0;
+  // Phase 3 — the launch through the seam (T023). Under `--dry-run` the verb
+  // stops HERE: F158-FR-010's MUST NOTs (no promote, render, launch, launch
+  // record) and PT-158-020 pin exit 0, and the launch dry-run of `launch.ts`
+  // refuses a draft contract (status `draft`) with exit 20
+  // (`pipeline/src/contract/launch/dry-run.ts:357`), so the dry run hands
+  // nothing to the launch. The supervision of phase 4 is called from here as
+  // its task writes it.
+  if (args.dryRun) return 0;
+  const launched = await launchStep(deps, args, repo);
+  return launched.exit;
 }
 
 /* ------------------------------------------------------------------ *
@@ -412,4 +424,52 @@ export function validatePromoteRender(
     learning,
   );
   return written(deps.io, rendered, rendered.exitCode);
+}
+
+/* ------------------------------------------------------------------ *
+ * Phase 3 — it launches (US3).
+ * ------------------------------------------------------------------ */
+
+/**
+ * F158-FR-011, F158-FR-012 (T023) — launch through the seam of
+ * `launchCommand`: the pipeline this verb rendered is the pipeline named on
+ * the deps seam, never the newest one under the state. The six checks of
+ * §R.5 are `launchCommand`'s own; the verb restates none of them and hands
+ * over the injected context and handshake of the tests unchanged. The
+ * printed lines of the launch flow through the io of the verb.
+ */
+export async function launchStep(
+  deps: OrchestrateDeps,
+  args: Extract<OrchestrateArgs, { feature: string }>,
+  repo: string,
+): Promise<LaunchCommandResult> {
+  const pipelineId = contractId(repo, (resolveFeatures(repo, [args.feature]) as {
+    featureDirs: readonly string[];
+  }).featureDirs);
+  const argv = [
+    ...(args.comment === undefined ? [] : ["--comment", args.comment]),
+    ...(args.json ? ["--json"] : []),
+    ...(args.dryRun ? ["--mode", "dry-run"] : []),
+  ];
+  const launchDeps: LaunchCommandDeps = {
+    print: (line) => deps.io.out(`${line}\n`),
+    controlRoot: deps.controlRoot,
+    workspaceRealPath: repo,
+    pipelineId,
+    ...(deps.handshake === undefined
+      ? {}
+      : {
+          handshake: deps.handshake as LaunchCommandDeps["handshake"],
+        }),
+    ...(deps.launchCheckContext === undefined
+      ? {}
+      : {
+          launchCheckContext: deps.launchCheckContext as LaunchCommandDeps["launchCheckContext"],
+        }),
+  };
+  const launched = await launchCommand(argv, launchDeps);
+  // The lines the launch returns (the handshake's line among them) flow
+  // through the io of the verb; `launchCommand` prints its refusals itself.
+  for (const line of launched.lines) deps.io.out(`${line}\n`);
+  return launched;
 }
