@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "specstride.rulings-158/1",
   "title": "The ruling record of spec 158's Clarifications rows (spec.md, section Clarifications)",
-  "description": "PROPOSAL of spec 158 (specs/158-conduct-composed/spec.md, section Clarifications). One entry per ruling row CQ-158-01 to CQ-158-08, in the table's order: `answer: null` while the row is open; the letter the owner ruled and the date once it is answered. Nothing reads the record at run time; the spec's Status cells and this record are written together, and the owner alone rules.",
+  "description": "PROPOSAL of spec 158 (specs/158-orchestrate-composed/spec.md, section Clarifications). One entry per ruling row CQ-158-01 to CQ-158-08, in the table's order: `answer: null` while the row is open; the letter the owner ruled and the date once it is answered. Nothing reads the record at run time; the spec's Status cells and this record are written together, and the owner alone rules.",
   "type": "object",
   "additionalProperties": false,
   "required": [

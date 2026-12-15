@@ -1,9 +1,9 @@
-# Research: The verb `conduct`, composed
+# Research: The verb `orchestrate`, composed
 
 Learnings about the sources of 158: where something really lives, what the source says against the
 synthesis and stage 1, and the decisions this spec takes on them. No status reports. Rows are those
-of `prompts/158-conduct-composed/grounding-ledger.md` (L-T, L-C, L-R) unless a spec or a file is
-named. Code was read in `/root/specstride-core-158` at `9a8d278a` on `feat/158-conduct-composed`.
+of `prompts/158-orchestrate-composed/grounding-ledger.md` (L-T, L-C, L-R) unless a spec or a file is
+named. Code was read in `/root/specstride-core-158` at `9a8d278a` on `feat/158-orchestrate-composed`.
 Each decision carries its evidence on the next line as `kind`, `confidence`, `contradicts`,
 `validation`.
 
@@ -95,7 +95,7 @@ Each decision carries its evidence on the next line as `kind`, `confidence`, `co
   read `:476-512`
 - **`stopped` has two exits.** §R.7's exit map gives `stopped` 2 (`spec 123 :259`;
   `supervisor/verbs.ts:258`); the root's `exitCodeForState("stopped")` gives 22
-  (`executor/exit.ts:40`). `conduct` follows §R.7 (DV-158-06).
+  (`executor/exit.ts:40`). `orchestrate` follows §R.7 (DV-158-06).
   kind: fact · confidence: high · contradicts: nothing · validation: read
 - **`digestLineOfThePipeline` is the terminal test and the replay.** It reads the newest
   supervision record, the run's `state.json`, and returns the last `[DIGEST]` line only for
@@ -104,7 +104,7 @@ Each decision carries its evidence on the next line as `kind`, `confidence`, `co
   `wait.timeoutSec` (`wait.ts:362-380`), so a supervision is a loop of `runWait` calls with the
   returned token as the cursor.
   kind: decision · confidence: high · contradicts: nothing · validation: read
-- **A `conduct` on a live run would clobber the contract.** The pipeline id is a function of the
+- **A `orchestrate` on a live run would clobber the contract.** The pipeline id is a function of the
   feature directories (`features.ts:141`), derive writes at `pipeline:<id>:contract`
   (`layout.ts:23`, `handlers.ts:579`), and the running root's contract lives at the same name. The
   state guard refuses 24 before any write (F158-FR-003, DV-158-02) where `launch` attaches
@@ -158,15 +158,20 @@ launcher, `.mixture-of-loops/`, coexistence with the Python runtime, the `MOL_*`
 
 ## The naming decision
 
-- **`conduct`, scored 26 of 30** over `shepherd` 24, `usher` 24 and the composition researcher's
-  `go` (L-R5a): it says what it does, fits `specstride conduct`, collides with no verb of
-  `verbs.ts` (21 rows, none `conduct`; `cli-protocol.json`: 0 hits) and no host skill, and keeps a
-  unique completion prefix. The concept word stays **pipeline** (glossary row 12,
-  `consolidation.md:58`: "The ordered stages of one launch contract"); `conduct` is not a noun of
-  the glossary. **External collisions are unverified**: the web search failed on every attempt
-  (L-C05); no npm registry, GitHub or CLI survey of the word `conduct` exists in the record.
+- **The verb is `orchestrate` (the owner's ruling of 2026-12-15); the concept word is *pipeline*.**
+  The naming specialist had scored `conduct` 26 of 30 over `shepherd` 24 and `usher` 24, and the
+  composition researcher proposed `go` (L-R5a; L-R4, "Rebrand"): each says what the feature does
+  without narrowing it to launching or to contracts. The owner ruled `conduct` on 2026-12-14 and,
+  asked the next day whether it was the best word, ruled `orchestrate` instead: it names the whole
+  pass in one word (derive, validate, promote, render, launch, supervise), fits
+  `specstride orchestrate`, collides with no verb of `verbs.ts` (21 rows) and no host skill, and
+  its completion prefix `o` is unique in the table. The concept word stays **pipeline** (glossary
+  row 12, `consolidation.md:58`: "The ordered stages of one launch contract"); `orchestrate` is
+  not a noun of the glossary. **External collisions are unverified**: the web search failed on
+  every attempt (L-C05); no npm registry, GitHub or CLI survey of either word exists in the
+  record. The working name remains in this branch's history up to `e7323744`.
   kind: ruling · confidence: high (the ruling) / unverified (the collisions) · contradicts: nothing
-  · validation: `grep -rn conduct packages/cli/src/router/verbs.ts` (0 hits)
+  · validation: `grep -rn -E 'conduct|orchestrate' packages/cli/src/router/verbs.ts` (0 hits)
 
 ## What the rehearsal established (L-C01 to L-C08)
 
@@ -194,7 +199,7 @@ launcher, `.mixture-of-loops/`, coexistence with the Python runtime, the `MOL_*`
 | Risk | Mitigation |
 |---|---|
 | No adapter implements `complete`; the port is a type | CQ-158-06 recommends the port over the `startPass` door with a fresh session; the refusal `harness-not-in-registry` is the honest state until it lands |
-| A second `conduct` overwrites a promoted contract | The lock guard before any write, exit 24 (F158-FR-003) |
+| A second `orchestrate` overwrites a promoted contract | The lock guard before any write, exit 24 (F158-FR-003) |
 | A clobbered draft when the exchange stops mid-way | Each batch writes at derive's logical name; `--next-batch` continues from it (L-C08) |
 | The root loop changes an exit the goldens pin | The goldens pin the `supervise` path and mention `owner` in 0 files (S2); the root reads `relaunch.owner`; the oracle runs before and after (CT-158-003) |
 | R-24 unreachable from the root | The root reads the engine's terminal record instead of `() => null` (S4; F158-FR-015) |

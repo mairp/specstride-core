@@ -1,5 +1,5 @@
 /**
- * The ruling record of spec 158 (`specs/158-conduct-composed/spec.md`,
+ * The ruling record of spec 158 (`specs/158-orchestrate-composed/spec.md`,
  * section Clarifications): `packages/contracts/data/rulings-158.json`
  * validates against `schemas/158/rulings-158.schema.json` (an independent
  * Ajv over the schema file), holds exactly the eight rows of the
@@ -16,7 +16,7 @@ import { Ajv2020 } from "ajv/dist/2020.js";
 
 const RECORD_PATH = join(import.meta.dirname, "../data/rulings-158.json");
 const SCHEMA_PATH = join(import.meta.dirname, "../schemas/158/rulings-158.schema.json");
-const SPEC_PATH = join(import.meta.dirname, "../../../specs/158-conduct-composed/spec.md");
+const SPEC_PATH = join(import.meta.dirname, "../../../specs/158-orchestrate-composed/spec.md");
 const RULED_ON = "2026-12-14";
 const TABLE_ROWS = [
   "CQ-158-01",
