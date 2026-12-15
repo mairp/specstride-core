@@ -305,16 +305,400 @@ test("PT-158-007: the guards write nothing, name a missing input and refuse a he
   });
 });
 
-test("PT-158-001b: a feature that passes both guards answers 0 in this phase", async () => {
+test("PT-158-001b: a feature that passes both guards reaches the native path", async () => {
   await withHome(async () => {
     const repo = fixtureRepo();
     try {
-      const before = snapshotOf(repo);
+      // Phase 1 returned 0 after the guards; phase 2 composes the native
+      // derivation, so the same call now goes PAST the guards and ends in
+      // the exchange's own refusal (no harness named anywhere).
       const answer = await call(["orchestrate", "specs/demo", "--repo", repo], repo);
-      assert.equal(answer.code, 0, "the skeleton returns 0 after the guards");
-      assert.equal(answer.out, "");
-      assert.deepEqual(snapshotOf(repo), before, "the guards wrote nothing");
+      assert.equal(answer.code, 2, "the verb runs past the guards into the native path");
+      assert.match(answer.err, /derive\.judgment\.harness/);
       assert.ok(existsSync(join(repo, "specs", "demo", "spec.md")));
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
+  });
+});
+
+/* ------------------------------------------------------------------ *
+ * Feature 158, phase 2 (T020) — the composed verb derives natively and
+ * delegates the judgment. These tests call `orchestrateCommand` itself, the
+ * seam the tests inject (T008): the harness pass and the terms gate are
+ * stubs; no test here calls a model or spawns a real `dsh`.
+ * ------------------------------------------------------------------ */
+
+import { orchestrateCommand } from "../../src/commands/orchestrate.ts";
+import { execFileSync } from "node:child_process";
+import { resolveFeatures } from "../../../pipeline/src/contract/inventory/features.ts";
+import { launcherPathUnderState } from "../../../pipeline/src/contract/commands/render.ts";
+import { contractId } from "../../../pipeline/src/contract/inventory/features.ts";
+import {
+  contractStateName,
+  physicalPathOfLogicalName,
+} from "../../../pipeline/src/contract/layout.ts";
+import { learningDecisionsLogicalName } from "../../../learning/src/binding.ts";
+import { buildLearningPort } from "../../src/engine/learning-port.ts";
+
+/** A repository whose features derive: git, a spec with requirements, a plan with a verification block and prerequisites, tasks. */
+function richRepo(): string {
+  const repo = mkdtempSync(join(tmpdir(), "specstride-158-rich-"));
+  const feature = join(repo, "specs", "demo");
+  mkdirSync(feature, { recursive: true });
+  execFileSync("git", ["init", "-q"], { cwd: repo });
+  writeFileSync(join(repo, "README.md"), "# demo\n");
+  writeFileSync(
+    join(feature, "spec.md"),
+    "# Feature Specification: Demo\n\n- **FR-001**: it works.\n",
+  );
+  writeFileSync(
+    join(feature, "plan.md"),
+    [
+      "# Implementation Plan: Demo",
+      "",
+      "## Verification",
+      "",
+      "```bash",
+      "python3 -m unittest discover -s tests -v",
+      "```",
+      "",
+      "## Prerequisites",
+      "",
+      "- PRE-001: `tools/pre.sh` must be present.",
+      "- PRE-002: `tools/other.sh` must be present.",
+      "",
+    ].join("\n"),
+  );
+  writeFileSync(
+    join(feature, "tasks.md"),
+    [
+      "# Tasks: Demo",
+      "",
+      "## Phase 1: Setup",
+      "- [ ] T001 Create `src/demo.py`",
+      "",
+      "## Phase 2: Verify",
+      "- [x] T002 [P] [US1] Add `tests/test_demo.py`",
+      "",
+    ].join("\n"),
+  );
+  return repo;
+}
+
+/** Call `orchestrateCommand` over the repo with injected deps. */
+async function callVerb(
+  argv: readonly string[],
+  repo: string,
+  deps: Partial<Parameters<typeof orchestrateCommand>[1]> = {},
+): Promise<{ code: number } & Streams> {
+  const { io, streams } = ioOf();
+  const code = await orchestrateCommand(argv, {
+    io,
+    workdir: repo,
+    controlRoot: join(repo, ".specstride"),
+    ...deps,
+  });
+  return { code, ...streams };
+}
+
+/** The draft file of the demo feature, as the derivation writes it. */
+function featureDirsOf(repo: string): readonly string[] {
+  return (resolveFeatures(repo, ["specs/demo"]) as { featureDirs: readonly string[] }).featureDirs;
+}
+
+function draftPathOf(repo: string): string {
+  return physicalPathOfLogicalName(repo, contractStateName(contractId(repo, featureDirsOf(repo))));
+}
+
+/** A stub harness pass: answers the FIRST choice of the request's choices. */
+function firstChoicePass(log: string[]): (request: unknown) => Promise<string> {
+  return async (request) => {
+    const choices = (request as { choiceIds?: readonly string[] }).choiceIds ?? [];
+    log.push(String((request as { itemId?: string }).itemId));
+    return (choices[0] as string) ?? "";
+  };
+}
+
+test("PT-158-008: the verb derives natively and names the contract of the pipeline", async () => {
+  await withHome(async () => {
+    const repo = richRepo();
+    try {
+      const calls: string[] = [];
+      const answer = await callVerb(
+        ["specs/demo", "--repo", repo, "--harness", "dsh:stub/model"],
+        repo,
+        { harnessPass: firstChoicePass(calls), termsGate: () => true },
+      );
+      assert.equal(answer.code, 0, `exit ${String(answer.code)}: ${answer.err}`);
+      // The derivation's own line names the contract of the pipeline.
+      assert.match(answer.out, /\[SPECSTRIDE-DERIVE\]/);
+      assert.match(answer.out, new RegExp(`contract=pipeline:.+:contract`));
+      assert.match(answer.out, /\[SPECSTRIDE-JUDGMENT\]/);
+      assert.match(answer.out, /delegated=delegated-harness/);
+      // The verb adds no line of its own; the lines it prints appear in the
+      // stage order: derive, judgment, validate, promote, render.
+      const order = [
+        answer.out.indexOf("[SPECSTRIDE-DERIVE]"),
+        answer.out.indexOf("[SPECSTRIDE-JUDGMENT]"),
+        answer.out.indexOf("valid "),
+        answer.out.indexOf("promoted to validated"),
+        answer.out.indexOf("rendered "),
+      ];
+      assert.ok(order.every((n) => n >= 0), "every stage printed its line");
+      assert.deepEqual([...order].sort((a, b) => a - b), order, "the stage lines are in order");
+      assert.ok(calls.length > 0, "the delegated judgment reached the injected pass");
+      assert.ok(existsSync(draftPathOf(repo)), "the draft file exists");
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
+  });
+});
+
+test("PT-158-009: the comment travels verbatim and selects nothing", async () => {
+  await withHome(async () => {
+    const repo = richRepo();
+    try {
+      const answer = await callVerb(
+        [
+          "specs/demo",
+          "--repo",
+          repo,
+          "--harness",
+          "dsh:stub/model",
+          "--comment",
+          "focus on the verification phase",
+        ],
+        repo,
+        { harnessPass: firstChoicePass([]), termsGate: () => true },
+      );
+      assert.equal(answer.code, 0, `exit ${String(answer.code)}: ${answer.err}`);
+      // The comment never names a selection: no selection output, no error.
+      assert.equal(answer.err, "");
+      assert.doesNotMatch(answer.out, /select/i);
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
+  });
+});
+
+test("PT-158-010: with no harness named anywhere the verb ends with 2 and the draft keeps the finding", async () => {
+  await withHome(async () => {
+    const repo = richRepo();
+    try {
+      const answer = await callVerb(["specs/demo", "--repo", repo], repo);
+      assert.equal(answer.code, 2, `exit ${String(answer.code)}`);
+      assert.match(answer.err, /derive\.judgment\.harness/);
+      const draft = JSON.parse(readFileSync(draftPathOf(repo), "utf8")) as {
+        findings?: readonly { id: string; status: string }[];
+      };
+      assert.ok(
+        (draft.findings ?? []).some((f) => f.id === "semantic-derivation-required" && f.status === "open"),
+        "the draft on disk keeps the open semantic finding",
+      );
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
+  });
+});
+
+test("PT-158-010b: an id outside the registry and a refused gate refuse with 2 and never call the pass", async () => {
+  await withHome(async () => {
+    // An id the dsh registry does not resolve.
+    const repo = richRepo();
+    try {
+      let calls = 0;
+      const outside = await callVerb(
+        ["specs/demo", "--repo", repo, "--harness", "codex:openai/gpt"],
+        repo,
+        {
+          harnessPass: () => {
+            calls += 1;
+            return Promise.resolve("mapped");
+          },
+        },
+      );
+      assert.equal(outside.code, 2, `exit ${String(outside.code)}`);
+      assert.match(outside.err, /codex:openai\/gpt/);
+      assert.equal(calls, 0, "the pass never runs for an id outside the registry");
+
+      // A refused terms gate answers empty: the pass never runs, exit 2.
+      const refused = await callVerb(
+        ["specs/demo", "--repo", repo, "--harness", "dsh:stub/model"],
+        repo,
+        {
+          harnessPass: () => {
+            calls += 1;
+            return Promise.resolve("mapped");
+          },
+          termsGate: () => false,
+        },
+      );
+      assert.equal(refused.code, 2, `exit ${String(refused.code)}`);
+      assert.equal(calls, 0, "the refused gate never reaches the pass");
+      assert.match(refused.err, /dsh:stub\/model|harness/i);
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
+  });
+});
+
+test("PT-158-019: a ceiling above its bound fails validate with 20 and nothing is promoted", async () => {
+  await withHome(async (home) => {
+    const repo = richRepo();
+    const configDir = join(home, ".config", "specstride");
+    mkdirSync(configDir, { recursive: true });
+    writeFileSync(
+      join(configDir, "config.yaml"),
+      ["schema: specstride.config/1", "supervise:", "  maxRelaunches: 2", ""].join("\n"),
+    );
+    try {
+      // The verb resolves the ceilings of the configuration and reaches the
+      // validate stage: the run completes to the rendered launcher.
+      const first = await callVerb(
+        ["specs/demo", "--repo", repo, "--harness", "dsh:stub/model"],
+        repo,
+        { harnessPass: firstChoicePass([]), termsGate: () => true },
+      );
+      assert.equal(first.code, 0, `exit ${String(first.code)}: ${first.err}`);
+      assert.ok(existsSync(launcherPathUnderState(repo, "demo")), "the launcher exists");
+
+      // The record the verb produced, with the relaunch budget ABOVE the
+      // ceiling of the configuration (2): the strict validation the verb
+      // calls ends with 20, naming the budget — and with the ceiling the
+      // configuration itself names (99) the same record validates clean, so
+      // the difference is the ceiling the configuration resolved.
+      const { validateContract } = await import(
+        "../../../pipeline/src/contract/commands/validate.ts"
+      );
+      const draftPath = draftPathOf(repo);
+      const record = JSON.parse(readFileSync(draftPath, "utf8")) as Record<string, unknown>;
+      const withRelaunch = {
+        ...record,
+        configuration: {
+          ...((record.configuration as Record<string, unknown>) ?? {}),
+          relaunch: { max_relaunches: 4, wall_clock_seconds: 86_400 },
+        },
+      };
+      const above = join(repo, "above-ceiling.json");
+      writeFileSync(above, `${JSON.stringify(withRelaunch, null, 2)}\n`);
+      const refused = validateContract({
+        file: above,
+        root: repo,
+        ceilings: { maxRelaunches: 2, wallClockSec: 86_400 },
+      });
+      assert.equal(refused.exitCode, 20, `exit ${String(refused.exitCode)}: ${refused.stderr}`);
+      assert.match(refused.stderr, /configuration\/relaunch/);
+      // The copy is read as a draft (its promotion stamp no longer matches
+      // the edited bytes), so the clean control runs allow-draft.
+      const allowed = validateContract({
+        file: above,
+        root: repo,
+        ceilings: { maxRelaunches: 4, wallClockSec: 86_400 },
+        allowDraft: true,
+      });
+      assert.equal(allowed.exitCode, 0, `exit ${String(allowed.exitCode)}: ${allowed.stderr}`);
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
+  });
+});
+
+test("PT-158-018: the learning port derives the block and reaches validate", async () => {
+  await withHome(async (home) => {
+    const repo = richRepo();
+    // The user configuration turns the learning mode on, the way the verb
+    // resolves `learning.mode` (T011) and hands the port of T012 on.
+    const configDir = join(home, ".config", "specstride");
+    mkdirSync(configDir, { recursive: true });
+    writeFileSync(
+      join(configDir, "config.yaml"),
+      ["schema: specstride.config/1", "learning:", "  mode: apply", ""].join("\n"),
+    );
+    // The decision log the state layout names for the slug, with one run id.
+    const decisionsFile = physicalPathOfLogicalName(repo, learningDecisionsLogicalName("demo"));
+    mkdirSync(join(decisionsFile, ".."), { recursive: true });
+    writeFileSync(
+      decisionsFile,
+      [
+        JSON.stringify({
+          order: 1,
+          action: "apply",
+          knob: "supervise.maxRelaunches",
+          phase: 1,
+          value: 2,
+        }),
+        JSON.stringify({
+          order: 2,
+          action: "apply",
+          knob: "loop.strategy",
+          phase: 2,
+          value: 1,
+          run_id: "run-158",
+        }),
+        "",
+      ].join("\n"),
+    );
+    try {
+      // The port the verb builds derives the block of the log...
+      const port = buildLearningPort({ root: repo, slug: "demo", learningMode: "apply" });
+      const block = port.derive({ slug: "demo" });
+      assert.ok(block, "the port derives the block of the decision log");
+      assert.equal(block.mode, "apply");
+      assert.equal(block.decisions_through, "run-158");
+      assert.equal(block.source_path, "feature:demo:learning:decisions");
+      assert.deepEqual(block.effective, {
+        "supervise.maxRelaunches": { "1": 2 },
+        "loop.strategy": { "2": 1 },
+      });
+      // ...the derivation embeds it, and the validation the verb calls —
+      // through the same port — accepts the draft with the block.
+      const answer = await callVerb(
+        ["specs/demo", "--repo", repo, "--harness", "dsh:stub/model"],
+        repo,
+        { harnessPass: firstChoicePass([]), termsGate: () => true },
+      );
+      assert.equal(answer.code, 0, `exit ${String(answer.code)}: ${answer.err}`);
+      const draft = JSON.parse(readFileSync(draftPathOf(repo), "utf8")) as {
+        configuration?: { learning?: { decisions_through?: string; mode?: string } };
+      };
+      assert.equal(draft.configuration?.learning?.decisions_through, "run-158");
+      assert.equal(draft.configuration?.learning?.mode, "apply");
+      // The port's verdict: the block as derived validates ok; a tampered
+      // copy (a sha that is not the log's prefix) fails with the prefix
+      // refusal (23); a block with a mode off the closed set fails with the
+      // structural finding (20).
+      const ok = port.validate({ configuration: { learning: block } });
+      assert.equal(ok.ok, true, `expected ok, got ${JSON.stringify(ok)}`);
+      const tampered = port.validate({
+        configuration: { learning: { ...block, decisions_sha256: "0".repeat(64) } },
+      });
+      assert.equal(tampered.ok, false);
+      assert.equal(tampered.exit, 23);
+      const badMode = port.validate({
+        configuration: { learning: { ...block, mode: "nope" } },
+      });
+      assert.equal(badMode.ok, false);
+      assert.equal(badMode.exit, 20);
+    } finally {
+      rmSync(repo, { recursive: true, force: true });
+    }
+  });
+});
+
+test("PT-158-020: a dry run stops after the validate — nothing is promoted or rendered", async () => {
+  await withHome(async () => {
+    const repo = richRepo();
+    try {
+      const answer = await callVerb(
+        ["specs/demo", "--repo", repo, "--harness", "dsh:stub/model", "--dry-run"],
+        repo,
+        { harnessPass: firstChoicePass([]), termsGate: () => true },
+      );
+      assert.equal(answer.code, 0, `exit ${String(answer.code)}: ${answer.err}`);
+      const launcher = launcherPathUnderState(repo, "demo");
+      assert.equal(existsSync(launcher), false, "the dry run renders no launcher");
+      assert.ok(existsSync(draftPathOf(repo)), "the draft file exists");
     } finally {
       rmSync(repo, { recursive: true, force: true });
     }

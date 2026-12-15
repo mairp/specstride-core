@@ -15,10 +15,37 @@
  * function returns 0 after the guards.
  */
 import { existsSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { basename, join } from "node:path";
+import { homedir } from "node:os";
 
-import { resolveFeatures } from "../../../pipeline/src/contract/inventory/features.ts";
+import { contractId, resolveFeatures } from "../../../pipeline/src/contract/inventory/features.ts";
+import {
+  contractStateName,
+  physicalPathOfLogicalName,
+} from "../../../pipeline/src/contract/layout.ts";
+import {
+  derive,
+  delegateTheNextBatch,
+  type DeriveArgs,
+} from "../../../pipeline/src/contract/commands/derive.ts";
+import { validateContract } from "../../../pipeline/src/contract/commands/validate.ts";
+import {
+  launcherPathUnderState,
+  renderContract,
+} from "../../../pipeline/src/contract/commands/render.ts";
+import { harnessNameFrom } from "../../../pipeline/src/contract/judgment/delegate.ts";
+import type { LaunchContractDraft } from "../../../pipeline/src/contract/draft/build.ts";
 import { workspaceLockState } from "../../../pipeline/src/launch-checks/lock-state.ts";
+import {
+  loopConfigurationOf,
+  rejectionsConfigurationOf,
+  settingOf,
+} from "../engine/loop-config.ts";
+import { buildLearningPort } from "../engine/learning-port.ts";
+import {
+  buildHarnessRegistryPort,
+  dshOneShotCompletion,
+} from "../engine/harness-registry-port.ts";
 import type { RouteIo } from "../router/route.ts";
 import type { UsageMode } from "../router/usage.ts";
 
@@ -206,8 +233,183 @@ export async function orchestrateCommand(
   }
   const refusal = await refusalBeforeAnyWrite(deps, args.repo ?? deps.workdir, args.feature);
   if (refusal !== null) return refusal.exit;
-  // The steps of phases 2 to 4 (deriveAndJudge, validatePromoteRender,
-  // launchStep, superviseStep) are called from here as their tasks write
-  // them; until then the verb answers after the guards.
+  // Phase 2 — the native derivation and the delegated judgment (T018); then
+  // validate, promote and render (T019). The steps of phases 3 to 4 (launch,
+  // supervision) are called from here as their tasks write them.
+  const repo = args.repo ?? deps.workdir;
+  const derived = await deriveAndJudge(deps, args, repo);
+  if (derived !== 0) return derived;
+  const promoted = validatePromoteRender(deps, args, repo);
+  if (promoted !== 0) return promoted;
+  // The launch and the supervision of phases 3 and 4 are called from here as
+  // their tasks write them.
   return 0;
+}
+
+/* ------------------------------------------------------------------ *
+ * Phase 2 — the native path (US2).
+ * ------------------------------------------------------------------ */
+
+/** One line of the command's own output, through the io the tests inject. */
+function written(io: RouteIo, result: { stdout: string; stderr: string }, exit: number): number {
+  if (result.stdout !== "") io.out(result.stdout.endsWith("\n") ? result.stdout : `${result.stdout}\n`);
+  if (result.stderr !== "") io.err(result.stderr.endsWith("\n") ? result.stderr : `${result.stderr}\n`);
+  return exit;
+}
+
+/** The configuration input of every setting this verb reads. */
+function configurationInput(repo: string): {
+  home: string;
+  workdir: string;
+  environment: NodeJS.ProcessEnv;
+} {
+  return { home: homedir(), workdir: repo, environment: process.env };
+}
+
+/** A number a setting holds, or undefined where the setting is absent or not a number. */
+function numberSetting(repo: string, key: string): number | undefined {
+  const { value } = settingOf(configurationInput(repo), key, "merged");
+  return typeof value === "number" && Number.isFinite(value) ? value : undefined;
+}
+
+/** The slug of the single feature in scope (the name of its directory). */
+function slugOf(repo: string, feature: string): string {
+  const resolution = resolveFeatures(repo, [feature]);
+  if (!resolution.ok) throw new Error(resolution.message);
+  const dir = resolution.featureDirs[0];
+  if (dir === undefined) throw new Error("the feature in scope holds no directory");
+  return basename(dir);
+}
+
+/**
+ * F158-FR-004 to F158-FR-007 (T018) — derive the contract natively, then
+ * delegate the judgment batches to the named harness until the draft is
+ * completed. The derivation prints its own line through `written`; each
+ * delegated batch prints the `[SPECSTRIDE-JUDGMENT]` line; a refusal prints
+ * its message on standard error and ends the verb with exit 2. No
+ * `--comment-selects` is ever passed: the comment narrows nothing.
+ */
+export async function deriveAndJudge(
+  deps: OrchestrateDeps,
+  args: Extract<OrchestrateArgs, { feature: string }>,
+  repo: string,
+): Promise<number> {
+  const slug = slugOf(repo, args.feature);
+  const pipelineId = contractId(repo, (resolveFeatures(repo, [args.feature]) as {
+    featureDirs: readonly string[];
+  }).featureDirs);
+  const output = physicalPathOfLogicalName(repo, contractStateName(pipelineId));
+  const learningMode = String(
+    settingOf(configurationInput(repo), "learning.mode", "merged").value ?? "off",
+  );
+  const loop = loopConfigurationOf(configurationInput(repo));
+  const rejections = rejectionsConfigurationOf(configurationInput(repo));
+
+  const deriveArgs: DeriveArgs = {
+    repo,
+    feature: [args.feature],
+    output,
+    learningMode,
+    loopTaskGroups: loop.taskGroupsAreSliced,
+    feedbackOracle: rejections.switches["loop.feedback.oracle"].on,
+    launchSliceCheck: rejections.switches["launch.sliceCheck"].on,
+    ...(args.comment === undefined ? {} : { comment: args.comment }),
+  };
+  const learning = buildLearningPort({ root: repo, slug, learningMode });
+  const derived = derive(deriveArgs, learning);
+  const deriveExit = written(deps.io, derived, derived.exitCode);
+  if (deriveExit !== 0) return deriveExit;
+  const draft: LaunchContractDraft = derived.draft as LaunchContractDraft;
+
+  const harnessName = harnessNameFrom({
+    userConfiguration: (() => {
+      const { value } = settingOf(configurationInput(repo), "derive.judgment.harness", "user");
+      return typeof value === "string" && value !== "" ? value : undefined;
+    })(),
+    environment: process.env.SPECSTRIDE_HARNESS,
+    flag: args.harness,
+  });
+  const port = buildHarnessRegistryPort({
+    profile: loop.profile,
+    pass: (request: unknown) => {
+      const injected = deps.harnessPass;
+      if (injected !== undefined) return injected(request);
+      return dshOneShotCompletion(request as Parameters<typeof dshOneShotCompletion>[0], "");
+    },
+    termsGate: deps.termsGate,
+  });
+
+  let working = draft;
+  for (;;) {
+    const step = await delegateTheNextBatch(deriveArgs, working, port, harnessName);
+    if (!step.ok) {
+      deps.io.err(`${step.refusal.message}\n`);
+      return step.refusal.exit;
+    }
+    if (step.line !== "") deps.io.out(`${step.line}\n`);
+    working = step.draft;
+    if (step.completed) return 0;
+  }
+}
+
+/**
+ * F158-FR-008 to F158-FR-010 (T019) — validate the contract strictly, then
+ * (unless `--dry-run`) promote it, then render the launcher into the state
+ * of the repository. Three library calls; each prints what it already
+ * prints, and the verb adds no line of its own. The first non-zero exit
+ * (20 invalid, 23 stale or changed prefix) ends the verb with it.
+ */
+export function validatePromoteRender(
+  deps: OrchestrateDeps,
+  args: Extract<OrchestrateArgs, { feature: string }>,
+  repo: string,
+): number {
+  const slug = slugOf(repo, args.feature);
+  const pipelineId = contractId(repo, (resolveFeatures(repo, [args.feature]) as {
+    featureDirs: readonly string[];
+  }).featureDirs);
+  const file = physicalPathOfLogicalName(repo, contractStateName(pipelineId));
+  const learningMode = String(
+    settingOf(configurationInput(repo), "learning.mode", "merged").value ?? "off",
+  );
+  const learning = buildLearningPort({ root: repo, slug, learningMode });
+  const maxRelaunches = numberSetting(repo, "supervise.maxRelaunches");
+  const wallClockSec = numberSetting(repo, "supervise.wallClockSec");
+  const ceilings =
+    maxRelaunches === undefined && wallClockSec === undefined
+      ? undefined
+      : { maxRelaunches: maxRelaunches ?? 5, wallClockSec: wallClockSec ?? 86_400 };
+
+  const validated = validateContract(
+    {
+      file,
+      root: repo,
+      json: args.json,
+      allowDraft: true,
+      ...(ceilings === undefined ? {} : { ceilings }),
+    },
+    learning,
+  );
+  const validatedExit = written(deps.io, validated, validated.exitCode);
+  if (validatedExit !== 0) return validatedExit;
+  if (args.dryRun) return 0; // `--dry-run` wins: nothing is promoted or rendered.
+
+  const promoted = validateContract(
+    {
+      file,
+      root: repo,
+      json: args.json,
+      promote: true,
+      ...(ceilings === undefined ? {} : { ceilings }),
+    },
+    learning,
+  );
+  const promotedExit = written(deps.io, promoted, promoted.exitCode);
+  if (promotedExit !== 0) return promotedExit;
+
+  const rendered = renderContract(
+    { file, output: launcherPathUnderState(repo, pipelineId), root: repo, json: args.json },
+    learning,
+  );
+  return written(deps.io, rendered, rendered.exitCode);
 }

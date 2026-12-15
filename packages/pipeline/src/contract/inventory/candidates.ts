@@ -214,7 +214,7 @@ export type VerificationDocumentRecord =
       readonly path: string;
       readonly valid_json: true;
       readonly feature: string;
-      readonly phases: Readonly<Record<string, readonly string[]>>;
+      readonly phase_map: Readonly<Record<string, readonly string[]>> | null;
       readonly commands: readonly Record<string, unknown>[];
     }
   | { readonly path: string; readonly valid_json: false; readonly error: string };
@@ -245,9 +245,16 @@ export function verificationDocumentRecord(input: {
     return { path: input.path, valid_json: false, error: "the document is not a record" };
   }
   const record = parsed as Record<string, unknown>;
-  const phases: Record<string, readonly string[]> = {};
-  for (const [key, value] of Object.entries(record.phases ?? {})) {
-    if (Array.isArray(value)) phases[key] = value.map(String);
+  // F158-FR-021 — the schema names the key `phase_map`
+  // (inventory.schema.json, `verification_documents.items.properties`);
+  // `null` where the document holds none.
+  const rawPhases = record.phase_map ?? record.phases;
+  const hasMap = rawPhases !== undefined && rawPhases !== null && typeof rawPhases === "object" && !Array.isArray(rawPhases);
+  const phaseMap: Record<string, readonly string[]> = {};
+  if (hasMap) {
+    for (const [key, value] of Object.entries(rawPhases as Record<string, unknown>)) {
+      if (Array.isArray(value)) phaseMap[key] = value.map(String);
+    }
   }
   const commands = Array.isArray(record.commands)
     ? (record.commands as Record<string, unknown>[])
@@ -256,7 +263,7 @@ export function verificationDocumentRecord(input: {
     path: input.path,
     valid_json: true,
     feature: typeof record.feature === "string" ? record.feature : "",
-    phases,
+    phase_map: hasMap ? phaseMap : null,
     commands,
   };
 }

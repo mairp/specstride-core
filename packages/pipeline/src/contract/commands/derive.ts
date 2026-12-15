@@ -83,6 +83,15 @@ import {
   type JudgmentBatch,
 } from "../judgment/batches.ts";
 import { judgmentItemsOf, type JudgmentItem } from "../judgment/items.ts";
+import {
+  delegateBatch,
+  DELEGATED_ROUTE,
+  DELEGATION_REFUSAL_EXIT_CODE,
+  HARNESS_CONFIG_KEY,
+  type DelegationRefusal,
+  type HarnessNameSource,
+} from "../judgment/delegate.ts";
+import type { HarnessRegistryPort } from "../ports.ts";
 import { DEFAULT_STAGE_KINDS } from "../default-registries.ts";
 import { StageKindRegistry } from "../../kinds/registry.ts";
 import {
@@ -657,6 +666,103 @@ function answerTheBatch(input: DeriveArgs): DeriveResult {
     draft,
     outputPath: input.output,
   };
+}
+
+/* ------------------------------------------------------------------ *
+ * F158-FR-006 — the delegated write of the next batch (feature 158):
+ * one batch delegated to the named harness through the port, written
+ * back after EVERY batch (the exchange's own incremental persistence),
+ * the completion run by this call when the last answer lands.
+ * ------------------------------------------------------------------ */
+
+/** What one delegated batch of the composed verb returns. */
+export type DelegatedBatchStep =
+  | {
+      readonly ok: true;
+      /** The draft with the answers of the batch recorded and WRITTEN. */
+      readonly draft: LaunchContractDraft;
+      /** The batch that was delegated. */
+      readonly batch: JudgmentBatch;
+      /** True when the completion of the draft ran with this batch. */
+      readonly completed: boolean;
+      /** The product line of the batch; empty under the `parity` profile. */
+      readonly line: string;
+    }
+  | { readonly ok: false; readonly refusal: DelegationRefusal };
+
+/**
+ * F158-FR-006 — delegate the NEXT batch of the draft at `input.output` to
+ * the named harness through `harnessPort`. The first call serves the batch
+ * (the draft's `inventory.judgment` is written first, F107-FR-009b); every
+ * later call delegates one batch. On success the draft is written back —
+ * the completion (`runTheCompletion`) when the batch was the last one, the
+ * bare draft otherwise — and the product line of the batch is returned
+ * (`delegated=delegated-harness`; empty under the `parity` profile). On a
+ * refusal nothing further is written and the refusal names the key.
+ */
+export async function delegateTheNextBatch(
+  input: DeriveArgs,
+  draft: LaunchContractDraft,
+  harnessPort: HarnessRegistryPort,
+  harnessName: HarnessNameSource | undefined,
+): Promise<DelegatedBatchStep> {
+  // The refusal shape of an exchange failure: it names the key (F107-FR-011)
+  // and records nothing — the failure of a serve or a write is this
+  // feature's own refusal, as a failed harness's is.
+  const exchangeRefusalOf = (message: string): DelegatedBatchStep => ({
+    ok: false,
+    refusal: {
+      reason: "harness-failed",
+      key: HARNESS_CONFIG_KEY,
+      message,
+      exit: DELEGATION_REFUSAL_EXIT_CODE,
+    },
+  });
+
+  // The FIRST call writes the judgment into the draft and serves its first
+  // batch (F107-FR-009b) — exactly what `--next-batch` does.
+  let working = draft;
+  if (working.inventory.judgment === undefined) {
+    const served = serveNextBatch(input);
+    if (served.draft === undefined) {
+      const line = served.stderr.trim();
+      return exchangeRefusalOf(
+        line === "" ? `cannot serve the first batch of the draft at ${input.output}` : line,
+      );
+    }
+    working = served.draft;
+  }
+
+  const result = await delegateBatch(working, harnessPort, {
+    harnessName,
+    registry: new StageKindRegistry(DEFAULT_STAGE_KINDS, "contract-derive-judgment"),
+    declaredCommands: declaredCommandsOfTheCompletion(input, working),
+  });
+  if (!result.ok) return { ok: false, refusal: result.refusal };
+
+  // The write of the batch: the completion when the last answer landed
+  // (F107-FR-041, the draft and the verification-commands documents), the
+  // bare draft otherwise — the file on disk holds the answers so far.
+  if (result.completed) {
+    const done = runTheCompletion(input, result.draft);
+    if (!done.ok) return exchangeRefusalOf(done.refusal.stderr.trim());
+  } else {
+    const failure = writeExchangeDraft(input.output, result.draft);
+    if (failure !== undefined) return exchangeRefusalOf(failure.stderr.trim());
+  }
+
+  const remaining = openItemsOf(result.draft).length;
+  const line =
+    process.env.SPECSTRIDE_PROFILE === PARITY_PROFILE
+      ? ""
+      : productLine("[SPECSTRIDE-JUDGMENT]", {
+          batch: result.batch.batch,
+          recorded: result.batch.items.length,
+          remaining,
+          state: result.completed ? "completed" : "exchanged",
+          delegated: DELEGATED_ROUTE,
+        });
+  return { ok: true, draft: result.draft, batch: result.batch, completed: result.completed, line };
 }
 
 /**
