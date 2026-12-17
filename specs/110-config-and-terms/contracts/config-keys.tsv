@@ -116,6 +116,13 @@ loop.feedback.groundingDocs	on, off	off	off	N off (snap p)	155	155	confirmed	F E
 loop.feedback.oracle	on, off	off	off	N off (snap p)	155	155	confirmed	F E P U	164
 launch.sliceCheck	on, off	off	off	N off (snap p)	155	155	confirmed	F E P U	165
 commitGate.fixtureExemption	on, off	off	off	N off (snap p)	155	155	confirmed	F E P U	166
+verification.discovery.deferToDocument	on, off	on	off	N off (snap p)	159	159	confirmed	F E P U	167
+verification.gate.attribution	on, off	on	off	N off (snap p)	159	159	confirmed	F E P U	168
+verification.gate.aloneRerunOfOne	on, off	on	off	N off (snap p)	159	159	confirmed	F E P U	169
+verification.feedback.kinds	on, off	on	off	N off (snap p)	159	159	confirmed	F E P U	170
+integrity.taskScope	on, off	on	off	N off (snap p)	159	159	confirmed	F E P U	171
+loop.progress.taskFiles	on, off	on	off	N off (snap p)	159	159	confirmed	F E P U	172
+verification.literal.existingPath	on, off	on	off	N off (snap p)	159	159	confirmed	F E P U	173
 loop.parallel.workers	whole number, 1 to the value of loop.parallel.workersMax	2	not used	N lo (snap t)	142	142	confirmed	F E P U	21
 loop.parallel.workersMax	whole number, at least 1	4	not used	W; P may lower (snap p)	142	100 (ruling P5)	confirmed	F E U; P lowers	130
 loop.parallel.quota_headroom	percent, 1 to 100	70	not used	N lo (snap t)	142	142	confirmed	F E P U	22

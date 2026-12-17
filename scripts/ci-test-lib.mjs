@@ -49,15 +49,65 @@ export function parseArgs(argv) {
 const CAPPED_CONCURRENCY = new Set(["packages/cli", "packages/core"]);
 
 /**
- * The executable and the argument list the serial loop builds for a workspace:
- * the tests/isolate.ts prefix when that file exists, `--test`, then the files.
- * A workspace in `CAPPED_CONCURRENCY` runs its files two at a time.
+ * F159-FR-019 — the ALONE lane. These files start and signal real process
+ * groups, trap signals or hold timing windows that the runner's own
+ * concurrency disturbs even two files at a time; each of them runs one at a
+ * time, in its own `node --test` invocation with `--test-concurrency=1`,
+ * AFTER the workspace's other files. The list is sorted, and every entry is
+ * a real file of the repository.
+ */
+export const ALONE_FILES = [
+  "packages/cli/test/engine/group-run.test.ts",
+  "packages/cli/test/engine/host-hold-154.test.ts",
+  "packages/cli/test/engine/loop-speed-limit-gate.test.ts",
+  "packages/cli/test/engine/loop-speed-limit-micro.test.ts",
+  "packages/cli/test/engine/loop-speed-limit-service.test.ts",
+  "packages/cli/test/engine/parallel-attempt.test.ts",
+  "packages/cli/test/engine/parallel-group.test.ts",
+  "packages/cli/test/engine/parallel-replay-23-154.test.ts",
+  "packages/cli/test/engine/parallel-resume.test.ts",
+  "packages/cli/test/engine/parallel-stop.test.ts",
+  "packages/cli/test/engine/parallel-unit-of-approval-154.test.ts",
+  "packages/cli/test/engine/parallel-worker-check-154.test.ts",
+  "packages/cli/test/engine/parallel-worker-check-leak-154.test.ts",
+  "packages/cli/test/engine/pass-guard.test.ts",
+  "packages/cli/test/engine/stop-lock-owner-fallback.test.ts",
+  "packages/cli/test/engine/stop-mount.test.ts",
+  "packages/cli/test/engine/worker-supervisor.test.ts",
+];
+
+const ALONE_FILE_SET = new Set(ALONE_FILES);
+
+/**
+ * The executable and the argument lists the serial loop builds for a
+ * workspace: the tests/isolate.ts prefix when that file exists, `--test`, then
+ * the files. A workspace in `CAPPED_CONCURRENCY` runs its files two at a
+ * time. A workspace whose file list carries files of `ALONE_FILES` yields a
+ * SECOND argument list for them alone, one at a time
+ * (`--test-concurrency=1`), to run after the workspace's other files; the
+ * alone files are left out of the first list. Where every file of the
+ * workspace is an alone file, the one argument list is the alone list.
+ * `file` and `args` are the FIRST command; `more` holds the rest, and is
+ * empty where there is no alone lane.
  */
 export function commandOf(root, workspace, files) {
   const isolate = join(root, "tests/isolate.ts");
   const prefix = existsSync(isolate) ? [isolate, process.execPath] : [];
   const concurrency = CAPPED_CONCURRENCY.has(workspace) ? ["--test-concurrency=2"] : [];
-  return { file: process.execPath, args: [...prefix, "--test", ...concurrency, ...files] };
+  const alone = files.filter((file) => ALONE_FILE_SET.has(join(workspace, file)));
+  const others = files.filter((file) => !ALONE_FILE_SET.has(join(workspace, file)));
+  const commands = [];
+  if (others.length > 0 || alone.length === 0) {
+    commands.push({ file: process.execPath, args: [...prefix, "--test", ...concurrency, ...others] });
+  }
+  if (alone.length > 0) {
+    commands.push({
+      file: process.execPath,
+      args: [...prefix, "--test", "--test-concurrency=1", ...alone],
+    });
+  }
+  const [first, ...rest] = commands;
+  return { file: first.file, args: first.args, more: rest };
 }
 
 /**
@@ -88,11 +138,17 @@ function collect(stream, cap, onOver) {
   };
 }
 
-function runOneWithCap(root, workspace, files, cap, onCommand) {
+/**
+ * Run ONE `node --test` invocation of a workspace run: its streams collected
+ * up to `cap` bytes, the whole process group ended the moment the cap is
+ * crossed (the result does not wait for `close`, which a killed group's
+ * pipes may delay — 153 phase 19 attempt 3). Resolves with the folded
+ * {status, stdout, stderr, signal} of that invocation.
+ */
+function runOneCommand(root, workspace, cap, onCommandOnce, file, args) {
   return new Promise((resolve) => {
     const cwd = join(root, workspace);
-    const { file, args } = commandOf(root, workspace, files);
-    if (onCommand !== undefined) onCommand({ file, args, cwd });
+    if (onCommandOnce !== undefined) onCommandOnce({ file, args, cwd });
     // The child leads its own process group, so the kill below reaches the
     // grandchildren of the tests/isolate.ts prefix (unshare forks one), which
     // hold the pipes open: killing only the direct child would leave `close`
@@ -104,10 +160,6 @@ function runOneWithCap(root, workspace, files, cap, onCommand) {
       detached: true,
     });
     let ended = false;
-    // Crossed the cap: end the whole process group now and resolve — the
-    // result does not wait for `close`, which a killed group's pipes may
-    // delay (153 phase 19 attempt 3: the SIGKILL waited for stream `end`,
-    // so a child that never exits kept running past the cap).
     const endAtCap = () => {
       if (ended) return;
       ended = true;
@@ -123,8 +175,6 @@ function runOneWithCap(root, workspace, files, cap, onCommand) {
         }
       }
       resolve({
-        workspace,
-        files: files.length,
         status: 1,
         stdout: stdout.text(),
         stderr: `output exceeded ${cap} bytes\n`,
@@ -138,8 +188,6 @@ function runOneWithCap(root, workspace, files, cap, onCommand) {
       ended = true;
       const over = stdout.over || stderr.over;
       resolve({
-        workspace,
-        files: files.length,
         status: over ? 1 : code === null ? (signal === null ? 1 : null) : code,
         stdout: stdout.text(),
         stderr: over ? `output exceeded ${cap} bytes\n` : stderr.text(),
@@ -147,6 +195,38 @@ function runOneWithCap(root, workspace, files, cap, onCommand) {
       });
     });
   });
+}
+
+/**
+ * Run one workspace: every argument list `commandOf` built for it — the
+ * workspace's other files first, then its `ALONE_FILES` lane one at a time —
+ * with cwd the workspace, standard input ignored, each stream collected up to
+ * `cap` bytes; beyond the cap that invocation is ended and the run resolves
+ * with a non-zero status. The standard outputs of the invocations are
+ * concatenated in order, so the reported `not ok` lines of a workspace with
+ * an alone lane still fold into ONE reported line. The status is the first
+ * non-zero status among the invocations, and null only where every
+ * invocation ended without a status. Resolves with
+ * {workspace, files, status, stdout, stderr}.
+ */
+async function runOneWithCap(root, workspace, files, cap, onCommand) {
+  const { file, args, more } = commandOf(root, workspace, files);
+  const commands = [{ file, args }, ...more];
+  let onCommandOnce = onCommand;
+  let status = null;
+  let stdoutText = "";
+  let stderrText = "";
+  for (const one of commands) {
+    const result = await runOneCommand(root, workspace, cap, onCommandOnce, one.file, one.args);
+    onCommandOnce = undefined;
+    if (result.status !== 0 && result.status !== null) status = result.status;
+    else if (status === null) status = result.status;
+    stdoutText += result.stdout;
+    stderrText += result.stderr;
+    // Over the cap the invocation was already ended: the run stops there.
+    if (/output exceeded/.test(result.stderr)) break;
+  }
+  return { workspace, files: files.length, status, stdout: stdoutText, stderr: stderrText };
 }
 
 /**

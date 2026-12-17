@@ -190,12 +190,21 @@ test(
     installStub(plainStubWithAt());
     const home = process.env.HOME ?? "";
     const root = userStateRoot({ home, workspaceRealPath: fixture.work, workspaceId: "" });
-    const resetAt = new Date(Date.now() + 1_500).toISOString();
+    // The horizon is at least sixty seconds (F159-FR-016): no boot latency
+    // under load may expire the hold before the pass reads it. The record is
+    // shortened once the pause is observed — the engine has read the hold by
+    // then, and its wait runs to the horizon it read.
+    const resetAt = new Date(Date.now() + 60_000).toISOString();
     // A hold from a PREVIOUS process of the same account (this pid stands for
     // it; scenario 3 covers the dead writer).
     writeHold(root, "default", resetAt, { pid: process.pid, runId: "run-previous" });
     try {
-      const code = await fixture.run();
+      const code = await runWithTheRecordShortened(fixture, () => {
+        writeHold(root, "default", new Date(Date.parse(resetAt) - 1).toISOString(), {
+          pid: process.pid,
+          runId: "run-previous",
+        });
+      });
       assert.equal(code, 0, "the run did not complete once the hold's reset passed");
       const events = fixture.events();
       const paused = events.filter((event) => event.type === "run.paused");
@@ -250,12 +259,19 @@ test(
     installStub(plainStubWithAt());
     const home = process.env.HOME ?? "";
     const root = userStateRoot({ home, workspaceRealPath: fixture.work, workspaceId: "" });
-    const resetAt = new Date(Date.now() + 1_500).toISOString();
+    // The same sixty-second horizon (F159-FR-016), shortened once the pause
+    // is observed: the dead writer's record is moved into the past after the
+    // engine has read it, and the assertions read the record as it then
+    // stands.
+    let resetAt = new Date(Date.now() + 60_000).toISOString();
     // The dead writer: a process that exits at once, leaving its pid behind.
     const dead = spawnSync2(spawn);
     writeHold(root, "default", resetAt, { pid: dead, runId: "run-dead-writer" });
     try {
-      const code = await fixture.run();
+      const code = await runWithTheRecordShortened(fixture, root, resetAt, () => {
+        resetAt = new Date(Date.now() - 1).toISOString();
+        writeHold(root, "default", resetAt, { pid: dead, runId: "run-dead-writer" });
+      });
       assert.equal(code, 0, "the run did not complete once the hold's reset passed");
       const prompts = fixture.prompts() as readonly { role: string; at?: string }[];
       const firstAt =
@@ -283,6 +299,105 @@ test(
     }
   },
 );
+
+test(
+  "an expired hold lets the run proceed at once, with one line on the engine's stream",
+  { timeout: 120_000 },
+  async () => {
+    const { writeHold, readHold } =
+      await import("../../../../packages/runtime/src/limits/hold-record.ts");
+    const { userStateRoot } = await import("@specstride/contracts/ids/roots");
+    const fixture = fixture154();
+    process.env.SPECSTRIDE_HOST_LIMITS = "on";
+    installStub(plainStubWithAt());
+    const home = process.env.HOME ?? "";
+    const root = userStateRoot({ home, workspaceRealPath: fixture.work, workspaceId: "" });
+    // The hold is already expired when the run reads it: its reset is in the
+    // past, its writer (this process) lives, and only the expiry may let the
+    // run through (F159-FR-016).
+    const resetAt = new Date(Date.now() - 5_000).toISOString();
+    writeHold(root, "default", resetAt, { pid: process.pid, runId: "run-expired" });
+    // The engine writes on its own stream (process.stdout): captured here
+    // while the run proceeds.
+    const lines: string[] = [];
+    const original = process.stdout.write.bind(process.stdout);
+    const write = ((chunk: unknown): boolean => {
+      lines.push(String(chunk));
+      return true;
+    }) as typeof process.stdout.write;
+    try {
+      process.stdout.write = write;
+      const began = Date.now();
+      const code = await fixture.run();
+      const elapsedMs = Date.now() - began;
+      assert.equal(code, 0, "the run did not complete past the expired hold");
+      // One data line, exactly once, naming the account and the reset.
+      const said = lines.filter((line) => /^hold expired before the pass: /.test(line));
+      assert.equal(said.length, 1, `the expired hold said it ${said.length} times`);
+      assert.equal(
+        said[0],
+        `hold expired before the pass: default ${resetAt}\n`,
+        "the line does not name the account and the hold's reset",
+      );
+      // No pause opened and no model was held back: the run proceeded at once.
+      const events = fixture.events();
+      assert.equal(
+        events.filter((event) => event.type === "run.paused").length,
+        0,
+        "the expired hold opened a pause",
+      );
+      assert.equal(
+        events.filter((event) => event.type === "run.resumed").length,
+        0,
+        "the expired hold recorded a resume",
+      );
+      const prompts = fixture.prompts() as readonly { role: string; at?: string }[];
+      assert.ok(prompts.length >= 1, "the run asked no model at all");
+      const firstAt =
+        prompts[0]?.["at"] !== undefined ? Date.parse(String(prompts[0]["at"])) : Number.NaN;
+      assert.ok(
+        !Number.isNaN(firstAt) && firstAt >= Date.parse(resetAt) - 250,
+        "the first prompt waited past an already expired hold",
+      );
+      assert.ok(elapsedMs < 30_000, "the run lingered on an already expired hold");
+      // The hold record still stands: ignored, never reclaimed early.
+      const hold = readHold(root, "default");
+      assert.ok(hold !== null, "the expired hold record was removed");
+      assert.equal(hold?.["resetAt"], resetAt, "the hold record changed");
+    } finally {
+      process.stdout.write = original;
+      fixture.restore();
+      rmSync(join(holdsRootOf(home)), { recursive: true, force: true });
+    }
+  },
+);
+
+/**
+ * Run the engine once, and shorten the hold record once the pause is
+ * observed (F159-FR-016): the wait's `run.paused` event proves the pass has
+ * read the hold, so the horizon has done its work and the record may be
+ * moved into the past. `shorten` runs at that moment and may rewrite the
+ * record and the test's own copy of its reset. The engine's assertions are
+ * untouched: its wait runs to the horizon it read.
+ */
+async function runWithTheRecordShortened(
+  fixture: ReturnType<typeof fixture154>,
+  shorten: () => void,
+): Promise<number> {
+  const run = fixture.run();
+  const watcher = (async () => {
+    for (;;) {
+      if (fixture.events().some((event) => event.type === "run.paused")) break;
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    }
+    shorten();
+  })().catch(() => undefined);
+  try {
+    return await run;
+  } finally {
+    await watcher;
+  }
+}
 
 /** A pid of a process that has already exited. */
 function spawnSync2(spawn: typeof import("node:child_process").spawn): number {

@@ -194,6 +194,13 @@ Values of `roles.proposer.timeoutSec` and the other numeric defaults are those o
 | `loop.feedback.oracle` | on, off | off | F E P U | N `off` | p | 155. Row 164; off. The declared oracle and its hash (F155-FR-055) |
 | `launch.sliceCheck` | on, off | off | F E P U | N `off` | p | 155. Row 165; off. Refuses on until CQ-155-07's finding ids are answered |
 | `commitGate.fixtureExemption` | on, off | off | F E P U | N `off` | p | 155. Row 166; off. Refuses on until CQ-155-08's form is answered |
+| `verification.discovery.deferToDocument` | on, off | on | F E P U | N `off` | p | 159. Row 167; off. The gate's command source where a verification-commands document is loaded (F159-FR-001); the document opts back in with `"discovery": "all"` |
+| `verification.gate.attribution` | on, off | on | F E P U | N `off` | p | 159. Row 168; off. The attribution of a failing gate command (F159-FR-004) |
+| `verification.gate.aloneRerunOfOne` | on, off | on | F E P U | N `off` | p | 159. Row 169; off. The rerun of a failed batch of one (F159-FR-005) |
+| `verification.feedback.kinds` | on, off | on | F E P U | N `off` | p | 159. Row 170; off. The preamble kinds of the gate's feedback (F159-FR-007) |
+| `integrity.taskScope` | on, off | on | F E P U | N `off` | p | 159. Row 171; off. The task-named path set of the out-of-scope scan (F159-FR-010) |
+| `loop.progress.taskFiles` | on, off | on | F E P U | N `off` | p | 159. Row 172; off. Progress read from the files a task names (F159-FR-013) |
+| `verification.literal.existingPath` | on, off | on | F E P U | N `off` | p | 159. Row 173; off. A back-ticked span declares a command only where its token names an existing file (F159-FR-023) |
 | `loop.parallel.workers` | whole number, 1 to the value of `loop.parallel.workersMax` | 2 | F E P U | N `lo` | t | 142. Row 21; not used. A value above `loop.parallel.workersMax` is a configuration error |
 | `loop.parallel.workersMax` | whole number, at least 1 | 4 | F E U; P lowers | W; P may lower | p | 142. Row 130; not used. The project file may lower it and never raise it (F110-FR-019) |
 | `loop.parallel.quota_headroom` | percent, 1 to 100 | 70 | F E P U | N `lo` | t | 142. Row 22; not used |

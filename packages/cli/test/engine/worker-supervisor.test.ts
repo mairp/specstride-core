@@ -45,6 +45,7 @@ import {
   startSupervisedWorker,
   startWorkerGuard,
   startWorkerWatchdog,
+  processIsGone,
   stopTheWorker,
   workerSignalSender,
   writeWorkerGuardScript,
@@ -440,6 +441,13 @@ test("the ladder escalates a SIGTERM-ignoring worker to the kill", async () => {
     assert.equal(stop.reached, "kill", "the kill rung was reached");
     assert.deepEqual(stop.refusals, [], "the sender never refused a proven worker");
     assert.ok(await gone(worker.pid), "the stubborn worker was ended by the ladder");
+    // F159-FR-017 — the ladder settles after the kill: once it resolves, the
+    // worker is OBSERVED gone (a zombie counted as gone), not merely signalled.
+    assert.equal(
+      processIsGone(worker.pid),
+      true,
+      "stopTheWorker resolved with the worker not yet observed gone",
+    );
   } finally {
     await worker.end();
     rmSync(worker.dir, { recursive: true, force: true });

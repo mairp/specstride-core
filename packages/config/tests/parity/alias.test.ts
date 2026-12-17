@@ -58,6 +58,70 @@ import {
 } from "../../tools/alias-table-gen.ts";
 import { referenceHalfFor } from "./oracle.ts";
 
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+/**
+ * T007 — the seven keys of feature 159 (F159-FR-025), pinned in data. Each key
+ * is a row of `packages/config/data/config-keys-sources.json` with the owner
+ * feature 159 and no override under parity, and a row of annex X §X.7 whose
+ * "Under `parity`" column reads off — the key exists with the behaviour built,
+ * and the parity profile leaves it at its default.
+ */
+const REPO = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..");
+const SOURCES_PATH = join(REPO, "packages", "config", "data", "config-keys-sources.json");
+const ANNEX_PATH = join(REPO, "specs", "100-specstride", "annexes", "X-cross-layer.md");
+
+/** The seven keys of feature 159, with their annex row number and DV tag. */
+const KEYS_OF_159 = [
+  { key: "verification.discovery.deferToDocument", row: 167, dv: "DV-159-01" },
+  { key: "verification.gate.attribution", row: 168, dv: "DV-159-02" },
+  { key: "verification.gate.aloneRerunOfOne", row: 169, dv: "DV-159-02" },
+  { key: "verification.feedback.kinds", row: 170, dv: "DV-159-03" },
+  { key: "integrity.taskScope", row: 171, dv: "DV-159-04" },
+  { key: "loop.progress.taskFiles", row: 172, dv: "DV-159-05" },
+  { key: "verification.literal.existingPath", row: 173, dv: "DV-159-08" },
+] as const;
+
+describe("T007 — the seven keys of feature 159 are declared (F159-FR-025)", () => {
+  const sources = JSON.parse(readFileSync(SOURCES_PATH, "utf8")) as {
+    rows: { key: string; proposed_by: string; confirmed_or_corrected: string; value_under_parity_override: string }[];
+  };
+  const annex = readFileSync(ANNEX_PATH, "utf8");
+
+  it("the sources table holds 305 rows — 298 before T007 and the seven of 159", () => {
+    assert.equal(sources.rows.length, 305, "298 rows through feature 155, plus seven of 159");
+  });
+
+  it("each of the seven keys is a row of the sources table, owner 159, no parity override", () => {
+    for (const { key } of KEYS_OF_159) {
+      const row = sources.rows.find((r) => r.key === key);
+      assert.notEqual(row, undefined, `${key} is a row of config-keys-sources.json`);
+      assert.equal(row?.proposed_by, "159", `${key}: the owner feature is 159`);
+      assert.equal(row?.confirmed_or_corrected, "confirmed", `${key}: confirmed`);
+      assert.equal(row?.value_under_parity_override, "", `${key}: the parity column is not overridden`);
+    }
+  });
+
+  it("each of the seven keys is a row 167 to 173 of annex X §X.7, default on, parity off, owner 159, DV ruled", () => {
+    for (const { key, row, dv } of KEYS_OF_159) {
+      const line = annex
+        .split("\n")
+        .find((l) => new RegExp(`^\\|\\s*${row}\\s+\\|`).test(l) && l.includes(`\`${key}\``));
+      assert.notEqual(line, undefined, `row ${row} of §X.7 names ${key}`);
+      const cells = (line ?? "").split("|").map((c) => c.trim());
+      // cells[0] is empty before the first `|`; the row number, the behaviour,
+      // the key, the default, the value under parity, the owner, the DV.
+      assert.match(cells[4] ?? "", /^on\b/, `row ${row}: the default is on`);
+      assert.match(cells[5] ?? "", /^off\b/, `row ${row}: the value under parity is off`);
+      assert.equal(cells[6], "159", `row ${row}: the owner is 159`);
+      assert.ok(cells[7]?.includes(dv), `row ${row}: carries ${dv}`);
+    }
+  });
+});
+
+
 /** The fixture families of PT-110-alias-* (`tasks.md`, T021). */
 const FAMILIES = ["FX-01", "FX-13", "FX-14"] as const;
 

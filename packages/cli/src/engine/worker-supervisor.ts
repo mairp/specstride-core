@@ -205,6 +205,16 @@ export function workerSignalSender(
 /** The default SIGTERM-to-SIGKILL grace of a worker's ladder, in ms. */
 export const WORKER_KILL_GRACE_MS_DEFAULT = 5_000;
 
+/**
+ * F159-FR-017 — how long the ladder, after its kill rung, waits for the
+ * worker to be OBSERVED gone (`processIsGone`, a zombie counted as gone),
+ * polling on a 50 ms cadence. The send of the signal is not the end of the
+ * stop: a pid that lingers after SIGKILL — slow reaping among the hosts —
+ * keeps its pid, and the group runner's classification of an ended worker
+ * waits for this settle before it reads the pid.
+ */
+export const KILL_SETTLE_MS = 2_000;
+
 /** What the ladder did to one worker. */
 export type WorkerStop = {
   /** Where the ladder stopped: the polite rung sufficed, the kill went out, or the handle took over. */
@@ -278,6 +288,15 @@ export async function stopTheWorker(input: {
     refusals.push(kill);
     input.endTheChild?.("SIGKILL");
     return Object.freeze({ reached: "handle" as const, refusals: Object.freeze(refusals) });
+  }
+  // F159-FR-017 — after the kill, settle until the worker is observed gone
+  // (a zombie counted as gone, the state the guard and the group runner read):
+  // the ladder's answer follows the settled state, not the send.
+  const settleBegan = Date.now();
+  for (;;) {
+    if (processIsGone(input.target.pid)) break;
+    if (Date.now() - settleBegan >= KILL_SETTLE_MS) break;
+    await settle(50);
   }
   return Object.freeze({ reached: "kill" as const, refusals: Object.freeze(refusals) });
 }
