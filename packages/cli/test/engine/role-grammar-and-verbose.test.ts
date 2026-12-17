@@ -12,7 +12,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { criticOf } from "../../src/engine/run-feature.ts";
-import { ENGINE_FLAGS_WITHOUT_VALUE, parseEngineArgs } from "../../src/router/engine-args.ts";
+import {
+  ENGINE_FLAGS_WITHOUT_VALUE,
+  engineUsageText,
+  parseEngineArgs,
+} from "../../src/router/engine-args.ts";
+import { DEFAULT_USAGE_LIMIT } from "../../src/router/usage.ts";
 
 test("criticOf: the dsh-prefixed form names the model", () => {
   assert.deepEqual(criticOf("dsh:zai/glm-5.3-flash"), { dshModel: "zai/glm-5.3-flash" });
@@ -42,4 +47,33 @@ test("the engine call accepts --verbose (the stack escape hatch of exit.ts)", ()
     kind: "launch",
     workdir: "/tmp/x",
   });
+});
+
+test("the engine call accepts --live and --no-live (F159-FR-020, PT-159-021)", () => {
+  assert.ok(ENGINE_FLAGS_WITHOUT_VALUE.includes("--live"));
+  assert.ok(ENGINE_FLAGS_WITHOUT_VALUE.includes("--no-live"));
+  assert.deepEqual(parseEngineArgs(["--live"]), { kind: "launch", workdir: undefined });
+  assert.deepEqual(parseEngineArgs(["--no-live"]), { kind: "launch", workdir: undefined });
+  assert.deepEqual(parseEngineArgs(["-w", "/tmp/x", "--live", "--no-live"]), {
+    kind: "launch",
+    workdir: "/tmp/x",
+  });
+  // Consumed and recorded nowhere: the plan carries no trace of either flag.
+  const inline = parseEngineArgs(["--live", "--no-live", "--new-run"]);
+  assert.deepEqual(inline, { kind: "launch", workdir: undefined });
+});
+
+test("the engine call still refuses an unknown flag beside the new ones", () => {
+  const plan = parseEngineArgs(["--live", "--bogus"]);
+  assert.deepEqual(plan, { kind: "unknown", arg: "--bogus" });
+});
+
+test("the usage line of `run` carries --live and --no-live (F159-FR-020)", () => {
+  const usage = engineUsageText();
+  assert.match(usage, /\[--detach\] \[--new-run\] \[--reset-counts\] \[--verbose\] \[--live\] \[--no-live\]/);
+});
+
+test("the usage of `run` stays within the byte budget (CT-159-004, F159-FR-020)", () => {
+  const bytes = Buffer.byteLength(engineUsageText(), "utf8");
+  assert.ok(bytes <= DEFAULT_USAGE_LIMIT, `run usage is ${bytes} bytes, over ${DEFAULT_USAGE_LIMIT}`);
 });

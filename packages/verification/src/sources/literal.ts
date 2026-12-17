@@ -26,6 +26,8 @@ import type {
   SpecPhase,
   SpecSource,
 } from "@specstride/contracts/records/canonical-spec-model";
+import { existsSync } from "node:fs";
+import { isAbsolute, resolve } from "node:path";
 import { pythonJson, stableId } from "../plan/hash.ts";
 import { DEFAULT_DECLARED_KIND, type PlanCommand } from "../plan/record.ts";
 import { TOOLCHAINS } from "./discovery.ts";
@@ -279,10 +281,27 @@ const TOOL_EXECUTABLES: ReadonlySet<string> = Object.freeze(
   ]),
 );
 
-/** A path-like executable: the script a task line runs directly. */
-function executableIsPathLike(first: string): boolean {
+/**
+ * A path-like executable: the script a task line runs directly.
+ *
+ * F159-FR-023 — where the rule `verification.literal.existingPath` is in
+ * force (its default), a path-like token declares only where it NAMES AN
+ * EXISTING FILE: absolute, or relative to the repository root the source
+ * already receives. A token that names none — a quoted error message like
+ * `/inventory/verification_documents/0: must NOT have additional properties`
+ * — is prose, not a declaration: no command and no blocker. The known-tool
+ * words keep their rule and never reach this check.
+ */
+function executableIsPathLike(
+  first: string,
+  repositoryRoot: string,
+  existenceIsTheRule: boolean,
+): boolean {
   if (/[\s"'`(){}=<>|;&$#*?!]/.test(first)) return false;
-  return first.includes("/") || /\.(ts|mjs|js|sh)$/.test(first);
+  if (!first.includes("/") && !/\.(ts|mjs|js|sh)$/.test(first)) return false;
+  if (!existenceIsTheRule) return true;
+  const candidate = isAbsolute(first) ? first : resolve(repositoryRoot, first);
+  return existsSync(candidate);
 }
 
 /**
@@ -313,7 +332,15 @@ function executableIsPathLike(first: string): boolean {
 export function readLiteralSource(input: {
   readonly model: CanonicalSpecModel;
   readonly repositoryRoot: string;
+  /**
+   * F159-FR-023 — the key `verification.literal.existingPath` (row 173 of
+   * annex X §X.7): ON by default and OFF under the `parity` profile. Where
+   * it is off, a path-like executable declares without the existence check,
+   * exactly as before this feature. `undefined` reads as on (the default).
+   */
+  readonly existingPathIsTheRule?: boolean | undefined;
 }): SourceContribution {
+  const existingPathIsTheRule = input.existingPathIsTheRule !== false;
   const file = fileOfTheDeclarations(input.model);
   const commands: PlanCommand[] = [];
   const blockers: Blocker[] = [];
@@ -331,7 +358,12 @@ export function readLiteralSource(input: {
         const text = declaration.text;
         if (!/\s/.test(text)) continue;
         const first = text.split(/\s+/)[0] ?? "";
-        if (!TOOL_EXECUTABLES.has(first) && !executableIsPathLike(first)) continue;
+        if (
+          !TOOL_EXECUTABLES.has(first) &&
+          !executableIsPathLike(first, input.repositoryRoot, existingPathIsTheRule)
+        ) {
+          continue;
+        }
         // A template of commands (`counter-<x>.txt`) is never declared: the
         // instances would be a guess (F105-FR-015).
         if (/<[A-Za-z][A-Za-z0-9_-]*>/.test(text)) continue;

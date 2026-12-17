@@ -95,3 +95,18 @@ test("--next-batch and --answer load the draft named by its logical name", () =>
     rmSync(repo, { recursive: true, force: true });
   }
 });
+
+/* F159-FR-022 — the routed flag works the same through `--repo`: the
+ * selectors are refused without `--comment` (F107-FR-035, exit 2), and the
+ * refusal names both flags. */
+test("--comment-selects without --comment is refused through --repo too", () => {
+  const repo = repository();
+  try {
+    const refused = run(repo, ["--repo", repo, "--comment-selects", "learning=suggest"]);
+    assert.equal(refused.exit, 2);
+    assert.match(refused.text, /--comment-selects/);
+    assert.match(refused.text, /--comment/);
+  } finally {
+    rmSync(repo, { recursive: true, force: true });
+  }
+});

@@ -52,6 +52,7 @@ import {
   fsyncSync,
 } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
+import { deriveLearningBlock, type LearningMode } from "@specstride/learning";
 
 /** The schema id of a launch contract (F107-FR-005). */
 export const LAUNCH_CONTRACT_SCHEMA = "specstride.launch-contract/1" as const;
@@ -488,13 +489,33 @@ export type DeriveOptions = {
   readonly feature: readonly string[];
   readonly output: string;
   readonly comment?: string;
+  /**
+   * F159-FR-022 — the options the comment selected (`--comment-selects`,
+   * repeatable, refused without `--comment`, F107-FR-035): one entry per
+   * named option, with the option and the value in force, recorded under
+   * `configuration.comment.changed`.
+   */
+  readonly commentSelects?: readonly string[];
+  /**
+   * F159-FR-022 — the learning mode (`--learning-mode`, one of off, suggest,
+   * apply, as the stranded builder already refused) reaching the pipeline:
+   * the mode of the learning block the contract carries.
+   */
+  readonly learningMode?: string;
+  /** F159-FR-022 — the decisions log (`--applied-file`) the block binds. */
+  readonly appliedFile?: string;
 };
 
 /** The draft launch contract of the features in scope. */
 export function buildContract(
   root: string,
   features: readonly string[],
-  options: { readonly comment?: string } = {},
+  options: {
+    readonly comment?: string;
+    readonly commentSelects?: readonly string[];
+    readonly learningMode?: string;
+    readonly appliedFile?: string;
+  } = {},
 ): Record<string, unknown> {
   const sources: Record<string, unknown>[] = [];
   const allTasks: TaskRecord[] = [];
@@ -580,8 +601,40 @@ export function buildContract(
     verification: { mode: verificationMode(declaredCommands).mode },
   };
   // The hash of the comment is recorded before anything of the repository is
-  // printed, so the comment is bound first (F107-FR-034).
-  if (options.comment !== undefined) configuration["comment"] = contentHash(options.comment);
+  // printed, so the comment is bound first (F107-FR-034). F107-FR-035 and
+  // F159-FR-022 — what the comment changed is recorded beside it: one entry
+  // per named option of `--comment-selects`, with the option and the value
+  // in force.
+  if (options.comment !== undefined) {
+    const valueInForce = (option: string): unknown => {
+      if (option === "features") return features.map((one) => relativeOrAbsolute(one, root));
+      if (option === "learning") return options.learningMode ?? "off";
+      return null;
+    };
+    configuration["comment"] = {
+      hash: contentHash(options.comment),
+      changed: (options.commentSelects ?? []).map((option) => ({
+        option,
+        value: valueInForce(option),
+      })),
+    };
+  }
+  // F159-FR-022 — the file and learning flags reach the pipeline: the block
+  // `configuration.learning` binds the decisions log the call named with
+  // `--applied-file`, with the mode the call named with `--learning-mode`.
+  if (options.appliedFile !== undefined || options.learningMode !== undefined) {
+    const slug = (features[0] ?? "").split("/").filter((part) => part !== "").pop() ?? "";
+    if (options.appliedFile !== undefined && existsSync(options.appliedFile) && slug !== "") {
+      const block = deriveLearningBlock({
+        ...(options.learningMode !== undefined
+          ? { mode: options.learningMode as LearningMode }
+          : {}),
+        decisionsFile: options.appliedFile,
+        slug,
+      });
+      if (block !== null) configuration["learning"] = block;
+    }
+  }
 
   return {
     schema: LAUNCH_CONTRACT_SCHEMA,
@@ -654,6 +707,9 @@ export function derive(options: DeriveOptions): string {
   const features = resolveFeatures(root, options.feature);
   const contract = buildContract(root, features, {
     ...(options.comment === undefined ? {} : { comment: options.comment }),
+    ...(options.commentSelects === undefined ? {} : { commentSelects: options.commentSelects }),
+    ...(options.learningMode === undefined ? {} : { learningMode: options.learningMode }),
+    ...(options.appliedFile === undefined ? {} : { appliedFile: options.appliedFile }),
   });
   const rendered = renderContract(contract);
   if (options.output === "-") process.stdout.write(rendered);
@@ -667,6 +723,9 @@ export function parseDeriveArguments(argv: readonly string[]): DeriveOptions {
   const feature: string[] = [];
   let output = "-";
   let comment: string | undefined;
+  const commentSelects: string[] = [];
+  let learningMode: string | undefined;
+  let appliedFile: string | undefined;
   for (let at = 0; at < argv.length; at += 1) {
     const name = argv[at] as string;
     const value = (): string => {
@@ -679,13 +738,22 @@ export function parseDeriveArguments(argv: readonly string[]): DeriveOptions {
     else if (name === "--feature") feature.push(value());
     else if (name === "--output") output = value();
     else if (name === "--comment") comment = value();
-    else if (name === "--learning-mode") {
+    else if (name === "--comment-selects") {
+      const option = value();
+      if (option !== undefined) commentSelects.push(option);
+    } else if (name === "--learning-mode") {
       const mode = value();
       if (!["off", "suggest", "apply"].includes(mode)) {
         throw new DeriveError(`--learning-mode is one of off, suggest, apply: ${mode}`);
       }
-    } else if (name === "--applied-file") value();
-    else throw new DeriveError(`unknown option: ${name}`);
+      learningMode = mode;
+    } else if (name === "--applied-file") {
+      const file = value();
+      if (file !== undefined) appliedFile = file;
+    } else throw new DeriveError(`unknown option: ${name}`);
+  }
+  if (commentSelects.length > 0 && comment === undefined) {
+    throw new DeriveError("--comment-selects requires --comment (F107-FR-035)");
   }
   if (repo === undefined) throw new DeriveError("--repo is required");
   return Object.freeze({
@@ -693,6 +761,9 @@ export function parseDeriveArguments(argv: readonly string[]): DeriveOptions {
     feature: Object.freeze(feature),
     output,
     ...(comment === undefined ? {} : { comment }),
+    ...(commentSelects.length === 0 ? {} : { commentSelects: Object.freeze(commentSelects) }),
+    ...(learningMode === undefined ? {} : { learningMode }),
+    ...(appliedFile === undefined ? {} : { appliedFile }),
   });
 }
 

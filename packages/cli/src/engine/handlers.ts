@@ -23,6 +23,12 @@ import {
   launcherPathUnderState,
 } from "../../../pipeline/src/contract/commands/render.ts";
 import { derive } from "../../../pipeline/src/contract/commands/derive.ts";
+import type { LearningBindingRulesPort } from "../../../pipeline/src/contract/ports.ts";
+import {
+  deriveLearningBlock,
+  validateLearningBinding,
+  type LearningMode,
+} from "@specstride/learning";
 import {
   loopConfigurationOf,
   rejectionsConfigurationOf,
@@ -486,6 +492,12 @@ export function contractDeriveHandler(argv: readonly string[], io: RouteIo): num
   let answer:
     | { readonly draft: string; readonly batch: string; readonly choices: readonly string[] }
     | undefined;
+  // F159-FR-022 — the three flags the routed derive reads: the options the
+  // comment selected (repeatable, refused without `--comment`, F107-FR-035),
+  // the learning mode, and the decisions log the block binds.
+  const commentSelects: string[] = [];
+  let learningMode: string | undefined;
+  let appliedFile: string | undefined;
   for (let at = 0; at < argv.length; at++) {
     const arg = argv[at];
     if (arg === "--next-batch") {
@@ -522,6 +534,27 @@ export function contractDeriveHandler(argv: readonly string[], io: RouteIo): num
       if (comment === undefined) return 2;
       continue;
     }
+    if (arg === "--comment-selects") {
+      const option = valueOf(arg);
+      if (option === undefined) return 2;
+      commentSelects.push(option);
+      continue;
+    }
+    if (arg === "--learning-mode") {
+      const mode = valueOf(arg);
+      if (mode === undefined) return 2;
+      if (!["off", "suggest", "apply"].includes(mode)) {
+        io.err(`contract-derive: error: --learning-mode is one of off, suggest, apply: ${mode}\n`);
+        return 2;
+      }
+      learningMode = mode;
+      continue;
+    }
+    if (arg === "--applied-file") {
+      appliedFile = valueOf(arg);
+      if (appliedFile === undefined) return 2;
+      continue;
+    }
     if (arg === "--answer") {
       // `--answer <draft> <batchId> <item>=<choice>…`: the draft file, the
       // batch it answers, and one `item=choice` per unsettled item.
@@ -541,6 +574,13 @@ export function contractDeriveHandler(argv: readonly string[], io: RouteIo): num
       continue;
     }
     io.err(`usage: specstride contract derive: unknown argument ${arg}\n`);
+    return 2;
+  }
+  // F107-FR-035 — `--comment-selects` without `--comment` is refused: the
+  // host names an option it set because of the comment, so the comment must
+  // be on the same call. Nothing is written.
+  if (commentSelects.length > 0 && comment === undefined) {
+    io.err("contract-derive: error: --comment-selects requires --comment\n");
     return 2;
   }
 
@@ -573,6 +613,28 @@ export function contractDeriveHandler(argv: readonly string[], io: RouteIo): num
       picks.push({ item: one.slice(0, split), choice: one.slice(split + 1) });
     }
   }
+  // F159-FR-022 — the learning rules port of feature 106, so the file and
+  // learning flags the call carried actually reach the pipeline command: the
+  // block `configuration.learning` binds the decisions log of
+  // `--applied-file`, with the mode of `--learning-mode`.
+  const learningPort: LearningBindingRulesPort = {
+    derive: (input) =>
+      input.appliedFile === undefined
+        ? null
+        : (deriveLearningBlock({
+            ...(input.mode === "off" || input.mode === "suggest" || input.mode === "apply"
+              ? { mode: input.mode as LearningMode }
+              : {}),
+            decisionsFile: input.appliedFile,
+            slug: input.slug.split("/").filter((part) => part !== "").pop() ?? input.slug,
+          }) as unknown as Readonly<Record<string, unknown>>),
+    validate: (contract) =>
+      validateLearningBinding({
+        contract: { configuration: contract.configuration },
+        decisionsFile: "",
+        slug: "",
+      }) as unknown as ReturnType<LearningBindingRulesPort["validate"]>,
+  };
   const result = derive({
     repo: root,
     feature: features,
@@ -596,9 +658,12 @@ export function contractDeriveHandler(argv: readonly string[], io: RouteIo): num
     // off while the ruling CQ-155-07 is `null`).
     launchSliceCheck: rejections155SwitchOf(root, "launch.sliceCheck"),
     ...(comment === undefined ? {} : { comment }),
+    ...(commentSelects.length === 0 ? {} : { commentSelects: Object.freeze(commentSelects) }),
+    ...(learningMode === undefined ? {} : { learningMode }),
+    ...(appliedFile === undefined ? {} : { appliedFile }),
     ...(nextBatch ? { nextBatch } : {}),
     ...(answer === undefined ? {} : { answer: { batch: answer.batch, picks } }),
-  });
+  }, learningPort);
   return written(io, result, result.exitCode);
 }
 

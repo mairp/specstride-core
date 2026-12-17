@@ -504,7 +504,7 @@ import { readStopRequestFromFile } from "../run-control/records.ts";
 import { COMMIT_BLOCKED_EVENT_TYPE } from "../../../kernel/src/redactor/scan.ts";
 import type { EngineLaunch } from "../router/engine-args.ts";
 import type { NoticeKey } from "../../../verification/src/summary/failing-test-ids.ts";
-import { loopConfigurationOf } from "./loop-config.ts";
+import { literalExistingPathIsTheRule, loopConfigurationOf } from "./loop-config.ts";
 import { coordinatorOf, type PhaseDeclaration } from "./phase-trees.ts";
 import {
   createMicroAttempt,
@@ -1811,15 +1811,41 @@ export async function verificationPlanOfTheRun(input: {
   // `--verification-commands FILE` (the ingress the reference engine offers on
   // its engine call), that document is the declared source — the control plane's
   // document stands only where the caller declared none.
+  // F159-FR-021 — a document the caller NAMED that cannot serve is a refusal
+  // (exit 3): not found, unreadable, a parse error, or an empty file. The
+  // silent fall-through to the control plane's document is gone for a named
+  // document; the fall-through stands only where the caller named none.
   const explicitCommandsPath = input.commandsDocumentFromArgv;
-  if (explicitCommandsPath !== undefined && existsSync(explicitCommandsPath)) {
+  const refusalOfTheNamedDocument = (path: string, reason: string): PlanOfTheRun =>
+    Object.freeze({
+      blocked: true as const,
+      blockers: Object.freeze([]),
+      refusal: `verification-commands document ${path}: ${reason}`,
+    });
+  if (explicitCommandsPath !== undefined) {
+    if (!existsSync(explicitCommandsPath)) {
+      return refusalOfTheNamedDocument(explicitCommandsPath, "not found");
+    }
+    let text: string;
+    try {
+      text = readFileSync(explicitCommandsPath, "utf8");
+    } catch {
+      return refusalOfTheNamedDocument(explicitCommandsPath, "cannot be read");
+    }
+    if (text.trim() === "") {
+      return refusalOfTheNamedDocument(explicitCommandsPath, "empty");
+    }
     try {
       declared = loadDeclaredCommands({
         path: explicitCommandsPath,
         searchPath: input.searchPath,
       });
-    } catch {
-      declared = undefined;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      return refusalOfTheNamedDocument(
+        explicitCommandsPath,
+        message.includes("\n") ? `parse error: ${message.split("\n")[0]}` : `parse error: ${message}`,
+      );
     }
   }
   if (declared === undefined && existsSync(commandsDocumentPath)) {
@@ -1843,6 +1869,14 @@ export async function verificationPlanOfTheRun(input: {
       sources: [{ kind: "tasks", path: input.tasksFile, contentHash: "" }],
     } as unknown as CanonicalSpecModel,
     repositoryRoot: input.workdir,
+    // F159-FR-023 — the key `verification.literal.existingPath` (row 173):
+    // a path-like literal executable declares only where it names an existing
+    // file; off under the `parity` profile, where today's rule stands.
+    existingPathIsTheRule: literalExistingPathIsTheRule({
+      home: homedir(),
+      workdir: input.workdir,
+      environment: process.env,
+    }),
   });
   // The blockers of the sources (F105-FR-015): a declaration no fixed
   // argument list can carry comes out of the literal source AS a blocker, and
@@ -2326,19 +2360,43 @@ export function resetCountsOfTheLaunch(argv: readonly string[]): boolean {
  * the control plane holds — the caller's explicit declaration wins where both
  * stand. Exported for its test.
  */
-export function verificationCommandsPathOfTheLaunch(argv: readonly string[]): string | undefined {
+export function verificationCommandsPathOfTheLaunch(
+  argv: readonly string[],
+  launchCwd?: string | undefined,
+): string | undefined {
   for (let at = 0; at < argv.length; at += 1) {
     const arg = argv[at] as string;
     if (arg === "--verification-commands") {
       const value = argv[at + 1];
-      return value === undefined || value === "" ? undefined : value;
+      if (value === undefined || value === "") return undefined;
+      return launchCwd === undefined ? value : launchPathResolvedAgainstTheEntry(value, launchCwd);
     }
     if (arg.startsWith("--verification-commands=")) {
       const value = arg.slice("--verification-commands=".length);
-      return value === "" ? undefined : value;
+      if (value === "") return undefined;
+      return launchCwd === undefined ? value : launchPathResolvedAgainstTheEntry(value, launchCwd);
     }
   }
   return undefined;
+}
+
+/**
+ * F159-FR-021 — the resolution of a launch-named path (`-s SPEC`,
+ * `--verification-commands FILE`): an absolute value passes through
+ * unchanged; a relative one is resolved against the directory the launch was
+ * entered from (the capture of `process.cwd()` at the engine entry, before any
+ * change of directory), and where the resolved path exists it is carried
+ * through `realpathSync` exactly as `-w` is resolved at `engine-args.ts` —
+ * where it does not, the resolved absolute path stands (the caller's path is
+ * not rewritten into something it did not name). Exported for its test.
+ */
+export function launchPathResolvedAgainstTheEntry(value: string, launchCwd: string): string {
+  const absolute = isAbsolute(value) ? value : resolve(launchCwd, value);
+  try {
+    return realpathSync(absolute);
+  } catch {
+    return absolute;
+  }
 }
 
 /**
@@ -2348,16 +2406,21 @@ export function verificationCommandsPathOfTheLaunch(argv: readonly string[]): st
  * named document is where the phases of the run are read from when the feature
  * keeps no task list of its own. Exported for its test.
  */
-export function specsPathOfTheLaunch(argv: readonly string[]): string | undefined {
+export function specsPathOfTheLaunch(
+  argv: readonly string[],
+  launchCwd?: string | undefined,
+): string | undefined {
   for (let at = 0; at < argv.length; at += 1) {
     const arg = argv[at] as string;
     if (arg === "-s" || arg === "--specs") {
       const value = argv[at + 1];
-      return value === undefined || value === "" ? undefined : value;
+      if (value === undefined || value === "") return undefined;
+      return launchCwd === undefined ? value : launchPathResolvedAgainstTheEntry(value, launchCwd);
     }
     if (arg.startsWith("--specs=")) {
       const value = arg.slice("--specs=".length);
-      return value === "" ? undefined : value;
+      if (value === "") return undefined;
+      return launchCwd === undefined ? value : launchPathResolvedAgainstTheEntry(value, launchCwd);
     }
   }
   return undefined;
@@ -2641,6 +2704,11 @@ async function runFeatureOfTheLaunch(
   launch: EngineLaunch,
   seams: RunFeatureSeams = {},
 ): Promise<number> {
+  // F159-FR-021 — the directory of entry, captured ONCE at the engine entry,
+  // before any change of directory: every launch-named relative path (`-s`,
+  // `--verification-commands`) resolves against this capture, never against
+  // whatever directory the engine has since entered.
+  const launchCwd = process.cwd();
   // T062, T063 (spec 155) — the lever bound is wired AFTER the configuration
   // (`rejectionsConfigurationOf` below reads the real merge of feature 110)
   // and after `emit`, `say` and `inControl` exist; the seam in force is
@@ -2672,7 +2740,10 @@ async function runFeatureOfTheLaunch(
   const specFormat: ModelFormatName = specFormatOfTheLaunch(launch.argv) ?? TASKS_FORMAT;
   const grammar = grammarNamed(specFormat) ?? GRAMMARS[TASKS_FORMAT];
   const resetCounts = resetCountsOfTheLaunch(launch.argv);
-  const declaredCommandsPath = verificationCommandsPathOfTheLaunch(launch.argv);
+  // F159-FR-021 — the launch-named paths resolve against the directory of
+  // entry (`launchCwd` above), made absolute and carried through
+  // `realpathSync` where they exist, exactly as `-w` is resolved.
+  const declaredCommandsPath = verificationCommandsPathOfTheLaunch(launch.argv, launchCwd);
   const model = process.env.SPECSTRIDE_MODEL ?? DEFAULT_MODEL;
   const critic = criticOf(process.env.SPECSTRIDE_CRITIC);
   const criticModel = critic.dshModel ?? process.env.SPECSTRIDE_CRITIC_MODEL ?? model;
@@ -2702,7 +2773,10 @@ async function runFeatureOfTheLaunch(
   // spec document and no `tasks.md`, and the phases the one grammar reads
   // there stand under the register row that carries the phase derivation
   // (DV-060).
-  const explicitSpecPath = specsPathOfTheLaunch(launch.argv);
+  // F159-FR-021 — the `-s` document resolves against the directory of entry
+  // the way `--verification-commands` does; the fallback document stays
+  // workdir-relative.
+  const explicitSpecPath = specsPathOfTheLaunch(launch.argv, launchCwd);
   // The as-is layout fallback: a launch that names no `-s` in a workspace that
   // keeps one spec document and no `tasks.md` reads the phases from that
   // document — the same `SPECS.md` the reference engine names with `-s` on the

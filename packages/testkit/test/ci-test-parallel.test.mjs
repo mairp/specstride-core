@@ -221,7 +221,7 @@ test("F159-FR-019 the alone lane: sorted, real files, two argument lists, one re
   const block = blockOf(result, 1);
   assert.equal(block[0], "packages/cli: 2 files, exit 1");
   assert.equal(
-    block.filter((line) => /^  not ok/.test(line)).length,
+    block.filter((line) => /^ {2}not ok/.test(line)).length,
     2,
     "both lanes' failures are folded under the one reported line",
   );

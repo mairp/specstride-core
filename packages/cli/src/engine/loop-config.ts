@@ -1185,3 +1185,40 @@ export function rejectionsConfigurationOf(input: {
   });
   return rejectionsConfigurationOfResolved(resolved, { rulingsRoot: input.rulingsRoot });
 }
+
+/* ------------------------------------------------------------------ *
+ * Feature 159, part B (F159-FR-023) — the key of the literal source's
+ * existence rule (row 173 of annex X §X.7).
+ * ------------------------------------------------------------------ */
+
+/** The key of the literal source's existence rule (F159-FR-023). */
+export const LITERAL_EXISTING_PATH_KEY = "verification.literal.existingPath";
+
+/**
+ * Whether a path-like literal executable declares only where it names an
+ * existing file (F159-FR-023): ON by default and OFF under the `parity`
+ * profile whatever a source holds — under parity the literal source keeps
+ * today's rule, so the oracle's fixtures read as they did.
+ */
+export function literalExistingPathIsTheRule(input: {
+  readonly home: string;
+  readonly workdir: string;
+  readonly environment: NodeJS.ProcessEnv;
+}): boolean {
+  const files = loadConfigFiles({
+    home: input.home,
+    ...(input.environment.XDG_CONFIG_HOME === undefined
+      ? {}
+      : { xdgConfigHome: input.environment.XDG_CONFIG_HOME }),
+    workspaceRealPath: realpathSync(input.workdir),
+    startDir: input.workdir,
+  });
+  const resolved = resolveConfiguration({
+    ...(files.user === undefined ? {} : { user: files.user }),
+    ...(files.project === undefined ? {} : { project: files.project }),
+    environment: input.environment,
+  });
+  return (
+    resolved.profile !== "parity" && switchIsOn(resolved.values.get(LITERAL_EXISTING_PATH_KEY)?.value)
+  );
+}
