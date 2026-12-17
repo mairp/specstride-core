@@ -32,8 +32,13 @@ test("CT-158-005: the row of the host skill names specstride-run, not the old sk
   const cells = row46.split("|").map((c) => c.trim());
   const form = cells[4] ?? "";
   const today = cells[5] ?? "";
+  // The shape `.test(` + a template literal is not used here: the title
+  // scanner of the rejection report (`titlePatternsOf`) reads it as a
+  // declared test title and blurs every named failing test of a recorded
+  // notice into this file.
+  const current = `${form} ${today}`;
   assert.ok(
-    !/mixture-of-loops/.test(`${form} ${today}`),
+    !current.includes("mixture-of-loops"),
     "the current Specstride form of the row is not the old skill",
   );
   assert.equal(today, "none", "the host skill is not a Specstride form today");
