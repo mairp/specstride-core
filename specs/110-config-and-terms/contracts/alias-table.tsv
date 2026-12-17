@@ -1,5 +1,6 @@
 as-is variable	key	note
 SPECSTRIDE_PROPOSER	roles.proposer.harness	
+SPECSTRIDE_HARNESS	derive.judgment.harness	the harness of the delegated judgment of the derivation; first read by specstride orchestrate (158)
 SPECSTRIDE_CRITIC	roles.critic.harness	
 SPECSTRIDE_<HARNESS>_PROPOSER_MODEL	roles.proposer.model	for the named harness
 SPECSTRIDE_<HARNESS>_CRITIC_MODEL	roles.critic.model	for the named harness

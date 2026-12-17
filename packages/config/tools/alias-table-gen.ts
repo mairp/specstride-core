@@ -7,6 +7,7 @@
  *
  * `specs/110-config-and-terms/contracts/alias-table.tsv` is the contract that
  * task T005 completed from annex X §X.8 and `spec.md` §K.8: 159 rows, one per
+ * as-is variable (feature 158 adds the 160th, `SPECSTRIDE_HARNESS`):
  * as-is variable. The product cannot read that file at run time — it lives
  * outside the published package — so the table ships as JSON data inside
  * `packages/config/data/`, one entry per row, with the three columns of the
@@ -40,7 +41,7 @@ import { fileURLToPath } from "node:url";
 export const COLUMNS = ["as-is variable", "key", "note"] as const;
 
 /** The number of rows the contract holds, one per as-is variable (T005). */
-export const ALIAS_ROW_COUNT = 159 as const;
+export const ALIAS_ROW_COUNT = 160 as const;
 
 /** The rank the environment stands at; an as-is name is read there only. */
 export const ALIAS_RANK = 4 as const;

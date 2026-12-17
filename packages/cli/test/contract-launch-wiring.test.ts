@@ -15,14 +15,22 @@
  *   and exit 4, and NO launch record is written and the handshake of feature
  *   122 is never called;
  * - the mode `run` calls the handshake exactly once (on a stub) and the mode
- *   `dry-run` never calls it: `launch` never derives (F107-FR-033).
+ *   `dry-run` never calls it: `launch` never derives (F107-FR-033);
+ * - F158-FR-011 — `deps.pipelineId` is the seam: the injected handshake
+ *   receives the slug and the request it names, and the result carries the
+ *   pipeline and the run the handshake was given (PT-158-024); without the
+ *   seam the newest pipeline is launched, as before (PT-158-025).
  */
 import test from "node:test";
 import assert from "node:assert/strict";
+import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
 
 import { COMMANDS, commandOf } from "../src/cli.ts";
 import { contractCommand, CONTRACT_VERBS } from "../src/commands/contract.ts";
 import { launchCommand } from "../src/commands/launch.ts";
+import type { LaunchHandshakeInput } from "../src/commands/launch-handshake.ts";
 
 function run(argv: string[]): { exit: number; lines: string[] } {
   const lines: string[] = [];
@@ -93,4 +101,107 @@ test("T051: the mode dry-run never calls the handshake, and refuses with exit 20
   assert.equal(result.exit, 20);
   assert.match(lines.join(""), /^\[SPECSTRIDE-REFUSE\] action=launch reason=no-contract /);
   assert.match(lines.join(""), /contract derive/);
+});
+
+/**
+ * A workspace with TWO promoted contracts, the older and the newest, and a
+ * launcher on disk: the seam must be able to name the older one.
+ */
+function workspaceWithTwoPipelines(): { root: string; controlRoot: string; launcher: string } {
+  const root = mkdtempSync(join(tmpdir(), "specstride-launch-seam-"));
+  const controlRoot = join(root, ".specstride");
+  for (const id of ["aaa-older", "zzz-newest"]) {
+    mkdirSync(join(controlRoot, "state", "pipeline", id), { recursive: true });
+    writeFileSync(join(controlRoot, "state", "pipeline", id, "contract"), "{}\n");
+  }
+  // The newest pipeline is the one whose contract was touched last.
+  utimesSync(
+    join(controlRoot, "state", "pipeline", "aaa-older", "contract"),
+    new Date(0),
+    new Date(0),
+  );
+  const launcher = join(root, "launcher");
+  writeFileSync(launcher, "// launcher\n");
+  return { root, controlRoot, launcher };
+}
+
+/** A launch-check context whose checks 1 to 5 pass and whose lock is free. */
+function passingContext(launcherPath: string) {
+  return {
+    launcherPath,
+    contractValidation: { status: "validated", errorText: "" },
+    repoRoot: "/",
+    authorizedRoots: ["/"],
+    syntaxProbe: () => ({ ok: true as const }),
+    dryRun: () => ({ exitCode: 0, output: "" }),
+    flags: {},
+    lock: { state: "free" } as const,
+  };
+}
+
+test("PT-158-024: with deps.pipelineId the injected handshake receives the pipeline named, and the result carries it and the run", async () => {
+  const ws = workspaceWithTwoPipelines();
+  const seen: LaunchHandshakeInput[] = [];
+  try {
+    const result = await launchCommand(["--mode", "run", "--launcher", ws.launcher], {
+      print: () => {},
+      controlRoot: ws.controlRoot,
+      workspaceRealPath: ws.root,
+      pipelineId: "aaa-older",
+      launchCheckContext: passingContext(ws.launcher),
+      handshake: async (input) => {
+        seen.push(input);
+        return {
+          outcome: "started",
+          exit: 0,
+          line: "[SPECSTRIDE-LAUNCH] started",
+          record: null,
+          launchNonce: "nonce",
+          closedAsAbandoned: [],
+        };
+      },
+    });
+    assert.equal(seen.length, 1);
+    assert.equal(seen[0].slug, "aaa-older");
+    assert.deepEqual(seen[0].request, { pipeline: "aaa-older", launcher: ws.launcher });
+    assert.equal(seen[0].requestKind, "pipeline");
+    assert.equal(result.pipelineId, "aaa-older");
+    assert.equal(result.runId, seen[0].runId);
+    assert.equal(result.exit, 0);
+    assert.equal(result.handshakeCalled, true);
+    assert.equal(result.launchRecordWritten, false);
+    assert.ok(result.runId !== undefined);
+  } finally {
+    rmSync(ws.root, { recursive: true, force: true });
+  }
+});
+
+test("PT-158-025: without the seam the newest pipeline is launched, as before", async () => {
+  const ws = workspaceWithTwoPipelines();
+  const seen: LaunchHandshakeInput[] = [];
+  try {
+    const result = await launchCommand(["--mode", "run", "--launcher", ws.launcher], {
+      print: () => {},
+      controlRoot: ws.controlRoot,
+      workspaceRealPath: ws.root,
+      launchCheckContext: passingContext(ws.launcher),
+      handshake: async (input) => {
+        seen.push(input);
+        return {
+          outcome: "started",
+          exit: 0,
+          line: "",
+          record: null,
+          launchNonce: "nonce",
+          closedAsAbandoned: [],
+        };
+      },
+    });
+    assert.equal(seen.length, 1);
+    assert.equal(seen[0].slug, "zzz-newest");
+    assert.equal(result.pipelineId, "zzz-newest");
+    assert.equal(result.exit, 0);
+  } finally {
+    rmSync(ws.root, { recursive: true, force: true });
+  }
 });

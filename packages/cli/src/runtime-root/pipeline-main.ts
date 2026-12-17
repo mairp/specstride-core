@@ -29,8 +29,12 @@
  * reach lives in this module alone.
  */
 import { appendFileSync, mkdirSync, readFileSync, realpathSync } from "node:fs";
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { dirname, isAbsolute, join } from "node:path";
+import { homedir } from "node:os";
+
+import { atomicWriteJson } from "@specstride/kernel";
+import { catalogueEntry } from "@specstride/config";
 
 import {
   resolve as resolveLogicalName,
@@ -83,6 +87,35 @@ import {
 import { startTheRoot } from "../../../runtime/src/root/start.ts";
 import { buildOwnerRecord } from "../../../runtime/src/lock/owner-record.ts";
 import { controlPlaneOf } from "../router/guards.ts";
+import { settingOf, configurationTypeErrorsOf } from "../engine/loop-config.ts";
+import { controlPathOf } from "../status/state-readers.ts";
+import {
+  ownerRecordForRun,
+  ownerStaysAlive,
+  RelaunchOwnerError,
+  resolveRelaunchOwner,
+  type RelaunchOwner,
+} from "../../../pipeline/src/relaunch/owner.ts";
+import { holdInForce } from "../../../pipeline/src/relaunch/hold.ts";
+import { readTerminalRecord } from "../../../pipeline/src/executor/outcome.ts";
+import { readState } from "../../../pipeline/src/executor/state-record.ts";
+import { budgetFromContract, type RelaunchBudget } from "../../../pipeline/src/relaunch/budget.ts";
+import { loadRootTable } from "../../../pipeline/src/relaunch/root-table.ts";
+import {
+  buildRelaunchSignals,
+  classifyStageReason,
+} from "../../../pipeline/src/relaunch/root-table.ts";
+import {
+  runRootSupervisionLoop,
+  type PipelinePass,
+} from "../../../pipeline/src/relaunch/root-relaunch.ts";
+import {
+  emptyRunState,
+  transitionT15RunningToFinished,
+  transitionT2CreatedToStarting,
+  transitionT4StartingToRunning,
+  type RunStateRecord,
+} from "../../../pipeline/src/relaunch/transitions.ts";
 
 /** The width, in bytes, of the run token this root mints (F122-FR-024). */
 const RUN_TOKEN_BYTES = 32;
@@ -192,6 +225,30 @@ export async function main(input: {
     controlRoot: controlPlaneOf(process.cwd(), process.env.SPECSTRIDE_STATE_DIR).stateDir,
     workspaceRealPath: realpathSync(root),
   };
+
+  // The relaunch owner (F158-FR-015, F158-FR-017): read from the merged
+  // configuration before the lock, an unknown value ending the root with 2
+  // before it takes anything. The value is fixed for the whole run and is
+  // the one the supervision record carries.
+  let owner: RelaunchOwner;
+  try {
+    owner = relaunchOwnerOf({
+      home: homedir(),
+      workdir: root,
+      environment: process.env,
+      configuredValue: settingOf(
+        { home: homedir(), workdir: root, environment: process.env },
+        "relaunch.owner",
+        "merged",
+      ).value as string | undefined,
+    });
+  } catch (error) {
+    if (error instanceof RelaunchOwnerError) {
+      process.stderr.write(`${error.message}\n`);
+      return 2;
+    }
+    throw error;
+  }
   const started = await startTheRoot({
     where: { place, slug: pipelineId, runId },
     launchId,
@@ -238,45 +295,169 @@ export async function main(input: {
         statePath,
         launchLog: logPath,
         stageCount: converted.stages.length,
-        relaunchOwner: "root",
+        relaunchOwner: ownerRecordForRun(owner).relaunchOwner,
         firstLaunchedAt: Math.trunc(Date.now() / 1_000),
         pipelineLogOffset: 0,
       }),
     );
 
-    // 5. The stage loop, then the digest. The clock is the host's; the
-    //    engine's terminal record does not exist yet, so the reader answers
-    //    `null` and no run is classified as retryable.
+    // 5. The stage loop, then the digest. One pass of the pipeline is the
+    //    stage loop over the contract's stages, resumed from the state
+    //    record: the engine's terminal record is read each time, so the
+    //    observed signals carry its `retryable` (F158-FR-015), and the
+    //    signals of table 2 are built from the records the pass leaves.
     const colourOn = colourOf(parsed, process.env, false);
-    const result = await runStageLoop({
-      pipelineId,
-      contract: record,
-      stages: converted.stages,
-      statePath,
-      smoke: parsed.smoke,
-      implement: parsed.implement,
-      checks,
-      checkContext,
-      clock: hostClock(),
-      runner: stageRunner({
-        slugOf: converted.slugOf,
+    // The inbox request `hold-relaunch` of the run: the signals of table 2
+    // read it (`held`), so the table — never a switch here — decides a hold
+    // (R-22), and the loop below waits the hold out (F123-FR-032).
+    const holdRequestPath = resolveLogicalName("inbox:hold-relaunch", {}, rootsOfPlace(place));
+    const readTheTerminal = () =>
+      readTerminalRecord(
+        controlPathOf(place, "run:<runId>:terminal", { "<slug>": pipelineId, "<runId>": runId }),
+      );
+    const runPass = async (): Promise<PipelinePass> => {
+      const result = await runStageLoop({
+        pipelineId,
         contract: record,
-        colourOn,
-        log: logLine,
-      }),
-      readTerminal: () => null,
-      events,
-    });
-    for (const line of result.lines) {
-      const text = `${line.label} ${line.text}`;
-      process.stdout.write(`${text}\n`);
-      logLine(text);
+        stages: converted.stages,
+        statePath,
+        smoke: parsed.smoke,
+        implement: parsed.implement,
+        checks,
+        checkContext,
+        clock: hostClock(),
+        runner: stageRunner({
+          slugOf: converted.slugOf,
+          contract: record,
+          colourOn,
+          log: logLine,
+        }),
+        readTerminal: readTheTerminal,
+        events,
+      });
+      for (const line of result.lines) {
+        const text = `${line.label} ${line.text}`;
+        process.stdout.write(`${text}\n`);
+        logLine(text);
+      }
+      // The signals of table 2 from the records of the pass: the terminal
+      // record the engine wrote decides `retryable` and `blocked`; the
+      // failing stage's reason gives the reason class. The budget rows of
+      // the table never pre-empt here — the loop below enforces the budget
+      // itself, through `relaunchAllowedByBudget`.
+      const final = result.state;
+      const failed = final.last_stage !== null ? (final.stages[final.last_stage] ?? null) : null;
+      const retryable = readTheTerminal()?.retryable ?? false;
+      // A completed pass reads `completed` (R-11 ends the loop, with the
+      // pipeline's own exit); a failed one reads the failing stage's reason.
+      // The record writes a plain non-zero exit as `exit:<code>`; the reason
+      // class of §R.6 counts it as the transient `exit`.
+      const rawReason =
+        final.state === "completed" ? "completed" : (failed?.reason ?? final.exit_reason ?? "exit");
+      const reason = /^exit:\d+$/.test(rawReason) ? "exit" : rawReason;
+      return {
+        state: final.state,
+        childExit: failed?.child_exit_code ?? null,
+        digest: result.digest,
+        signals: buildRelaunchSignals({
+          retryable,
+          blocked: (readTheTerminal()?.blocked ?? null) !== null,
+          exitCode: failed?.child_exit_code ?? exitCodeForState(final.state),
+          stageReasonClass: classifyStageReason(reason),
+          childExitListed: retryable,
+          budgetRemaining: 1,
+          held: holdInForce(holdRequestPath),
+        }),
+      };
+    };
+
+    // The owner decides who stays alive after a failed stage (F158-FR-015,
+    // F158-FR-016): with `root` the pass becomes the first pass of the
+    // root's supervision loop, which classifies with table 2 and relaunches
+    // within the contract's budget; with `supervise` the pass is the whole
+    // result, as before (row 14, DV-074).
+    let pass: PipelinePass;
+    let exit: number;
+    if (ownerStaysAlive(owner)) {
+      const clock = hostClock();
+      const budget: RelaunchBudget = budgetFromContract({
+        contract: record,
+        launchTime: clock.now(),
+        declaredPipelineSeconds: declaredPipelineSecondsOf(record),
+      });
+      const runStateRecordPath = join(runDir, "run-state.json");
+      // The run enters the loop `running` (T2 then T4): the root holds the
+      // lock and the lease, and the launch is the engine start of attempt 1.
+      const now = Math.trunc(clock.now() / 1_000);
+      const initial = readRunStateRecord(runStateRecordPath) ?? emptyRunState(runId, now);
+      const runStateRecord =
+        initial.state === "created"
+          ? transitionT4StartingToRunning(transitionT2CreatedToStarting(initial, now), {
+              launchId,
+              engineStartId: launchId,
+              now,
+            })
+          : initial;
+      // A completed first pass needs no supervision: T15 ends the run
+      // `finished` with the digest the pass computed, and the root takes
+      // the pipeline's own exit. R-11 (`stage-did-not-fail`) is the table's
+      // refusal for this case; the composition root answers it before the
+      // loop so a completed launch never records a failure.
+      const firstPass = await runPass();
+      if (firstPass.state === "completed") {
+        writeRunStateRecord(
+          runStateRecordPath,
+          transitionT15RunningToFinished(runStateRecord, {
+            now: Math.trunc(clock.now() / 1_000),
+            digest: firstPass.digest ?? "",
+          }),
+        );
+        pass = firstPass;
+        exit = exitCodeForState(firstPass.state);
+      } else {
+        const supervised = await runRootSupervisionLoop({
+          ledger: {
+            runId,
+            launchId,
+            engineStartId: launchId,
+            attempt: 1,
+            maximum: budget.maximum,
+            remaining: budget.remaining,
+          },
+          budget,
+          runState: runStateRecord,
+          ports: {
+            table: loadRootTable(),
+            clock,
+            events,
+            endOwnedProcesses: async () => {},
+            mintLaunchId: () => `launch-${Date.now().toString(36)}`,
+            mintEngineStartId: () => randomUUID(),
+            startEngine: async () => {},
+            enterPipeline: () => runPass(),
+            writeRunState: (record) => writeRunStateRecord(runStateRecordPath, record),
+            holdRequestPath,
+          },
+          firstPass: async () => firstPass,
+          backoffSeconds: [],
+        });
+        pass = supervised.pass ?? {
+          state: "failed",
+          childExit: null,
+          digest: null,
+          signals: buildRelaunchSignals({}),
+        };
+        exit = supervised.exitCode;
+      }
+    } else {
+      pass = await runPass();
+      exit = exitCodeForState(pass.state);
     }
-    const exit = exitCodeForState(result.state.state);
+    const finalRecord = readState(statePath) ?? null;
     const digest = digestLine({
-      state: result.state.state,
+      state: pass.state,
       exit,
-      lastStage: result.state.last_stage,
+      lastStage: finalRecord?.last_stage ?? null,
       childExit: null,
       evidence: runDir,
     });
@@ -687,14 +868,70 @@ function supervisionPathOf(
   place: { readonly controlRoot: string; readonly workspaceRealPath: string },
   launchId: string,
 ): string {
-  const roots = rootPathsOf({
+  return resolveLogicalName(
+    "launch:<launchId>:supervision",
+    { "<launchId>": launchId },
+    rootsOfPlace(place),
+  );
+}
+
+/** The layout roots of a control place, as the logical names resolve against. */
+function rootsOfPlace(place: {
+  readonly controlRoot: string;
+  readonly workspaceRealPath: string;
+}): Readonly<Record<string, string>> {
+  return rootPathsOf({
     home: "",
     workspaceRealPath: place.workspaceRealPath,
     workspaceId: "",
     controlRoot: place.controlRoot,
     workerRoot: "",
-  });
-  return resolveLogicalName("launch:<launchId>:supervision", { "<launchId>": launchId }, roots);
+  }) as unknown as Readonly<Record<string, string>>;
+}
+
+/**
+ * The run-state record of the root's supervision (annex E §E.2), kept beside
+ * the pipeline state record in the run directory: `state.json` is the
+ * executor's, `run-state.json` is the loop's. Absent reads as none — the
+ * caller starts from `emptyRunState`.
+ */
+function readRunStateRecord(path: string): RunStateRecord | null {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(readFileSync(path, "utf8")) as unknown;
+  } catch {
+    return null;
+  }
+  if (typeof parsed !== "object" || parsed === null) return null;
+  return parsed as RunStateRecord;
+}
+
+/** The durable writer of the run-state record: atomic, directory created. */
+function writeRunStateRecord(path: string, record: RunStateRecord): void {
+  mkdirSync(dirname(path), { recursive: true });
+  atomicWriteJson(path, record as unknown as Record<string, unknown>);
+}
+
+/**
+ * The declared seconds of the pipeline (attempts × time limit + backoff):
+ * the sum of the stages' declared time limits — a stage without one counts
+ * with the runner's default of 3,600 s. A contract that declares no stage
+ * reads one default, so the budget's wall-clock ceiling is always a whole
+ * number above 0 (F123-FR-031).
+ */
+const DEFAULT_STAGE_SECONDS = 3_600;
+
+function declaredPipelineSecondsOf(record: Record<string, unknown>): number {
+  const raw = Array.isArray(record["stages"]) ? (record["stages"] as RawStage[]) : [];
+  let total = 0;
+  for (const stage of raw) {
+    const limit = stage["time_limit_sec"];
+    total +=
+      typeof limit === "number" && Number.isFinite(limit) && limit > 0
+        ? limit
+        : DEFAULT_STAGE_SECONDS;
+  }
+  return total > 0 ? total : DEFAULT_STAGE_SECONDS;
 }
 
 /** A random run token's hash, for the owner record (F122-FR-024: hash only). */
@@ -702,4 +939,46 @@ function mintARunTokenHash(): string {
   return createHash("sha256")
     .update(randomBytes(RUN_TOKEN_BYTES).toString("hex"), "utf8")
     .digest("hex");
+}
+
+/**
+ * The value of `relaunch.owner` under the `parity` profile: the catalogue's
+ * cell for the key (row 14), `supervise` — read, never copied by hand.
+ */
+function parityValueOfTheOwner(): string | undefined {
+  const parity = catalogueEntry("relaunch.owner")?.parity;
+  return parity?.kind === "value" && typeof parity.value === "string" ? parity.value : undefined;
+}
+
+/**
+ * The relaunch owner the root runs under (F158-FR-015, F158-FR-017): read
+ * from the merged configuration, under the `parity` profile falling back to
+ * the catalogue's own cell (row 14 of annex X §X.7) when the key is not
+ * configured — never a literal here. An explicitly configured value stands
+ * in either profile; an unknown value throws `RelaunchOwnerError`, which
+ * the caller maps to the exit code 2 before it takes any lock.
+ */
+export function relaunchOwnerOf(input: {
+  home: string;
+  workdir: string;
+  environment: Readonly<Record<string, string | undefined>>;
+  /** The raw configured value; the caller passes `settingOf`'s, so a fixture can inject one. */
+  configuredValue?: string | undefined;
+}): RelaunchOwner {
+  const configured =
+    input.configuredValue ??
+    (settingOf(input, "relaunch.owner", "merged").value as string | undefined);
+  // F158-FR-017 — a value the configuration loader refused for the key's
+  // range is NOT "not configured": the merge answers it with the default, so
+  // the refused value is resolved here and throws the `RelaunchOwnerError`
+  // the caller maps to the exit 2 before any lock is taken.
+  const refused = configurationTypeErrorsOf(input, "relaunch.owner");
+  if (refused.length > 0) {
+    return resolveRelaunchOwner(String(refused[0]?.value ?? ""));
+  }
+  const raw =
+    input.environment.SPECSTRIDE_PROFILE === "parity" && configured === undefined
+      ? parityValueOfTheOwner()
+      : configured;
+  return resolveRelaunchOwner(raw);
 }

@@ -32,6 +32,28 @@ import {
   INVALID_CONTRACT_REASON,
 } from "../../../pipeline/src/supervisor/verbs.ts";
 import { superviseLaunch } from "../../../pipeline/src/supervisor/launch.ts";
+// Feature 158 (T035, F158-FR-016) — the hold and release verbs carry their
+// request through the relaunch layer's own resolver and writer.
+import {
+  resolveHoldVerb,
+  HOLD_INBOX_NAME,
+  type HoldRequest,
+} from "../../../pipeline/src/relaunch/hold.ts";
+import {
+  RelaunchOwnerError,
+  resolveRelaunchOwner,
+  type RelaunchOwner,
+} from "../../../pipeline/src/relaunch/owner.ts";
+import { writeAtomicallyJson } from "../../../pipeline/src/contract/kernel.ts";
+import { settingOf } from "../engine/loop-config.ts";
+import { theLiveRunOfTheEngineRecords } from "../run-control/live-run-evidence.ts";
+import { controlRootOfWorkspace } from "../engine/workspace-control-root.ts";
+import {
+  resolve as resolveLogicalName,
+  rootPathsOf,
+} from "@specstride/contracts/ids/logical-names";
+import { homedir } from "node:os";
+import { resolve as resolvePath } from "node:path";
 import { dirname, basename, join } from "node:path";
 
 export { LAUNCH_CHECKS, EXIT_MAP, RESOLVE_REFUSAL_EXIT };
@@ -49,6 +71,12 @@ export type SuperviseCommandDeps = {
   launchContext?: LaunchCheckContext;
   startDetached?(args: readonly string[], options: unknown): Promise<{ pid: number; pgid: number }>;
   now?(): number;
+  /**
+   * Feature 158 (T035) — the workspace the hold and release verbs read the
+   * configuration and the live-run evidence at; absent, the process's
+   * working directory stands in, as the front door always resolves one.
+   */
+  workdir?: string;
 };
 
 /** The usage error exit of the command (§R.7: a usage error exits 2). */
@@ -273,16 +301,8 @@ export async function superviseCommand(
         return { lines: ["[SPECSTRIDE-SUPERVISE-STOP] pipeline=unknown sent=false"], exit: 0 };
       }
       case "hold":
-      case "release": {
-        const lines: string[] = [];
-        const exit = supervisionRefusal({
-          action: parsed.verb,
-          reason: "no-live-run",
-          output: "default",
-          print: (t) => lines.push(t),
-        });
-        return { lines, exit };
-      }
+      case "release":
+        return superviseHoldOrRelease(parsed, deps);
       default:
         return { lines: [], exit: exitForStatus("unknown-terminal") };
     }
@@ -297,4 +317,71 @@ export async function superviseCommand(
     }
     throw error;
   }
+}
+
+/**
+ * Feature 158 (T035, F158-FR-016) — the `hold` and `release` verbs. The
+ * resolver of `@specstride/pipeline/src/relaunch/hold.ts` decides: under
+ * `relaunch.owner: supervise`, or without a live run of the engine's own
+ * records, the verb refuses `no-live-run` (exit 4) and writes nothing. On
+ * `ok` the request `{ hold, reason }` is written atomically to
+ * `inbox:hold-relaunch` — the same resolution `stop.ts` gives `inbox:stop` —
+ * and the one product line is printed.
+ */
+function superviseHoldOrRelease(
+  parsed: ReturnType<typeof parseVerbArgv>,
+  deps: SuperviseCommandDeps,
+): SuperviseCommandResult {
+  const verb = parsed.verb as "hold" | "release";
+  const lines: string[] = [];
+  const workdir = deps.workdir ?? process.cwd();
+  const controlRoot = controlRootOfWorkspace(workdir);
+
+  // The owner, read through the real configuration (the merged scope: the
+  // key has no layer P in the alias table). An unknown value is a
+  // configuration error and ends the verb with 2 before anything is written.
+  let owner: RelaunchOwner;
+  try {
+    owner = resolveRelaunchOwner(
+      settingOf({ home: homedir(), workdir, environment: process.env }, "relaunch.owner", "merged")
+        .value as string | undefined,
+    );
+  } catch (error) {
+    if (error instanceof RelaunchOwnerError) {
+      return { lines: [`${error.message}`], exit: 2 };
+    }
+    throw error;
+  }
+
+  // The live run of the engine's own records (the registry, then the newest
+  // open run's event file) — the same reading `stop` makes.
+  const liveRun = theLiveRunOfTheEngineRecords(controlRoot);
+  const outcome = resolveHoldVerb({ verb, owner, liveRun: liveRun.live });
+  if (!outcome.ok) {
+    const exit = supervisionRefusal({
+      action: verb,
+      reason: outcome.refusal,
+      output: "default",
+      print: (t) => lines.push(t),
+    });
+    return { lines, exit };
+  }
+
+  const roots = rootPathsOf({
+    home: "",
+    workspaceRealPath: resolvePath(workdir),
+    workspaceId: "",
+    controlRoot,
+    workerRoot: "",
+  });
+  const requestPath = resolveLogicalName(`inbox:${HOLD_INBOX_NAME}`, {}, roots);
+  const request: HoldRequest = {
+    hold: verb === "hold",
+    ...(typeof parsed.flags.reason === "string" && parsed.flags.reason !== ""
+      ? { reason: parsed.flags.reason }
+      : {}),
+  };
+  writeAtomicallyJson(requestPath, request, { createDirectory: true });
+  lines.push(`[SPECSTRIDE-SUPERVISE-HOLD] hold=${request.hold ? "true" : "false"}`);
+  return { lines, exit: 0 };
 }

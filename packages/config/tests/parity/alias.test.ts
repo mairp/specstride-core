@@ -82,7 +82,11 @@ describe("PT-110-alias-env (table level): the table itself (F110-FR-020)", () =>
     const verdict = checkAliasData();
     assert.equal(verdict.ok, true, verdict.message);
     assert.equal(ALIAS_TABLE.rowCount, ALIAS_ROW_COUNT);
-    assert.equal(ALIAS_ROWS.length, 159, "159 rows, one per as-is variable (T005)");
+    assert.equal(
+      ALIAS_ROWS.length,
+      160,
+      "160 rows, one per as-is variable (T005; 158 adds SPECSTRIDE_HARNESS)",
+    );
     assert.equal(ALIAS_TABLE.schema, "specstride.config.alias-table/1");
   });
 
@@ -93,7 +97,7 @@ describe("PT-110-alias-env (table level): the table itself (F110-FR-020)", () =>
       [...counts].sort((a, b) => a[0].localeCompare(b[0])),
       [
         ["family", 5],
-        ["key", 101],
+        ["key", 102],
         ["no-key", 43],
         ["not-carried", 10],
       ],
@@ -139,6 +143,7 @@ describe("PT-110-alias-env (table level): the table itself (F110-FR-020)", () =>
     );
     assert.deepEqual([...keysOfVariable("SPECSTRIDE_CODEX_CRITIC_MODEL")], ["roles.critic.model"]);
     assert.deepEqual([...keysOfVariable("SPECSTRIDE_DSH_OVERLAY")], ["harnesses.dsh.overlay"]);
+    assert.deepEqual([...keysOfVariable("SPECSTRIDE_HARNESS")], ["derive.judgment.harness"]);
     assert.deepEqual(
       [...keysOfVariable("SPECSTRIDE_PROPOSER_TIMEOUT_PHASE_3")],
       ["phases.3.proposer.timeoutSec"],

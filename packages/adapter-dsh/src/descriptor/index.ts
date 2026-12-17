@@ -22,8 +22,38 @@
  * capability alone is declared with the proven count and `verified`.
  */
 import { dshDescriptor, DSH_PIN, DSH_VERIFIED_ON } from "./data.ts";
+import { defaultTransportBinding, servingRole, type RegistryEntry } from "@specstride/harness";
 
 export { dshDescriptor, DSH_PIN, DSH_VERIFIED_ON };
+
+/**
+ * F158-FR-007 — the registry entry of the adapter, built from the loaded
+ * descriptor: id `dsh`, origin `adapter`, the roles proposer and critic each
+ * served with the OPTIONAL qualifier labelled `provider/model` (F130-FR-001,
+ * the descriptor's own declaration), the stream format `text` and NO overlay
+ * declaration — exactly what `loadedDshDescriptor` states, so the registry
+ * holds ONE reading of the descriptor and never a second one.
+ */
+export function dshRegistryEntry(): RegistryEntry {
+  const descriptor = loadedDshDescriptor;
+  return {
+    id: descriptor.id,
+    origin: descriptor.origin,
+    roles: {
+      proposer: servingRole(
+        descriptor.roles.proposer.qualifier.form,
+        descriptor.roles.proposer.qualifier.label,
+      ),
+      critic: servingRole(
+        descriptor.roles.critic.qualifier.form,
+        descriptor.roles.critic.qualifier.label,
+      ),
+    },
+    stream: descriptor.stream.format,
+    overlay: descriptor.overlay,
+    transports: [defaultTransportBinding()],
+  };
+}
 
 /** The logical name the adapter's descriptor is read by (annex B §B.5). */
 export const DSH_LOGICAL_NAME = "adapter:harness:dsh";

@@ -85,6 +85,38 @@ export async function reverseHandler(call: RoutedCall): Promise<number> {
   });
 }
 
+/**
+ * `specstride orchestrate` (feature 158, F158-FR-001, F158-FR-018): the
+ * composed verb over `commands/orchestrate.ts`. The module loads here,
+ * lazily, so no other command pays for the composition; the control root is
+ * the control plane the router resolved.
+ */
+export async function orchestrateHandler(call: RoutedCall): Promise<number> {
+  const { orchestrateCommand } = await import("../commands/orchestrate.ts");
+  return orchestrateCommand(call.extras, {
+    io: call.io,
+    workdir: call.workdir,
+    controlRoot: call.controlPlane.stateDir,
+    ...(call.mode === undefined ? {} : { mode: call.mode }),
+  });
+}
+
+/**
+ * `specstride supervise hold|release` (feature 158, T034, F158-FR-016):
+ * the hold and release verbs of feature 123, mounted through
+ * `commands/supervise.ts`. The module loads here, lazily, so no other
+ * command pays for it; the working directory names the workspace whose
+ * control root the live-run evidence and the inbox request are read at.
+ */
+export async function superviseHandler(call: RoutedCall): Promise<number> {
+  const { superviseCommand } = await import("../commands/supervise.ts");
+  const result = await superviseCommand(call.extras, {
+    workdir: call.workdir,
+  });
+  for (const line of result.lines) call.io.out(`${line}\n`);
+  return result.exit;
+}
+
 /** Writes what an owner returned and gives its exit code. */
 function written(
   io: RouteIo,

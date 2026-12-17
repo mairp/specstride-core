@@ -1,0 +1,37 @@
+{
+  "schema": "specstride.rulings-158/1",
+  "rows": {
+    "CQ-158-01": {
+      "answer": "A",
+      "ruledOn": "2026-12-14"
+    },
+    "CQ-158-02": {
+      "answer": "B",
+      "ruledOn": "2026-12-14"
+    },
+    "CQ-158-03": {
+      "answer": "B",
+      "ruledOn": "2026-12-14"
+    },
+    "CQ-158-04": {
+      "answer": "A",
+      "ruledOn": "2026-12-14"
+    },
+    "CQ-158-05": {
+      "answer": "C",
+      "ruledOn": "2026-12-14"
+    },
+    "CQ-158-06": {
+      "answer": "B",
+      "ruledOn": "2026-12-14"
+    },
+    "CQ-158-07": {
+      "answer": "A",
+      "ruledOn": "2026-12-14"
+    },
+    "CQ-158-08": {
+      "answer": "A",
+      "ruledOn": "2026-12-14"
+    }
+  }
+}

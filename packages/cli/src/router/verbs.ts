@@ -218,6 +218,14 @@ export const VERBS: readonly VerbRow[] = Object.freeze([
     inspect: false,
     exitCodes: [0, 1, 2, 3],
   },
+  {
+    verb: "orchestrate",
+    what: "Derives, validates, promotes, renders, launches and supervises one feature's pipeline.",
+    owner: "158; the stages: 107, 122, 123, 129",
+    readOnly: false,
+    inspect: false,
+    exitCodes: [0, 1, 2, 3, 4, 5, 20, 21, 22, 23, 24, 127, 130],
+  },
 ]);
 
 /** The twelve verbs of the Specstride baseline (F119-FR-001). */

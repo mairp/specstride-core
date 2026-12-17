@@ -33,6 +33,52 @@ import {
 /** The one file that may name the as-is state directories (F100-FR-026). */
 export const OLD_SIDE_FILE = "packages/contracts/data/layout-old-side.json";
 
+/**
+ * The old brand of the as-is systems: the name and its short form. A file of
+ * the product carries it only as an as-is carrier (F158-FR-020).
+ */
+export const OLD_BRAND_PATTERN = /mixture-of-loops|\bMOL[-_]/g;
+
+/**
+ * The as-is carriers of the old brand (F158-FR-020, CQ-158-01 A): the whole
+ * oracle tree, plus the twenty-one files outside the test-only trees that
+ * carry the brand at the commit read. No carrier is renamed in 158.
+ */
+export const OLD_BRAND_CARRIERS = Object.freeze([
+  "packages/contracts/data/layout-old-side.json",
+  "packages/contracts/data/normalization.json",
+  "packages/contracts/data/line-grammar.json",
+  "packages/spec-formats/src/adapters/native.ts",
+  "packages/spec-formats/src/model.ts",
+  "packages/pipeline/src/contract/commands/exit-codes.ts",
+  "packages/pipeline/src/contract/commands/lines.ts",
+  "packages/pipeline/src/contract/validate/rules.ts",
+  "packages/cli/src/contract-derive.ts",
+  "packages/cli/src/commands/supervise.ts",
+  "packages/kernel/src/hasher/index.ts",
+  "packages/config/data/alias-table.json",
+  "packages/pipeline/src/supervisor/lines.ts",
+  "packages/pipeline/src/supervisor/verbs.ts",
+  "packages/pipeline/src/supervisor/mode.ts",
+  "packages/pipeline/src/launch-checks/checks.ts",
+  "packages/learning/src/retro.ts",
+  "packages/learning/src/selector.ts",
+  "packages/contracts/src/grammar/line-keys.ts",
+  "packages/observability/data/projection/projection-table.tsv",
+  "packages/observability/src/projection/pipeline-files/index.ts",
+]);
+
+/** The oracle tree carries the old brand wholesale (F158-FR-020). */
+export const OLD_BRAND_CARRIER_PREFIX = "packages/oracle/";
+
+/** The rule names the brand itself; it is its own carrier (F158-FR-020). */
+export const SELF_FILE = "packages/testkit/src/static/product-rules-packaging.ts";
+
+/** A file under a test-only tree: the checks of the old names do not walk it. */
+function isTestOnlyPath(path: string): boolean {
+  return /\/(?:test|tests|fixtures|old)\//.test(`/${path}`);
+}
+
 /** The scripts npm runs at install; a published package has none (F100-FR-027). */
 export const INSTALL_SCRIPTS = [
   "preinstall",
@@ -108,11 +154,28 @@ function packageFiles(root: string): string[] {
  */
 export function checkNoAsIsStateDirectory(options: CheckOptions = {}): readonly Finding[] {
   const root = options.root ?? ROOT;
-  const placeholders = asIsDirectoryPlaceholders(root);
-  const legacy_names = legacyNames(root);
+  // A fixture root holds no contracts data; the old side is read where it
+  // exists, and the brand check needs none of it.
+  const readNames = <T>(read: () => readonly T[]): readonly T[] => {
+    try {
+      return read();
+    } catch {
+      return Object.freeze([]);
+    }
+  };
+  const placeholders = readNames(() => asIsDirectoryPlaceholders(root));
+  const legacy_names = readNames(() => legacyNames(root));
   const findings: Finding[] = [];
   for (const file of packageFiles(root)) {
     const path = rel(file, root);
+    // The test-only trees quote the as-is names in their fixtures; the rule
+    // names the product files that carry them (F158-FR-020).
+    if (isTestOnlyPath(path)) continue;
+    const isOldBrandCarrier =
+      path.startsWith(OLD_BRAND_CARRIER_PREFIX) ||
+      (OLD_BRAND_CARRIERS as readonly string[]).includes(path) ||
+      // The rule itself names the brand: it is the pattern's own home.
+      path === SELF_FILE;
     const lines = linesOf(file);
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i] as string;
@@ -146,6 +209,19 @@ export function checkNoAsIsStateDirectory(options: CheckOptions = {}): readonly 
             ),
           );
         }
+      }
+      for (const m of line.matchAll(OLD_BRAND_PATTERN)) {
+        if (isOldBrandCarrier) break;
+        findings.push(
+          finding(
+            path,
+            i + 1,
+            `the file carries the old brand "${m[0]}"; only an as-is carrier may ` +
+              `(F158-FR-020)`,
+            m[0],
+          ),
+        );
+        break;
       }
     }
   }

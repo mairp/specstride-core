@@ -199,6 +199,28 @@ export type LeftoverWorkersReport = {
  * are; `status` and the doctor report the whole answer from this return
  * value (the wiring of those commands joins them through it).
  */
+/** How long a kill that has been SENT may take to land, in ms: the death of
+ * the target needs one scheduling of the target, and a loaded host can
+ * withhold it for whole scheduling windows. */
+export const KILL_LANDING_BUDGET_MS = 2_000 as const;
+
+/**
+ * Whether a pid that has been signalled is gone, waiting a bounded moment for
+ * an asynchronous death to land. True the moment the probe answers gone.
+ */
+async function waitForTheDeathOf(
+  pid: number,
+  budgetMs: number,
+  settle: (ms: number) => Promise<void>,
+): Promise<boolean> {
+  const deadline = Date.now() + budgetMs;
+  for (;;) {
+    if (processIsGone(pid)) return true;
+    if (Date.now() >= deadline) return false;
+    await settle(25);
+  }
+}
+
 export async function endTheLeftoverWorkers(input: {
   readonly workersDir: string;
   /** The hash of THIS run's token — the hash, never the token (F122-FR-024). */
@@ -239,6 +261,8 @@ export async function endTheLeftoverWorkers(input: {
   const refused: { workerId: string; pid: number; because: SignalRefusal }[] = [];
   const stillAlive: { workerId: string; pid: number }[] = [];
   const locatedByPid = new Map(located.map((l) => [l.record.pid, l]));
+  const settle =
+    input.settleMs ?? ((ms: number) => new Promise<void>((done) => setTimeout(done, ms)));
   for (const holder of holders) {
     const target: WorkerSignalTarget = {
       pid: holder.pid,
@@ -253,7 +277,15 @@ export async function endTheLeftoverWorkers(input: {
       settleMs: input.settleMs,
     });
     const last = stop.refusals[stop.refusals.length - 1];
-    const gone = processIsGone(holder.pid);
+    let gone = processIsGone(holder.pid);
+    if (!gone && last === undefined) {
+      // A kill is ASYNCHRONOUS: the SIGKILL (or the SIGTERM the host has yet
+      // to act on) needs the target to be scheduled once, and under a loaded
+      // host that can outlast this probe by whole scheduling windows. The
+      // ladder sent everything it has, so the honest answer waits a bounded
+      // moment for the death to land before the worker is called still alive.
+      gone = await waitForTheDeathOf(holder.pid, KILL_LANDING_BUDGET_MS, settle);
+    }
     if (gone) {
       // Gone — by the search, or before it. The record has outlived its
       // worker either way, and comes off the disk.

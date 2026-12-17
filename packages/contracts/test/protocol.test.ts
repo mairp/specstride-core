@@ -110,7 +110,7 @@ test("CT-100-270: the rule that raises the integer (F100-FR-170)", () => {
 test("CT-100-270: the commands of protocol 1 with their owners, as data", () => {
   const raw = (cliProtocol as { commands: unknown[] }).commands;
   assert.equal(commandRows.length, raw.length);
-  assert.equal(commandRows.length, 21, "the 21 rows of the table of §G.1");
+  assert.equal(commandRows.length, 22, "the 22 rows of the table of §G.1");
   assert.deepEqual(loadCommands(), commandRows);
   for (const row of commandRows) {
     assert.notEqual(row.cell, "");
@@ -139,6 +139,7 @@ test("CT-100-270: the commands of protocol 1 with their owners, as data", () => 
   // The owner of a few commands, as the table names it.
   assert.equal(ownerOf("--protocol"), "100");
   assert.match(String(ownerOf("launch")), /^107/);
+  assert.match(String(ownerOf("orchestrate")), /^158/);
   assert.match(String(ownerOf("resume")), /^102/);
   assert.match(String(ownerOf("tripwire clear")), /^115/);
   assert.equal(commandRow("a verb the table does not hold"), undefined);

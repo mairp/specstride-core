@@ -289,6 +289,19 @@ async function dispatch(argv: readonly string[], d: DispatchDeps): Promise<numbe
     return doctorHandler(d.cwd, d.io);
   }
 
+  // Feature 158 (T033, F158-FR-016, CQ-158-03 B) — `supervise hold` and
+  // `supervise release` reach the supervise command. Only those two words
+  // are routed: no other sub-verb of `supervise` is, and no row is added to
+  // `verbs.ts` — `supervise` itself stays unknown at the front door (exit 1).
+  if (verb === "supervise" && (rest[0] === "hold" || rest[0] === "release")) {
+    const guards = await import("./guards.ts");
+    const cp = guards.controlPlaneOf(
+      await import("./inspect-args.ts").then((m) => m.resolveWorkdir(undefined, d.cwd)),
+      d.stateDir,
+    );
+    return mounted("supervise", d.handlers, callOf("supervise", rest, cp, d.io, d.mode));
+  }
+
   // F119-FR-003 — a first argument that is not a verb.
   if (!isKnownVerb(verb)) {
     return unknownVerbExit(verb, d.mode, d.io);
@@ -308,6 +321,14 @@ async function dispatch(argv: readonly string[], d: DispatchDeps): Promise<numbe
   // F119-FR-001 — the `reverse --mode` refusal, then the owner's handler.
   if (verb === "reverse") {
     return routeReverse(rest, d);
+  }
+
+  // Feature 158 (F158-FR-001, F158-FR-002) — `orchestrate` reads its own
+  // arguments, so it is routed BEFORE the inspection parsers: the verb's
+  // usage line, not the front door's, answers `--help`, and a valueless flag
+  // of the verb answers 127 as the verb spells it.
+  if (verb === "orchestrate") {
+    return routeOrchestrate(rest, d);
   }
 
   // The argument parsing of the guard-checked verbs. A value-taking flag
@@ -464,6 +485,16 @@ async function routeReverse(rest: readonly string[], d: DispatchDeps): Promise<n
   return mounted("reverse", d.handlers, callOf("reverse", rest, cp, d.io, d.mode));
 }
 
+/** Route `orchestrate` (feature 158): the control plane, then the owner's handler. */
+async function routeOrchestrate(rest: readonly string[], d: DispatchDeps): Promise<number> {
+  const guards = await import("./guards.ts");
+  const cp = guards.controlPlaneOf(
+    await import("./inspect-args.ts").then((m) => m.resolveWorkdir(undefined, d.cwd)),
+    d.stateDir,
+  );
+  return mounted("orchestrate", d.handlers, callOf("orchestrate", rest, cp, d.io, d.mode));
+}
+
 /** Hand the call to the owner's handler, or say so truthfully. */
 function mounted(
   verb: string,
@@ -500,6 +531,10 @@ async function composedHandler(verb: string, call: RoutedCall): Promise<number> 
   if (verb === "resume") return composed.resumeHandler(call);
   // Feature 156 (T001) — `reverse` is mounted: the composition of F156-FR-001.
   if (verb === "reverse") return composed.reverseHandler(call);
+  // Feature 158 (F158-FR-001) — `orchestrate` is mounted: the composed verb.
+  if (verb === "orchestrate") return composed.orchestrateHandler(call);
+  // Feature 158 (T034) — `supervise hold` and `supervise release` are mounted.
+  if (verb === "supervise") return composed.superviseHandler(call);
   const refusal = composed.NOT_IN_THIS_BUILD[verb];
   if (refusal === undefined) throw new VerbNotMountedError(verb);
   call.io.err(`specstride ${verb}: ${refusal}\n`);

@@ -92,6 +92,90 @@ export function proposerNameOf(input: {
   return typeof value === "string" && value.length > 0 ? value : undefined;
 }
 
+/**
+ * F158-FR-007, F158-FR-008 — one setting of the composed verb, read through
+ * the real configuration of feature 110. The scope `user` resolves the USER
+ * file alone (the project file of the workspace and the environment are
+ * never consulted — a project value cannot name the judgment harness); the
+ * scope `merged` resolves the user file, the project file and the
+ * environment through the alias table (F110-FR-020), the ranks of
+ * F110-FR-014 deciding. A key no source in scope holds reads as
+ * `{ value: undefined, source: "default" }` — the callers apply the
+ * consumer default, this function never guesses one.
+ */
+export function settingOf(
+  input: {
+    readonly home: string;
+    readonly workdir: string;
+    readonly environment: NodeJS.ProcessEnv;
+  },
+  key: string,
+  scope: "user" | "merged",
+): { value: unknown; source: string } {
+  const files = loadConfigFiles({
+    home: input.home,
+    ...(input.environment.XDG_CONFIG_HOME === undefined
+      ? {}
+      : { xdgConfigHome: input.environment.XDG_CONFIG_HOME }),
+    workspaceRealPath: realpathSync(input.workdir),
+    startDir: input.workdir,
+  });
+  const sources =
+    scope === "user"
+      ? { ...(files.user === undefined ? {} : { user: files.user }) }
+      : {
+          ...(files.user === undefined ? {} : { user: files.user }),
+          ...(files.project === undefined ? {} : { project: files.project }),
+        };
+  if (scope === "user" && files.user === undefined) return { value: undefined, source: "default" };
+  const resolved = resolveConfiguration({
+    ...sources,
+    ...(scope === "user" ? {} : { environment: input.environment }),
+    ...(scope === "user" ? {} : { aliasTable: true }),
+  });
+  const merged = resolved.values.get(key);
+  return merged === undefined
+    ? { value: undefined, source: "default" }
+    : { value: merged.value, source: merged.source };
+}
+
+/**
+ * The values of `key` the configuration loader REFUSED for its range (a
+ * `type` error of the loader: F158-FR-017's unknown `relaunch.owner` among
+ * them). The merge answers a refused value with nothing — the key reads its
+ * default as if no source held it — so the refused value is invisible to
+ * `settingOf`; the consumer that must distinguish "not configured" from
+ * "configured with a value the range refuses" reads the loader's errors
+ * here, over the same files `settingOf` reads, and never guesses.
+ */
+export function configurationTypeErrorsOf(
+  input: {
+    readonly home: string;
+    readonly workdir: string;
+    readonly environment: NodeJS.ProcessEnv;
+  },
+  key: string,
+): readonly { readonly source: string; readonly value: unknown }[] {
+  const files = loadConfigFiles({
+    home: input.home,
+    ...(input.environment.XDG_CONFIG_HOME === undefined
+      ? {}
+      : { xdgConfigHome: input.environment.XDG_CONFIG_HOME }),
+    workspaceRealPath: realpathSync(input.workdir),
+    startDir: input.workdir,
+  });
+  const refused: { source: string; value: unknown }[] = [];
+  for (const file of [files.user, files.project]) {
+    if (file === undefined) continue;
+    for (const error of file.errors ?? []) {
+      if (error.key === key && error.reason === "type") {
+        refused.push({ source: file.path, value: error.value });
+      }
+    }
+  }
+  return refused;
+}
+
 /** The loop configuration of a run, as the composition root reads it. */
 export type LoopConfiguration = {
   /**

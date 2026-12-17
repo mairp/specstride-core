@@ -30,6 +30,7 @@ export type { DshHookId, DshHookEntry } from "./hooks/index.ts";
 export {
   loadedDshDescriptor,
   loadDshDescriptor,
+  dshRegistryEntry,
   dshCapabilities,
   dshCustomisations,
   dshIdentityOfQualifier,

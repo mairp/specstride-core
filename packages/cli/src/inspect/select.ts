@@ -130,7 +130,7 @@ export function selectEvents(
 
 /**
  * T039 — the durable facts of one run (spec 155, F155-FR-013, -007): the tasks path
- * its `runs/<id>/snapshot.json` names (`sourceHashes.tasks.path`), the `total` of its
+ * its `runs/{id}/snapshot.json` names (`sourceHashes.tasks.path`), the `total` of its
  * first `phase.started` event, and its manifest hash (the first entry of the
  * `manifestHashes` of its first `strategy.selected` event). A part that is missing
  * or unreadable is `null`, never a throw. The facts are only read.
