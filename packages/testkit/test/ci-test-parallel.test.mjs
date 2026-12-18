@@ -213,7 +213,8 @@ test("F159-FR-019 the alone lane: sorted, real files, two argument lists, one re
     join(root, "packages/cli/test/z.test.mjs"),
     'import test from "node:test";\ntest("z fails", () => { throw new Error("z fails"); });\n',
   );
-  writeFileSync(join(root, "packages/cli", aloneFile),
+  writeFileSync(
+    join(root, "packages/cli", aloneFile),
     'import test from "node:test";\ntest("alone fails", () => { throw new Error("alone fails"); });\n',
   );
   const result = await runOne(root, "packages/cli", ["test/z.test.mjs", aloneFile]);
