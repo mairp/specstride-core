@@ -98,7 +98,10 @@ export function commandOf(root, workspace, files) {
   const others = files.filter((file) => !ALONE_FILE_SET.has(join(workspace, file)));
   const commands = [];
   if (others.length > 0 || alone.length === 0) {
-    commands.push({ file: process.execPath, args: [...prefix, "--test", ...concurrency, ...others] });
+    commands.push({
+      file: process.execPath,
+      args: [...prefix, "--test", ...concurrency, ...others],
+    });
   }
   if (alone.length > 0) {
     commands.push({

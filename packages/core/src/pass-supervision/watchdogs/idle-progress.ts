@@ -112,3 +112,85 @@ export function progressWatchdog(check: ProgressCheck): ProgressKill | undefined
     stallSec: Math.round(quietForMs / 1000),
   };
 }
+
+/* ------------------------------------------------------------------ *
+ * F159-FR-014 — the idle ceiling of the proposer (T031 of feature 159)
+ * ------------------------------------------------------------------ */
+
+/**
+ * F159-FR-014 — the default of the idle ceiling, in seconds, read from the
+ * key `roles.proposer.idleSec` (the roles/limits input the settings of this
+ * module group resolve; `proposerIdleSec` in `../settings.ts`).
+ */
+export const PROPOSER_IDLE_SEC_DEFAULT = 900;
+
+/**
+ * F159-FR-014 — the configuration key of the idle ceiling.
+ */
+export const PROPOSER_IDLE_SEC_KEY = "roles.proposer.idleSec" as const;
+
+/**
+ * F159-FR-014 — `SPECSTRIDE_LIMITS=off` lifts neither the idle ceiling nor
+ * the no-progress breaker. The ceiling bounds a pass that produces nothing,
+ * not a pass that takes long, so it is not a time limit of the switch and
+ * nothing in this module reads the environment: the value arrives resolved
+ * by `../settings.ts`, which consults no `SPECSTRIDE_LIMITS` either. The
+ * constant records the decision for a reader who comes looking for it.
+ */
+export const THE_IDLE_CEILING_IS_NOT_LIFTED_BY_LIMITS_OFF = true as const;
+
+/** What the idle-ceiling check reads (all times in milliseconds). */
+export interface IdleCeilingCheck {
+  /** The time of this tick. */
+  readonly nowMs: number;
+  /** When the pass started. */
+  readonly startedAtMs: number;
+  /** The idle ceiling in force, in seconds (`roles.proposer.idleSec`; 900). */
+  readonly idleSec: number;
+  /** The last time the pass made progress, or `undefined` when the pass has
+   *  made none yet — the ceiling then counts from the pass start. */
+  readonly lastProgressAtMs: number | undefined;
+}
+
+/**
+ * What the idle ceiling decided. The reason is `progress_stall` and its
+ * class `futility`, as row 10 of annex X §X.6 classes it
+ * (`./reasons.ts`), which the closed set of `@specstride/contracts` holds
+ * too — no extension of either family was needed.
+ */
+export interface IdleCeilingKill {
+  readonly reason: "progress_stall";
+  readonly class: "futility";
+  /** How long the pass had run when the ceiling was judged spent. */
+  readonly elapsedSec: number;
+  /** How long the pass had made no progress, in seconds. */
+  readonly idleSec: number;
+}
+
+/**
+ * The idle ceiling of the proposer (F159-FR-014). A pass with no progress
+ * for `idleSec` seconds, counted from the LAST PROGRESS, is ended: the kill
+ * carries the reason `progress_stall` and the class `futility`, and the pass
+ * it ends counts toward the no-progress breaker (F103-FR-017) as any ended
+ * pass does — the ceiling does not bypass the accounting, it is one more
+ * way a pass ends.
+ *
+ * There is no 0 = off: the ceiling bounds a pass that produces nothing, so
+ * like the CPU idle period it must stay bounded; only the disk-progress
+ * watchdog of F118 has a period of 0 that disables it. `SPECSTRIDE_LIMITS=off`
+ * lifts neither (see `THE_IDLE_CEILING_IS_NOT_LIFTED_BY_LIMITS_OFF`).
+ */
+export function idleCeilingWatchdog(check: IdleCeilingCheck): IdleCeilingKill | undefined {
+  // A non-positive ceiling is treated as the default, never as off: the
+  // pass must stay bounded (F159-FR-014).
+  const ceilingSec = check.idleSec > 0 ? check.idleSec : PROPOSER_IDLE_SEC_DEFAULT;
+  const lastProgressAtMs = check.lastProgressAtMs ?? check.startedAtMs;
+  const idleForMs = check.nowMs - lastProgressAtMs;
+  if (idleForMs < ceilingSec * 1000) return undefined;
+  return {
+    reason: "progress_stall",
+    class: "futility",
+    elapsedSec: Math.round((check.nowMs - check.startedAtMs) / 1000),
+    idleSec: Math.round(idleForMs / 1000),
+  };
+}

@@ -32,9 +32,13 @@ const HERE = fileURLToPath(new URL(".", import.meta.url));
 
 import {
   CLOSING_SENTENCE,
+  PREAMBLE_KINDS_KEY,
   REFERENCES_HEADING,
   SUMMARY_UNAVAILABLE,
   WHAT_FAILED_HEADING,
+  preamble,
+  renderFeedback,
+  type PreambleSelection,
 } from "../../../verification/src/gate/feedback.ts";
 import { MARKERS_HEADING } from "../../../verification/src/summary/failure-summary.ts";
 import {
@@ -322,4 +326,125 @@ test("the ingress port is the document path", () => {
     assert.ok(outcome.retained_bytes <= 200_000);
     assert.equal(outcome.original_bytes, 300_000);
   }
+});
+
+/* ------------------------------------------------------------------ *
+ * F159-FR-007 (feature 159, T023) — the kinds of the preamble, the
+ * closed set `verification-preamble-kinds` of row 287 of annex X §X.6.
+ * Each kind's four lines are pinned BYTE FOR BYTE; `in-scope` is the
+ * frame of F105-FR-006 verbatim; the kinds speak only behind the key
+ * `verification.feedback.kinds`, which is off under `parity`, so the
+ * key-off and parity cases emit today's frame.
+ * ------------------------------------------------------------------ */
+
+/** The in-scope preamble: today's four lines, exit 10, the logical name. */
+const IN_SCOPE_TODAY: readonly string[] = [
+  "The fixed-argv verification gate failed (exit 10). The failing command",
+  "below is the ONLY thing that can clear this gate. Fix the CODE it points",
+  "at. Re-writing gate:<N>:evidence, regenerating proofs, or",
+  "restating that the work is done will NOT change this result.",
+];
+
+/** The full feedback, with the given preamble selection (or none). */
+function frameOf(selection?: PreambleSelection | undefined): string {
+  return renderFeedback({
+    phase: 1,
+    gateResultCode: 10,
+    failureSummary: undefined,
+    plan: "attempt:1:verification-plan",
+    record: "attempt:1:1:verification",
+    preambleKind: selection,
+  });
+}
+
+/** The preamble lines the frame carries, between the heading and the summary. */
+function preambleLinesOf(text: string): readonly string[] {
+  const afterHeading = text.slice(text.indexOf("\n\n") + 2);
+  const end = afterHeading.indexOf(`\n${WHAT_FAILED_HEADING}`);
+  return afterHeading.slice(0, end).replace(/\n+$/u, "").split("\n");
+}
+
+test("CT-159-001 the in-scope preamble is today's frame, byte for byte", () => {
+  // No selection: today's call sites, byte for byte.
+  assert.deepEqual([...preamble(10, "gate:<N>:evidence")], IN_SCOPE_TODAY);
+  // The kind `in-scope` with the key on: the same four lines.
+  assert.deepEqual(
+    [...preamble(10, "gate:<N>:evidence", { kind: "in-scope", keyOn: true })],
+    IN_SCOPE_TODAY,
+  );
+  // The frame carries them, after the heading and before the summary.
+  assert.deepEqual(preambleLinesOf(frameOf()), IN_SCOPE_TODAY);
+  assert.ok(frameOf().startsWith("# Phase 1 deterministic verification gate rejected\n"));
+  assert.ok(frameOf().replace(/\n+$/u, "").endsWith(CLOSING_SENTENCE));
+});
+
+test("CT-159-001 the key-off and parity cases emit today's frame", () => {
+  // The key is the one the switch table names (annex X §X.7, row 170).
+  assert.equal(PREAMBLE_KINDS_KEY, "verification.feedback.kinds");
+  // Key off: whatever the kind, today's four lines.
+  assert.deepEqual(
+    [...preamble(10, "gate:<N>:evidence", { kind: "outside-the-phase", keyOn: false })],
+    IN_SCOPE_TODAY,
+  );
+  assert.deepEqual(
+    [...preamble(10, "gate:<N>:evidence", { kind: "mixed", keyOn: false, inScopeIds: ["2.3"] })],
+    IN_SCOPE_TODAY,
+  );
+  // Under `parity` the row's value is off, so the caller passes the key as
+  // off: the frame is today's frame, byte for byte, as without a selection.
+  const parityFrame = frameOf({ kind: "outside-the-phase", keyOn: false });
+  assert.equal(parityFrame, frameOf());
+  assert.deepEqual(preambleLinesOf(parityFrame), IN_SCOPE_TODAY);
+});
+
+test("CT-159-001 the outside-the-phase preamble, byte for byte", () => {
+  const lines = [
+    "The fixed-argv verification gate failed (exit 10). The failing files are",
+    "named by NO task of the phase and MUST NOT be edited. Re-writing gate:<N>:evidence,",
+    "regenerating proofs, or restating that the work is done will NOT",
+    "change this result.",
+  ];
+  assert.deepEqual(
+    [...preamble(10, "gate:<N>:evidence", { kind: "outside-the-phase", keyOn: true })],
+    lines,
+  );
+  const frame = frameOf({ kind: "outside-the-phase", keyOn: true });
+  assert.deepEqual(preambleLinesOf(frame), lines);
+  // The frame around the new preamble is unchanged.
+  assert.ok(frame.startsWith("# Phase 1 deterministic verification gate rejected\n"));
+  assert.ok(frame.replace(/\n+$/u, "").endsWith(CLOSING_SENTENCE));
+  assert.ok(frame.includes(`${WHAT_FAILED_HEADING}`));
+  assert.ok(frame.includes(`${REFERENCES_HEADING}`));
+});
+
+test("CT-159-001 the mixed preamble names the in-scope ids first, byte for byte", () => {
+  const lines = [
+    "The fixed-argv verification gate failed (exit 10). The failing files named",
+    "by task 2.3, 3.1 are IN scope; fix those first. The rest are named by",
+    "NO task of the phase and MUST NOT be edited. Re-writing gate:<N>:evidence or",
+    "regenerating proofs will NOT change this result.",
+  ];
+  const selection: PreambleSelection = {
+    kind: "mixed",
+    keyOn: true,
+    inScopeIds: ["2.3", "3.1"],
+  };
+  assert.deepEqual([...preamble(10, "gate:<N>:evidence", selection)], lines);
+  const frame = frameOf(selection);
+  assert.deepEqual(preambleLinesOf(frame), lines);
+  // The in-scope ids stand first, in the order the caller gave.
+  const preambleText = lines.join("\n");
+  assert.ok(preambleText.indexOf("2.3") < preambleText.indexOf("3.1"));
+  assert.ok(frame.replace(/\n+$/u, "").endsWith(CLOSING_SENTENCE));
+});
+
+test("CT-159-001 the mixed kind with no in-scope id carries the outside-the-phase lines", () => {
+  // No failing file is named by a task of the phase, so `mixed` has nothing
+  // in scope to name: the lines are the ones `outside-the-phase` carries.
+  const mixed = preamble(10, "gate:<N>:evidence", { kind: "mixed", keyOn: true });
+  const outside = preamble(10, "gate:<N>:evidence", {
+    kind: "outside-the-phase",
+    keyOn: true,
+  });
+  assert.deepEqual([...mixed], [...outside]);
 });

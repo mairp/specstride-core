@@ -140,12 +140,12 @@ test("CT-100-309: a reader without a branch for an unknown value fails (F100-FR-
 
 /**
  * The counts that T250 to T257 pin, as literals. `CLOSED_SET_COUNT` is the
- * literal 285 of T257, the table holds those 285 numbers each once, and the
+ * literal 287 of T257, the table holds those 287 numbers each once, and the
  * batch of the owners 100 to 104 holds the 33 rows of T250. A data file that
  * drifts from either count fails here and at the load of `all-sets.ts`.
  */
-test("CT-100-309: the table holds exactly the 285 closed sets of T257, each number once", () => {
-  const PINNED_CLOSED_SETS = 286 as const;
+test("CT-100-309: the table holds exactly the 287 closed sets, each number once", () => {
+  const PINNED_CLOSED_SETS = 287 as const;
   assert.equal(CLOSED_SET_COUNT, PINNED_CLOSED_SETS);
   assert.equal(RAW.length, PINNED_CLOSED_SETS);
   assert.equal(closedSets.size, PINNED_CLOSED_SETS);
@@ -157,10 +157,10 @@ test("CT-100-309: the table holds exactly the 285 closed sets of T257, each numb
 });
 
 test("CT-100-309: the seven batches of T250 to T256 hold the row counts those tasks pin", () => {
-  // T250 33, T251 57, T252 56, T253 41, T254 33, T255 42, T256 23; 285 in all.
+  // T250 33, T251 58, T252 56, T253 41, T254 33, T255 42, T256 23; 287 in all (row 287 of feature 159 joined the batch of 105 to 109).
   const PINNED_BATCHES: readonly [number, number, number][] = [
     [100, 104, 33],
-    [105, 109, 57],
+    [105, 109, 58],
     [110, 119, 56],
     [120, 125, 41],
     [126, 129, 33],
@@ -178,7 +178,7 @@ test("CT-100-309: the seven batches of T250 to T256 hold the row counts those ta
     total += rows.length;
   }
   assert.equal(total, CLOSED_SET_COUNT);
-  assert.equal(total, 286);
+  assert.equal(total, 287);
 });
 
 /**
@@ -190,7 +190,7 @@ test("CT-100-309: the seven batches of T250 to T256 hold the row counts those ta
 test("CT-100-309: each batch module of T250 to T256 exports the sets its task pins", async () => {
   const PINNED_MODULES: readonly [string, number, number, number][] = [
     ["../src/enums/sets-100-104.ts", 100, 104, 33],
-    ["../src/enums/sets-105-109.ts", 105, 109, 57],
+    ["../src/enums/sets-105-109.ts", 105, 109, 58],
     ["../src/enums/sets-110-119.ts", 110, 119, 56],
     ["../src/enums/sets-120-125.ts", 120, 125, 41],
     ["../src/enums/sets-126-129.ts", 126, 129, 33],
@@ -224,26 +224,26 @@ test("CT-100-309: each batch module of T250 to T256 exports the sets its task pi
     }
     total += exported.length;
   }
-  assert.equal(total, 286);
+  assert.equal(total, 287);
   assert.equal(total, CLOSED_SET_COUNT);
 });
 
 /**
  * T257 asserts at load. The assertion is not vacuous: a map that holds one set
- * fewer than the pinned 286 is refused, with the number of the missing row.
+ * fewer than the pinned 287 is refused, with the number of the missing row.
  */
-test("CT-100-309: the assembly of T257 refuses a map that is not the pinned 286", async () => {
+test("CT-100-309: the assembly of T257 refuses a map that is not the pinned 287", async () => {
   const { ClosedSetAssemblyError } = await import("../src/enums/all-sets.ts");
   const short = new Map(closedSets);
   short.delete(285);
-  assert.equal(short.size, 285);
+  assert.equal(short.size, 286);
   assert.notEqual(short.size, CLOSED_SET_COUNT);
-  // The shape the assembly refuses: a count other than the literal 286.
+  // The shape the assembly refuses: a count other than the literal 287.
   assert.ok(ClosedSetAssemblyError.prototype instanceof Error);
   const error = new ClosedSetAssemblyError(
     `the \`contracts\` package exports ${short.size} closed sets; the map holds exactly ` +
       `the ${CLOSED_SET_COUNT} numbers of annex X §X.6, each once`,
   );
-  assert.match(error.message, /exports 285 closed sets/);
-  assert.match(error.message, /the 286 numbers/);
+  assert.match(error.message, /exports 286 closed sets/);
+  assert.match(error.message, /the 287 numbers/);
 });

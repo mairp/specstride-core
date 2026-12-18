@@ -57,7 +57,7 @@
     },
     "integrity": {
       "type": "array",
-      "description": "Integrity events, by kind from the closed set of §X.6, without counts",
+      "description": "Integrity events, by kind from the closed set of §X.6 (widened by 159 with the neutral kind `out-of-scope-change`), without counts",
       "x-type-in-words": "List of members of a closed set",
       "x-required": "Yes (may be empty)"
     },

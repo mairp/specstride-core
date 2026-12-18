@@ -16,6 +16,8 @@
  * ends of the streams. A notice without such a section is BARE (the 7-line
  * notice of a gate that names no command; T2): `digestPresent: false`.
  */
+import { spawnSync } from "node:child_process";
+
 import { evaluateTable, loadTable, type LoadedTable } from "@specstride/kernel";
 
 import { sha256Text } from "../plan/hash.ts";
@@ -410,4 +412,108 @@ export function keyOf(
         reason: "no-key" as const,
       });
   }
+}
+
+/** T020 of spec 159 — the attribution of a failed command of a phase gate. */
+
+/** The attribution of a failed command of a phase gate. */
+export type FailingIdAttribution = "in-scope" | "outside-the-phase" | "mixed";
+
+/** One failing test id with the file its recorded TAP location gives, or `null`. */
+export type FailingTestIdLocation = {
+  /** The id as the runner printed it. */
+  readonly id: string;
+  /** The relative path of the test's file, or `null` when none was recorded. */
+  readonly file: string | null;
+};
+
+/** The path sets the rule reads: a list or a ready set, both of relative paths. */
+export type RelativePathSet = readonly string[] | ReadonlySet<string>;
+
+/**
+ * The file a failing-test id names, or `null` when the id holds no file path.
+ *
+ * The shapes the recorded TAP of the runners gives:
+ * - a pytest node id `tests/test_a.py::test_x` → `tests/test_a.py`;
+ * - a `node --test` name `tests/test_a.test.ts > the case` →
+ *   `tests/test_a.test.ts`;
+ * - a bare relative path with a suffix → itself.
+ * Anything else (a bare `not ok` name, a description with no suffix) names no
+ * file: `null`, so the id counts as in phase (an id without a location is in
+ * the phase).
+ */
+export function fileOfTestId(id: string): string | null {
+  const head = id.split("::")[0]!.trim();
+  const beforeArrow = head.split(" > ")[0]!.trim();
+  if (beforeArrow === "" || beforeArrow.includes(" ")) return null;
+  if (!/\.[A-Za-z][A-Za-z0-9]*$/.test(beforeArrow)) return null;
+  return beforeArrow;
+}
+
+function asSet(paths: RelativePathSet): ReadonlySet<string> {
+  return paths instanceof Set ? paths : new Set(paths);
+}
+
+/**
+ * T020 — the attribution of one failed command's failing test ids
+ * (`verification.gate.attribution`; on by default, off under parity).
+ *
+ * - `failingIds`: each id with the file its recorded TAP location gives
+ *   (`fileOfTestId` derives it from the common id shapes); an id whose file
+ *   is `null` is in phase.
+ * - `taskNamedPaths` / `changedPaths`: the relative paths the phase's tasks
+ *   name, and the ones `git diff --name-only <phase-entry commit>` plus the
+ *   untracked files give (`changedPathsSince` builds that set).
+ * - `attributionOn`: the state of the config key, as a plain boolean. Off
+ *   gives `in-scope` and reads the sets nowhere.
+ *
+ * The rule: an id whose file is in NEITHER set is outside the phase; an id
+ * without a location, or with a file in at least one set, is in scope. Every
+ * id outside → `outside-the-phase`; every id in (no attributable id at all
+ * included) → `in-scope`; otherwise `mixed`.
+ */
+export function attributionOfTheFailingIds(
+  failingIds: readonly FailingTestIdLocation[],
+  taskNamedPaths: RelativePathSet,
+  changedPaths: RelativePathSet,
+  attributionOn: boolean,
+): FailingIdAttribution {
+  if (!attributionOn) return "in-scope";
+  const named = asSet(taskNamedPaths);
+  const changed = asSet(changedPaths);
+  let inside = 0;
+  let outside = 0;
+  for (const entry of failingIds) {
+    const file = entry.file ?? fileOfTestId(entry.id);
+    if (file === null || named.has(file) || changed.has(file)) {
+      inside++;
+      continue;
+    }
+    outside++;
+  }
+  if (outside === 0) return "in-scope";
+  if (inside === 0) return "outside-the-phase";
+  return "mixed";
+}
+
+/** One line of `git` output, or an empty string when the command failed. */
+function gitOutput(args: readonly string[], workdir: string): string {
+  const run = spawnSync("git", args, { cwd: workdir, encoding: "utf8" });
+  return run.status === 0 && typeof run.stdout === "string" ? run.stdout : "";
+}
+
+/**
+ * T020 — the changed paths since a commit, as a set of relative paths:
+ * `git diff --name-only <commit>` (the tracked paths changed since the
+ * phase-entry commit) plus the untracked paths
+ * (`git ls-files --others --exclude-standard`), both run with cwd = workdir.
+ * A `git` failure contributes no paths — the set stays what the run can
+ * prove, and the attribution leans to `in-scope`.
+ */
+export function changedPathsSince(commit: string, workdir: string): ReadonlySet<string> {
+  const paths = [
+    ...gitOutput(["diff", "--name-only", commit], workdir).split("\n"),
+    ...gitOutput(["ls-files", "--others", "--exclude-standard"], workdir).split("\n"),
+  ];
+  return new Set(paths.filter((path) => path !== ""));
 }

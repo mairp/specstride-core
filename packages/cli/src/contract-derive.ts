@@ -623,7 +623,11 @@ export function buildContract(
   // `configuration.learning` binds the decisions log the call named with
   // `--applied-file`, with the mode the call named with `--learning-mode`.
   if (options.appliedFile !== undefined || options.learningMode !== undefined) {
-    const slug = (features[0] ?? "").split("/").filter((part) => part !== "").pop() ?? "";
+    const slug =
+      (features[0] ?? "")
+        .split("/")
+        .filter((part) => part !== "")
+        .pop() ?? "";
     if (options.appliedFile !== undefined && existsSync(options.appliedFile) && slug !== "") {
       const block = deriveLearningBlock({
         ...(options.learningMode !== undefined

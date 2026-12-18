@@ -86,7 +86,12 @@ const KEYS_OF_159 = [
 
 describe("T007 — the seven keys of feature 159 are declared (F159-FR-025)", () => {
   const sources = JSON.parse(readFileSync(SOURCES_PATH, "utf8")) as {
-    rows: { key: string; proposed_by: string; confirmed_or_corrected: string; value_under_parity_override: string }[];
+    rows: {
+      key: string;
+      proposed_by: string;
+      confirmed_or_corrected: string;
+      value_under_parity_override: string;
+    }[];
   };
   const annex = readFileSync(ANNEX_PATH, "utf8");
 
@@ -100,7 +105,11 @@ describe("T007 — the seven keys of feature 159 are declared (F159-FR-025)", ()
       assert.notEqual(row, undefined, `${key} is a row of config-keys-sources.json`);
       assert.equal(row?.proposed_by, "159", `${key}: the owner feature is 159`);
       assert.equal(row?.confirmed_or_corrected, "confirmed", `${key}: confirmed`);
-      assert.equal(row?.value_under_parity_override, "", `${key}: the parity column is not overridden`);
+      assert.equal(
+        row?.value_under_parity_override,
+        "",
+        `${key}: the parity column is not overridden`,
+      );
     }
   });
 
@@ -120,7 +129,6 @@ describe("T007 — the seven keys of feature 159 are declared (F159-FR-025)", ()
     }
   });
 });
-
 
 /** The fixture families of PT-110-alias-* (`tasks.md`, T021). */
 const FAMILIES = ["FX-01", "FX-13", "FX-14"] as const;
