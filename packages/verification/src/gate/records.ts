@@ -100,6 +100,13 @@ export type GateResultRecord = {
   readonly commands: readonly RecordedCommand[];
   readonly buildArtifacts: readonly BuildArtifactRecord[];
   readonly summary: string;
+  /**
+   * T025 (F159-FR-009) — the task-named path set of the phase, frozen at the
+   * phase entry. Present ONLY where `integrity.taskScope` is on, so a record
+   * of a run with the key off (and every record under `parity`) holds the
+   * as-is fields only.
+   */
+  readonly pathsNamedByTheTasks?: readonly string[];
 };
 
 /** What a result record is built from. */
@@ -111,6 +118,8 @@ export type GateRecordInput = {
   readonly sourceRevision: string;
   readonly outcome: Pick<GateOutcome, "passed" | "summary" | "commands">;
   readonly buildArtifacts?: readonly BuildArtifactRecord[] | undefined;
+  /** T025 (F159-FR-009) — the frozen set; absent where the key is off. */
+  readonly pathsNamedByTheTasks?: readonly string[] | undefined;
 };
 
 /** The result record of a run of the gate, with the nine fields of §F105-FR-009. */
@@ -125,6 +134,11 @@ export function gateResultRecord(input: GateRecordInput): GateResultRecord {
     commands: Object.freeze([...input.outcome.commands]),
     buildArtifacts: Object.freeze([...(input.buildArtifacts ?? [])]),
     summary: input.outcome.summary,
+    // T025 — beside the nine fields, the way a condition field is: present
+    // only where the caller carried the frozen set.
+    ...(input.pathsNamedByTheTasks === undefined
+      ? {}
+      : { pathsNamedByTheTasks: Object.freeze([...input.pathsNamedByTheTasks]) }),
   });
 }
 

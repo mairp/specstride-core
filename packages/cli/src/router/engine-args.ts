@@ -55,8 +55,10 @@ export const ENGINE_HELP_EXIT = 0 as const;
  * reads it off the same argv): it is accepted here and ignored by the engine,
  * so the stack of an uncaught `run` error stays reachable. `--telemetry` and
  * `--otel` are the two value-less short flags of §K.10 the `run` row of the
- * protocol table names (feature 156, F156-FR-013). Everything else is an
- * unknown argument.
+ * protocol table names (feature 156, F156-FR-013). `--live` and `--no-live`
+ * are the presentation flags of feature 159 (F159-FR-020): accepted here,
+ * consumed and recorded nowhere — the engine's behaviour does not change with
+ * either. Everything else is an unknown argument.
  */
 export const ENGINE_FLAGS_WITHOUT_VALUE: readonly string[] = Object.freeze([
   "--detach",
@@ -65,6 +67,8 @@ export const ENGINE_FLAGS_WITHOUT_VALUE: readonly string[] = Object.freeze([
   "--verbose",
   "--telemetry",
   "--otel",
+  "--live",
+  "--no-live",
 ]);
 
 /**
@@ -114,7 +118,7 @@ export function engineUsageText(): string {
     "usage: specstride run [-w DIR] [-s SPEC] [--verification-commands FILE]",
     "                     [--feature SLUG] [--spec-format NAME] [--test-plan FILE] [--generate-tests DIR]",
     "                     [--set KEY=VALUE] [--proposer ROLE] [--critic ROLE] [--max-rejects N] [--max-iter N]",
-    "                     [--detach] [--new-run] [--reset-counts] [--verbose]",
+    "                     [--detach] [--new-run] [--reset-counts] [--verbose] [--live] [--no-live]",
     "",
     "Runs the engine in the foreground in the start mode standalone. A reverse run is the",
     "same call over a driver in the native format: --feature reverse-<slug> and --spec-format native.",

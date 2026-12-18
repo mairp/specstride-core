@@ -173,6 +173,11 @@ export type LearningDeriveInput = {
   readonly mode: string;
   readonly logBytes: string | null;
   readonly slug: string;
+  /**
+   * F159-FR-022 — the decisions log the call named with `--applied-file`,
+   * where it did: the rules read the entries of THIS file and bind them.
+   */
+  readonly appliedFile?: string;
 };
 
 /**

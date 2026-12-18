@@ -354,3 +354,79 @@ test("a new run at the same path starts the attempt fresh: no counter of the ear
     rmSync(fx.root, { recursive: true, force: true });
   }
 });
+
+// F159-FR-010 (T026) — `integrity.taskScope`: the fact block's protected
+// facts carry the real comparison where it is on, the empty literals where
+// it is off.
+const machineWithScope = (
+  fx: ReturnType<typeof fixture>,
+  scope: {
+    readonly taskScopeOn?: boolean;
+    readonly changedPathsSinceThePhaseEntry?: readonly string[];
+    readonly pathsNamedByTheTasksOfThePhase?: readonly string[];
+  },
+) => {
+  // Rebind the scope inputs through a wrapper machine of the same factory.
+  return createMicroAttempt({
+    runId: "run-test",
+    phase: 1,
+    attempt: 1,
+    outboxPath: fx.outbox,
+    controlPlanePath: fx.control,
+    statePath: fx.statePath,
+    manifestPath: fx.manifestPath,
+    phaseTaskIds: ["T001", "T002"],
+    caps: { repairs: 2, cyclesExtra: 6, cyclesMin: 12, unresolvedUnits: 2 },
+    closingCheckOn: true,
+    timeLimitEnforced: false,
+    emit: (type, fields) => fx.events.push({ type, fields: { ...fields } }),
+    say: (line) => fx.lines.push(line),
+    fingerprint: () => fx.tree.now,
+    ...scope,
+  });
+};
+
+test("the fact block carries the out-of-scope changed paths when the task scope is on", () => {
+  const fx = fixture(PASSING);
+  try {
+    const machine = machineWithScope(fx, {
+      taskScopeOn: true,
+      changedPathsSinceThePhaseEntry: ["packages/cli/src/a.ts", "packages/cli/src/b.ts"],
+      pathsNamedByTheTasksOfThePhase: ["packages/cli/src/a.ts"],
+    });
+    const facts = machine.factBlockInput({
+      manifestHash: "h",
+      manifestCommands: [],
+      taskOrder: [],
+    });
+    assert.deepEqual(
+      facts.protectedFacts.changedSincePhaseEntry.map((value) => value.value),
+      ["packages/cli/src/b.ts"],
+      "only the path no task names is carried",
+    );
+    assert.equal(facts.protectedFacts.changedSincePhaseEntry[0]?.origin, "workspace");
+  } finally {
+    rmSync(fx.root, { recursive: true, force: true });
+  }
+});
+
+test("the fact block keeps the empty literals when the task scope is off or unset", () => {
+  const fx = fixture(PASSING);
+  try {
+    for (const scope of [
+      {},
+      { taskScopeOn: false },
+      { taskScopeOn: true, changedPathsSinceThePhaseEntry: [] },
+    ]) {
+      const machine = machineWithScope(fx, scope);
+      const facts = machine.factBlockInput({
+        manifestHash: "h",
+        manifestCommands: [],
+        taskOrder: [],
+      });
+      assert.deepEqual(facts.protectedFacts.changedSincePhaseEntry, []);
+    }
+  } finally {
+    rmSync(fx.root, { recursive: true, force: true });
+  }
+});

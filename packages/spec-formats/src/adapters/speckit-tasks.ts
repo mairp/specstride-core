@@ -22,6 +22,12 @@
  * Two readings are recorded in the code rather than chosen silently; both are
  * exported, so a test MEASURES where they differ.
  *
+ * The heading form (F159-FR-024): `## Phase N: title` is the form the
+ * template emits, and `## Phase N — title` (the em dash) is tolerated by
+ * `EXPLICIT_PHASE_HEADING` — the separator run of B-2024 accepts either; the
+ * template and the plan prompt keep emitting the colon and are not changed
+ * by this feature.
+ *
  *  1. **What makes a priority section a phase.** F104-FR-012, the authority,
  *     says "only sections that hold CHECKBOXES are phases"; B-2027 says "task
  *     checkboxes", and B-2007's text names `"- [ ] T### ..."` lines. The

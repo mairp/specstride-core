@@ -254,6 +254,36 @@ export type LoopConfiguration = {
    */
   readonly redGateOwnBudget: boolean;
   /**
+   * `verification.gate.attribution` (feature 159, row 168 of annex X §X.7,
+   * F159-FR-004), on by default and OFF under the `parity` profile whatever a
+   * source holds — under parity no attribution is computed.
+   */
+  readonly gateAttribution: boolean;
+  /**
+   * `verification.gate.aloneRerunOfOne` (feature 159, row 169, F159-FR-005),
+   * on by default and OFF under the `parity` profile — under parity only a
+   * failed member of a batch of more than one reruns (F148-FR-016).
+   */
+  readonly gateAloneRerunOfOne: boolean;
+  /**
+   * `verification.feedback.kinds` (feature 159, row 170, F159-FR-007), on by
+   * default and OFF under the `parity` profile — under parity today's
+   * preamble frame always.
+   */
+  readonly feedbackKinds: boolean;
+  /**
+   * `integrity.taskScope` (feature 159, row 171, F159-FR-009/-010), on by
+   * default and OFF under the `parity` profile — under parity the protected
+   * facts of the fact block stay the empty literals.
+   */
+  readonly integrityTaskScope: boolean;
+  /**
+   * `loop.progress.taskFiles` (feature 159, row 172, F159-FR-013), on by
+   * default and OFF under the `parity` profile — under parity progress is
+   * measured as F103-FR-016 measured it.
+   */
+  readonly progressTaskFiles: boolean;
+  /**
    * `commit.gate.beforeCritic` (feature 153, row 140 of annex X §X.7), on by
    * default and off under `parity`. CQ-153-06 answered A on 2026-11-13: the
    * pre-critic scan runs only where `commit.backpressure` is also on, so the
@@ -497,6 +527,14 @@ function switchIsOn(value: unknown): boolean {
 
 /** The key of the enforced time limit of the check (feature 153, row 135). */
 export const TIME_LIMIT_ENFORCE_KEY = "verification.timeLimit.enforce";
+
+// The keys of feature 159 (rows 168 to 172 of annex X §X.7), each ON by
+// default and OFF under the `parity` profile whatever a source holds.
+export const GATE_ATTRIBUTION_KEY = "verification.gate.attribution";
+export const GATE_ALONE_RERUN_OF_ONE_KEY = "verification.gate.aloneRerunOfOne";
+export const FEEDBACK_KINDS_KEY = "verification.feedback.kinds";
+export const INTEGRITY_TASK_SCOPE_KEY = "integrity.taskScope";
+export const LOOP_PROGRESS_TASK_FILES_KEY = "loop.progress.taskFiles";
 
 /**
  * The value of `verification.timeLimit.enforce`, read from the layers above
@@ -782,6 +820,17 @@ export function loopConfigurationOf(input: {
     // a rejection with code 10 that counts toward the reject limit.
     redGateOwnBudget:
       resolved.profile !== "parity" && switchIsOn(valueOf(RED_GATE_OWN_BUDGET_KEY).value),
+    // Feature 159, rows 168 to 172 of annex X §X.7: on by default, OFF under
+    // the `parity` profile whatever a source holds.
+    gateAttribution:
+      resolved.profile !== "parity" && switchIsOn(valueOf(GATE_ATTRIBUTION_KEY).value),
+    gateAloneRerunOfOne:
+      resolved.profile !== "parity" && switchIsOn(valueOf(GATE_ALONE_RERUN_OF_ONE_KEY).value),
+    feedbackKinds: resolved.profile !== "parity" && switchIsOn(valueOf(FEEDBACK_KINDS_KEY).value),
+    integrityTaskScope:
+      resolved.profile !== "parity" && switchIsOn(valueOf(INTEGRITY_TASK_SCOPE_KEY).value),
+    progressTaskFiles:
+      resolved.profile !== "parity" && switchIsOn(valueOf(LOOP_PROGRESS_TASK_FILES_KEY).value),
     // Row 140 of annex X §X.7 (F153-FR-024): on by default, OFF under the
     // `parity` profile whatever a source holds — under parity the scan runs
     // at the approval commit only.
@@ -1268,4 +1317,78 @@ export function rejectionsConfigurationOf(input: {
     environment: input.environment,
   });
   return rejectionsConfigurationOfResolved(resolved, { rulingsRoot: input.rulingsRoot });
+}
+
+/* ------------------------------------------------------------------ *
+ * Feature 159, part B (F159-FR-023) — the key of the literal source's
+ * existence rule (row 173 of annex X §X.7).
+ * ------------------------------------------------------------------ */
+
+/**
+ * The key of the discovery deferral (feature 159, row 167 of annex X §X.7,
+ * F159-FR-001): ON by default and OFF under the `parity` profile whatever a
+ * source holds — under parity the discovery flows as it did, so the oracle's
+ * fixtures read as they did.
+ */
+export const DISCOVERY_DEFER_TO_DOCUMENT_KEY = "verification.discovery.deferToDocument";
+
+/**
+ * Whether a loaded verification-commands document is the declaration of the
+ * discovery (F159-FR-001): ON by default, OFF under the `parity` profile.
+ */
+export function discoveryDefersToTheDocument(input: {
+  readonly home: string;
+  readonly workdir: string;
+  readonly environment: NodeJS.ProcessEnv;
+}): boolean {
+  const files = loadConfigFiles({
+    home: input.home,
+    ...(input.environment.XDG_CONFIG_HOME === undefined
+      ? {}
+      : { xdgConfigHome: input.environment.XDG_CONFIG_HOME }),
+    workspaceRealPath: realpathSync(input.workdir),
+    startDir: input.workdir,
+  });
+  const resolved = resolveConfiguration({
+    ...(files.user === undefined ? {} : { user: files.user }),
+    ...(files.project === undefined ? {} : { project: files.project }),
+    environment: input.environment,
+  });
+  return (
+    resolved.profile !== "parity" &&
+    switchIsOn(resolved.values.get(DISCOVERY_DEFER_TO_DOCUMENT_KEY)?.value)
+  );
+}
+
+/** The key of the literal source's existence rule (F159-FR-023). */
+export const LITERAL_EXISTING_PATH_KEY = "verification.literal.existingPath";
+
+/**
+ * Whether a path-like literal executable declares only where it names an
+ * existing file (F159-FR-023): ON by default and OFF under the `parity`
+ * profile whatever a source holds — under parity the literal source keeps
+ * today's rule, so the oracle's fixtures read as they did.
+ */
+export function literalExistingPathIsTheRule(input: {
+  readonly home: string;
+  readonly workdir: string;
+  readonly environment: NodeJS.ProcessEnv;
+}): boolean {
+  const files = loadConfigFiles({
+    home: input.home,
+    ...(input.environment.XDG_CONFIG_HOME === undefined
+      ? {}
+      : { xdgConfigHome: input.environment.XDG_CONFIG_HOME }),
+    workspaceRealPath: realpathSync(input.workdir),
+    startDir: input.workdir,
+  });
+  const resolved = resolveConfiguration({
+    ...(files.user === undefined ? {} : { user: files.user }),
+    ...(files.project === undefined ? {} : { project: files.project }),
+    environment: input.environment,
+  });
+  return (
+    resolved.profile !== "parity" &&
+    switchIsOn(resolved.values.get(LITERAL_EXISTING_PATH_KEY)?.value)
+  );
 }

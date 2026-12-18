@@ -2,8 +2,9 @@
 // feature raises, through the engine.
 //
 // For every integrity event this feature raises — the kinds
-// `changed-during-check`, `phase-entry-mismatch`, `toolchain-config-changed`
-// and `pin-mismatch` (all members of closed set row 65) — the engine emits
+// `changed-during-check`, `phase-entry-mismatch`, `toolchain-config-changed`,
+// `pin-mismatch` and, since 159, `out-of-scope-change` (all members of the
+// closed set row 65) — the engine emits
 // ONE event of the type `integrity.noted` of the event catalogue, with the
 // fields `kind` and `detail`. `detail` holds the paths concerned, marked as
 // values of the workspace, and never the content of a file nor the output of
@@ -12,12 +13,14 @@
 // event is emitted.
 export const NOTED_EVENT_TYPE = "integrity.noted";
 
-/** The four integrity kinds this feature raises (row 65 of annex X §X.6). */
+/** The integrity kinds this feature raises (row 65 of annex X §X.6; the
+ * neutral kind `out-of-scope-change` joins with 159, F159-FR-010). */
 export const NOTED_KINDS: readonly string[] = Object.freeze([
   "changed-during-check",
   "phase-entry-mismatch",
   "toolchain-config-changed",
   "pin-mismatch",
+  "out-of-scope-change",
 ]);
 
 /** One integrity event of this feature, before it is noted. */

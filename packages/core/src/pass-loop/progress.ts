@@ -111,6 +111,52 @@ export function thresholdOf(passStartedAtMs: number): number {
   return passStartedAtMs - STAMP_SLACK_MS;
 }
 
+/**
+ * F159-FR-013 — whether `path` is one of the paths the scoping allows: a
+ * file an open task of the phase names, or the evidence document.
+ *
+ * The comparison asks three things, so that the caller may hand the allowed
+ * paths in the form of the tasks (`src/a.ts`) or in the form of the walk
+ * (`/work/src/a.ts`):
+ *
+ * 1. the two are equal;
+ * 2. the measured path lies UNDER the allowed one, at a directory boundary
+ *    (an allowed DIRECTORY counts, so the whole file set of a task counts);
+ * 3. the allowed one is a TAIL of the measured path, again at a boundary,
+ *    which is the relative form of 2.
+ *
+ * A bare name such as `a.ts` matches `src/a.ts` under 3 only when the caller
+ * wrote it with its directory; a bare name is not allowed to match a file of
+ * the same name anywhere in the tree.
+ */
+export function isAllowedByTaskFiles(path: string, allowedPaths: readonly string[]): boolean {
+  for (const allowed of allowedPaths) {
+    if (allowed === "") continue;
+    if (path === allowed) return true;
+    if (path.startsWith(`${allowed}/`)) return true;
+    if (path.endsWith(`/${allowed}`)) return true;
+    // 2 in relative form: an allowed DIRECTORY counts, so every file under
+    // it counts (`docs` allows `docs/plan.md` under any root).
+    if (path.includes(`/${allowed}/`)) return true;
+  }
+  return false;
+}
+
+/**
+ * F159-FR-013 — whether the scoping is ACTIVE for a question: on by the key
+ * AND given a non-empty set. Where it is off, or where the set is empty, the
+ * behaviour of F103-FR-016 stands exactly as it stood — every file under the
+ * roots counts, and the scoping must not be able to widen the silence of an
+ * idle proposer into progress.
+ */
+export function taskFilesScopingActive(question: ProgressQuestion): boolean {
+  return (
+    question.taskFilesScoping === true &&
+    question.allowedPaths !== undefined &&
+    question.allowedPaths.length > 0
+  );
+}
+
 /** One entry of a progress root, as the walk reads it. */
 export type ProgressEntry = {
   /** The path, as the walk built it. */
@@ -146,12 +192,36 @@ export type ProgressIo = {
   entriesOf(directory: string): readonly ProgressEntry[];
 };
 
+/**
+ * F159-FR-013 — the configuration key behind the scoping of the progress
+ * measurement to the files of the open tasks of the phase. The ENGINE wires
+ * the key; this module only carries the behaviour (the composition root of
+ * feature 103 reads no configuration itself).
+ */
+export const TASK_FILES_SCOPING_KEY = "loop.progress.taskFiles" as const;
+
+/** The default of the scoping: on (F159-FR-013). */
+export const TASK_FILES_SCOPING_DEFAULT = true as const;
+
 /** What the measurement is asked. */
 export type ProgressQuestion = {
   /** The progress roots; the working directory is the usual single root. */
   readonly roots: readonly string[];
   /** When the pass started, in milliseconds since the epoch. */
   readonly passStartedAtMs: number;
+  /**
+   * F159-FR-013 — whether the scoping to the task files of the phase is on
+   * (`loop.progress.taskFiles`). `undefined` counts as off, which keeps the
+   * behaviour of F103-FR-016 exactly as it stood.
+   */
+  readonly taskFilesScoping?: boolean;
+  /**
+   * F159-FR-013 — the paths the scoping allows: the files the open tasks of
+   * the phase name and the evidence document. A change to any other file is
+   * not progress. Read only when `taskFilesScoping` is on; where it is off,
+   * or where the set is EMPTY, every file counts as before.
+   */
+  readonly allowedPaths?: readonly string[];
 };
 
 /** What the measurement answers. */
@@ -164,6 +234,8 @@ export type ProgressMeasurement = {
   readonly firstNewerFile?: string;
   /** How many files the walk looked at; the measurement stops at the first hit. */
   readonly filesExamined: number;
+  /** F159-FR-013 — whether the walk ran with the task-file scoping active. */
+  readonly scopingApplied: boolean;
 };
 
 /**
@@ -179,6 +251,13 @@ export type ProgressMeasurement = {
  */
 export function measureProgress(question: ProgressQuestion, io: ProgressIo): ProgressMeasurement {
   const thresholdMs = thresholdOf(question.passStartedAtMs);
+  // F159-FR-013 — the scoping of the walk. Off, or an empty set: the walk
+  // counts every file, exactly as F103-FR-016 wrote it. On with a set: only
+  // a file of an open task of the phase, or the evidence document, can prove
+  // progress, so a newer file outside the set is NOT the answer and the walk
+  // goes on past it.
+  const scoped = taskFilesScopingActive(question);
+  const allowed = scoped ? (question.allowedPaths as readonly string[]) : undefined;
   let filesExamined = 0;
   const pending: string[] = [...question.roots];
   while (pending.length > 0) {
@@ -189,15 +268,20 @@ export function measureProgress(question: ProgressQuestion, io: ProgressIo): Pro
         continue;
       }
       filesExamined += 1;
-      if (entry.modifiedAtMs > thresholdMs) {
-        return Object.freeze({
-          madeProgress: true,
-          thresholdMs,
-          firstNewerFile: entry.path,
-          filesExamined,
-        });
-      }
+      if (entry.modifiedAtMs <= thresholdMs) continue;
+      // F103-FR-016 stands: a file a background job wrote under the working
+      // directory counts (the walk asks nothing about who wrote a file), and
+      // the ignored directories above are skipped before this line. What the
+      // scoping adds is only the set of paths that may count at all.
+      if (allowed !== undefined && !isAllowedByTaskFiles(entry.path, allowed)) continue;
+      return Object.freeze({
+        madeProgress: true,
+        thresholdMs,
+        firstNewerFile: entry.path,
+        filesExamined,
+        scopingApplied: scoped,
+      });
     }
   }
-  return Object.freeze({ madeProgress: false, thresholdMs, filesExamined });
+  return Object.freeze({ madeProgress: false, thresholdMs, filesExamined, scopingApplied: scoped });
 }

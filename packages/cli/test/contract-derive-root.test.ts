@@ -14,7 +14,7 @@
  */
 import test from "node:test";
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { execFileSync } from "node:child_process";
@@ -70,6 +70,151 @@ test("contract derive works on the work tree root, not an ancestor's control pla
     // The ancestor's control plane was not captured: it holds no pipeline.
     assert.ok(!existsSync(join(outer, ".specstride", "state", "pipeline")));
   } finally {
+    rmSync(outer, { recursive: true, force: true });
+  }
+});
+
+/* ------------------------------------------------------------------ *
+ * F159-FR-022 — the three routed flags of `contract derive` reach the
+ * pipeline command: the comment selectors are narrowed into
+ * `configuration.comment.changed` with `--comment` present, the call is
+ * refused without it (F107-FR-035, exit 2), and the learning mode and the
+ * decisions log reach the derivation.
+ * ------------------------------------------------------------------ */
+
+function ioOf(): {
+  io: { out: (text: string) => void; err: (text: string) => void };
+  lines: string[];
+} {
+  const lines: string[] = [];
+  return {
+    lines,
+    io: {
+      out: (text: string): void => {
+        lines.push(text);
+      },
+      err: (text: string): void => {
+        lines.push(text);
+      },
+    },
+  };
+}
+
+function readContractOf(repo: string): Record<string, unknown> {
+  const contract = join(repo, ".specstride", "state", "pipeline", "001-made", "contract");
+  return JSON.parse(readFileSync(contract, "utf8")) as Record<string, unknown>;
+}
+
+test("the comment selectors are narrowed into configuration.comment.changed", () => {
+  const { outer, repo } = nestedRepository();
+  const previousCwd = process.cwd();
+  try {
+    process.chdir(repo);
+    const { io, lines } = ioOf();
+    const exit = contractDeriveHandler(
+      [
+        "--comment",
+        "a note",
+        "--comment-selects",
+        "learning=off",
+        "--comment-selects",
+        "learning=suggest",
+      ],
+      io,
+    );
+    assert.equal(exit, 0, lines.join(""));
+    const configuration = readContractOf(repo)["configuration"] as Record<string, unknown>;
+    const comment = configuration["comment"] as Record<string, unknown>;
+    const changed = comment["changed"] as ReadonlyArray<Record<string, unknown>>;
+    assert.deepEqual(changed, [
+      { option: "learning", value: "off" },
+      { option: "learning", value: "suggest" },
+    ]);
+  } finally {
+    process.chdir(previousCwd);
+    rmSync(outer, { recursive: true, force: true });
+  }
+});
+
+test("the selectors without --comment are refused, exit 2 (F107-FR-035)", () => {
+  const { outer, repo } = nestedRepository();
+  const previousCwd = process.cwd();
+  try {
+    process.chdir(repo);
+    const { io, lines } = ioOf();
+    const exit = contractDeriveHandler(["--comment-selects", "learning=off"], io);
+    assert.equal(exit, 2, lines.join(""));
+    assert.match(lines.join(""), /--comment-selects/);
+    assert.match(lines.join(""), /--comment/);
+  } finally {
+    process.chdir(previousCwd);
+    rmSync(outer, { recursive: true, force: true });
+  }
+});
+
+test("the learning mode in force reaches the comment's changed record", () => {
+  const { outer, repo } = nestedRepository();
+  const previousCwd = process.cwd();
+  try {
+    process.chdir(repo);
+    const { io, lines } = ioOf();
+    const exit = contractDeriveHandler(
+      ["--comment", "a note", "--learning-mode", "suggest", "--comment-selects", "learning"],
+      io,
+    );
+    assert.equal(exit, 0, lines.join(""));
+    const configuration = readContractOf(repo)["configuration"] as Record<string, unknown>;
+    const comment = configuration["comment"] as Record<string, unknown>;
+    const changed = comment["changed"] as ReadonlyArray<Record<string, unknown>>;
+    // The bare option is paired with the value in force on the SAME call —
+    // `--learning-mode suggest` — which is how the flag reaches the record.
+    assert.deepEqual(changed, [{ option: "learning", value: "suggest" }]);
+  } finally {
+    process.chdir(previousCwd);
+    rmSync(outer, { recursive: true, force: true });
+  }
+});
+
+test("--learning-mode with a mode that is not one of the three is refused, exit 2", () => {
+  const { outer, repo } = nestedRepository();
+  const previousCwd = process.cwd();
+  try {
+    process.chdir(repo);
+    const { io, lines } = ioOf();
+    const exit = contractDeriveHandler(["--learning-mode", "always"], io);
+    assert.equal(exit, 2, lines.join(""));
+    assert.match(lines.join(""), /off, suggest, apply/);
+  } finally {
+    process.chdir(previousCwd);
+    rmSync(outer, { recursive: true, force: true });
+  }
+});
+
+test("the decisions log of --applied-file is bound into configuration.learning", () => {
+  const { outer, repo } = nestedRepository();
+  const previousCwd = process.cwd();
+  try {
+    const log = join(repo, "decisions.jsonl");
+    writeFileSync(
+      log,
+      '{"run_id":"run-abc-123","action":"apply","knob":"batch","phase":"1","value":2}\n',
+    );
+    process.chdir(repo);
+    const { io, lines } = ioOf();
+    const exit = contractDeriveHandler(
+      ["--comment", "a note", "--learning-mode", "apply", "--applied-file", log],
+      io,
+    );
+    assert.equal(exit, 0, lines.join(""));
+    const configuration = readContractOf(repo)["configuration"] as Record<string, unknown>;
+    const learning = configuration["learning"] as Record<string, unknown> | undefined;
+    assert.ok(learning !== undefined, "the block of F106-FR-027 is derived");
+    assert.equal(learning["mode"], "apply");
+    assert.equal(learning["decisions_through"], "run-abc-123");
+    assert.ok(typeof learning["decisions_sha256"] === "string");
+    assert.equal(learning["source_path"], "feature:001-made:learning:decisions");
+  } finally {
+    process.chdir(previousCwd);
     rmSync(outer, { recursive: true, force: true });
   }
 });

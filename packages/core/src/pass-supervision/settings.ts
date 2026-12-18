@@ -18,6 +18,15 @@ export interface SupervisionSettings {
   readonly ceilingSec: number;
   /** The idle period, in seconds (default 900). */
   readonly idleTimeoutSec: number;
+  /**
+   * F159-FR-014 — the idle ceiling of the proposer, in seconds, counted from
+   * the LAST PROGRESS (not from the last CPU change): 900 by default,
+   * settable by the key `roles.proposer.idleSec`. A pass quiet that long is
+   * ended by the `progress_stall` watchdog, kill class `futility`, and it
+   * counts toward the no-progress breaker. `SPECSTRIDE_LIMITS=off` lifts
+   * neither the ceiling nor the breaker.
+   */
+  readonly proposerIdleSec: number;
   /** The progress period, in seconds (default 1,800; 0 disables). */
   readonly progressTimeoutSec: number;
   /** The progress roots, in order (flags win over the variable). */
@@ -42,6 +51,8 @@ export interface SupervisionSettings {
 export const SETTINGS_DEFAULTS: SupervisionSettings = Object.freeze({
   ceilingSec: 1800,
   idleTimeoutSec: 900,
+  /** F159-FR-014 — the idle ceiling reads 900 seconds by default. */
+  proposerIdleSec: 900,
   progressTimeoutSec: 1800,
   progressPaths: [],
   repeatLimit: 12,
@@ -110,6 +121,12 @@ export const ALIASES: readonly SettingAlias[] = Object.freeze([
   { key: undefined, flags: [], env: "SPECSTRIDE_SHORT_PASS_SEC", default: "180" },
   { key: undefined, flags: [], env: "SPECSTRIDE_SHORT_PASS_NUDGE_AFTER", default: "2" },
   { key: undefined, flags: ["--yield-dir"], env: "YIELD_DIR", default: "yield" },
+  {
+    key: "roles.proposer.idleSec",
+    flags: ["--idle-sec"],
+    env: "SPECSTRIDE_PROPOSER_IDLE_SEC",
+    default: "900",
+  },
 ]);
 
 /** The environment the resolver reads: a plain record handed in, never the
@@ -177,6 +194,12 @@ export function resolveSettings(environment: Environment, flags: FlagList): Supe
   return {
     ceilingSec: integerSetting(ALIASES[0], environment, flags),
     idleTimeoutSec: integerSetting(ALIASES[1], environment, flags),
+    // F159-FR-014 — the idle ceiling. This resolver reads NO
+    // `SPECSTRIDE_LIMITS`: the switch lifts time limits and count limits,
+    // never the ceiling (which bounds a pass that produces nothing) and
+    // never the no-progress breaker, so the resolved value stands whether
+    // the switch is off, on or absent.
+    proposerIdleSec: integerSetting(ALIASES[11], environment, flags),
     progressTimeoutSec: integerSetting(ALIASES[2], environment, flags),
     progressPaths: resolveProgressPaths(environment, flags),
     repeatLimit: integerSetting(ALIASES[4], environment, flags),
