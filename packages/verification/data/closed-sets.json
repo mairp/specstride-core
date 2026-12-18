@@ -41,10 +41,12 @@
       "row": 230,
       "name": "discovery-values",
       "members": [
-        "none"
+        "none",
+        "all"
       ],
-      "closedBy": "design (as-is)",
-      "unknown": "the document is refused"
+      "closedBy": "owner decision",
+      "unknown": "the document is refused",
+      "note": "`all` joins by the owner decision of feature 159 (F159-FR-001, CQ-159-01 A): a document that names \"all\" keeps the discovered commands beside its declared ones"
     },
     {
       "row": 231,
@@ -90,6 +92,18 @@
       ],
       "closedBy": "owner decision (ruling 26)",
       "unknown": "exit 3"
+    },
+    {
+      "row": 287,
+      "name": "verification-preamble-kinds",
+      "members": [
+        "in-scope",
+        "outside-the-phase",
+        "mixed"
+      ],
+      "closedBy": "owner decision (CQ-159-02 A)",
+      "unknown": "read as in-scope",
+      "note": "Row 287 joins by the owner decision of feature 159 (F159-FR-007): the kind of the preamble the gate's feedback carries; `in-scope` is the frame of F105-FR-006 verbatim"
     }
   ],
   "openSets": [

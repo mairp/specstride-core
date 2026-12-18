@@ -16,6 +16,7 @@
  * | 232 | values of `automationStatus` | the plan is refused |
  * | 233 | the member `DEADLINE` only | the command counts as failed |
  * | 234 | sub-commands of `verify` | exit 3 |
+ * | 287 | kinds of the preamble of the gate's feedback | read as `in-scope` |
  *
  * Of row 233 this feature owns the member `DEADLINE` and nothing else: the
  * owner cell of the annex reads `148; \`DEADLINE\`: 105`, and `TIMEOUT` and
@@ -72,8 +73,14 @@ export type StoredCommandStage = (typeof STORED_COMMAND_STAGES)[number];
 export const REUSE_POLICIES = ["per-attempt", "per-phase", "per-run"] as const;
 export type ReusePolicy = (typeof REUSE_POLICIES)[number];
 
-/** Row 230 — the values `discovery` of the verification-commands document may hold. */
-export const DISCOVERY_VALUES = ["none"] as const;
+/**
+ * Row 230 — the values `discovery` of the verification-commands document may
+ * hold. F159-FR-001 widens the set from the one member `none`: a document
+ * that asks for `"all"` keeps the discovered commands beside its declared
+ * ones, and a document that names no `discovery` defers the discovery to the
+ * loaded document behind `verification.discovery.deferToDocument` (T017).
+ */
+export const DISCOVERY_VALUES = ["none", "all"] as const;
 export type DiscoveryValue = (typeof DISCOVERY_VALUES)[number];
 
 /**
@@ -127,6 +134,17 @@ export const VERIFY_SUB_COMMANDS = [
   "prestage-report",
 ] as const;
 export type VerifySubCommand = (typeof VERIFY_SUB_COMMANDS)[number];
+
+/**
+ * Row 287 — the kinds of the preamble of the gate's feedback
+ * (F159-FR-007). F159-FR-007 adds the set: `in-scope` is the frame of
+ * F105-FR-006 verbatim, and the other two kinds speak only behind the key
+ * `verification.feedback.kinds` (annex X §X.7, row 170), which is off under
+ * the `parity` profile — so under `parity` the preamble is today's frame
+ * always.
+ */
+export const PREAMBLE_KINDS = ["in-scope", "outside-the-phase", "mixed"] as const;
+export type PreambleKind = (typeof PREAMBLE_KINDS)[number];
 
 /**
  * The exit code of an invalid configuration or argument (annex E §E.4, annex
@@ -468,13 +486,26 @@ export const verifySubCommands = defineVerificationSet(
   }),
 );
 
+/**
+ * Row 287, the kinds of the preamble of the gate's feedback (F159-FR-007).
+ * Unknown value: read as `in-scope` — a kind the row does not name leaves the
+ * preamble as today's frame, the same frame the `parity` profile and a
+ * switched-off key give.
+ */
+export const verificationPreambleKinds = defineVerificationSet(
+  287,
+  "verification-preamble-kinds",
+  PREAMBLE_KINDS,
+  (_value, outcome) => ({ member: "in-scope", outcome }),
+);
+
 /* ------------------------------------------------------------------ *
  * The registry.
  * ------------------------------------------------------------------ */
 
 /** The rows of annex X §X.6 this module registers, in the order of the annex. */
 export const REGISTERED_ROWS: readonly number[] = Object.freeze([
-  52, 228, 229, 230, 231, 232, 233, 234,
+  52, 228, 229, 230, 231, 232, 233, 234, 287,
 ]);
 
 /** Every set this module registered, by the name of this feature's data file. */

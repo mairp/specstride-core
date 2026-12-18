@@ -317,6 +317,13 @@ export type BatchRunInput = IsolationContext &
     readonly gateFingerprint?: boolean;
     readonly phase?: number;
     readonly attempt?: number;
+    /**
+     * F159-FR-005 (T021) — `verification.gate.aloneRerunOfOne` (row 169, ON
+     * by default, OFF under `parity`): when true every failed declared
+     * command reruns once alone, so a batch of one reruns too. The engine
+     * passes the key's resolved state; absent, today's condition stands.
+     */
+    readonly aloneRerunOfOne?: boolean | undefined;
   };
 
 const NO_READING: ProtectedSetPort = () => ({});
@@ -398,7 +405,12 @@ export async function runTheCheckManifest(input: BatchRunInput): Promise<BatchRu
       let result = outcome.results[i] as RunnerResult;
       // F148-FR-016 — a command that failed in a batch of MORE THAN ONE is
       // executed once more alone, with a fingerprint pair of its own.
-      if (here.concurrent && !result.passed) {
+      // F159-FR-005 (T021) — `verification.gate.aloneRerunOfOne` extends the
+      // condition to EVERY failed declared command, so a batch of ONE reruns
+      // once too. The first exit result stands either way
+      // (`statedTogether`); the `flaky` condition is added only where the
+      // two executions differ.
+      if (!result.passed && (here.concurrent || input.aloneRerunOfOne === true)) {
         const second = await rerunAlone(member, {
           ...input,
           ...(input.reading === undefined ? {} : { reading: input.reading }),

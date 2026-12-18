@@ -70,16 +70,109 @@ export const SUMMARY_UNAVAILABLE =
   "(failure digest unavailable — read the evidence document below)" as const;
 
 /**
- * The four lines after the heading (B-0182). `<evidence>` is the phase
- * evidence, named by logical name.
+ * F159-FR-007 — the kinds of the preamble, the closed set of row 287 of
+ * annex X §X.6 (`verification-preamble-kinds`; owner decision CQ-159-02 A).
+ * The kind is chosen from the attribution of the failed commands; the kinds
+ * speak only behind the key `verification.feedback.kinds` (annex X §X.7, row
+ * 170), and under the `parity` profile that key reads off, so the frame is
+ * today's four lines always there.
+ *
+ * `PREAMBLE_KINDS` and `PreambleKind` are the closed set's members, declared
+ * with the registration of row 287 in `src/mode/closed-sets.ts` and imported
+ * here; this module declares only the selection, the key and the data table.
  */
-export function preamble(gateResultCode: number, phaseEvidence: string): readonly string[] {
-  return Object.freeze([
+import { type PreambleKind } from "../mode/closed-sets.ts";
+
+/** The config key the kinds speak behind (annex X §X.7, row 170). */
+export const PREAMBLE_KINDS_KEY = "verification.feedback.kinds" as const;
+
+/** Which preamble the gate's feedback carries, and whether the key is on. */
+export type PreambleSelection = {
+  /** The kind, a member of row 287. */
+  readonly kind: PreambleKind;
+  /**
+   * Whether `verification.feedback.kinds` is on for this run. The caller
+   * passes `false` when the key reads off OR when the run is under the
+   * `parity` profile (where the row's value under parity is off), and the
+   * preamble is today's frame in either case.
+   */
+  readonly keyOn: boolean;
+  /**
+   * For `mixed`: the ids of the phase's tasks that name the failing files, in
+   * plan order — the in-scope ids the kind names first. Where it is empty,
+   * `mixed` carries the lines of `outside-the-phase`: no failing file is named
+   * by a task of the phase, so there is nothing in scope to name.
+   */
+  readonly inScopeIds?: readonly string[] | undefined;
+};
+
+/** What the four lines of a kind are built from. */
+export type PreambleContext = {
+  readonly gateResultCode: number;
+  readonly phaseEvidence: string;
+  readonly inScopeIds: readonly string[];
+};
+
+/** The list of the in-scope ids, as the `mixed` preamble names them. */
+function inScopeIdList(ids: readonly string[]): string {
+  return ids.join(", ");
+}
+
+/**
+ * The DATA TABLE the four lines of each kind are read from (F159-FR-007),
+ * beside `preamble`: one entry per member of row 287. `in-scope` is today's
+ * frame of F105-FR-006, byte for byte; the other two kinds say where the
+ * failing files stand relative to the phase's tasks.
+ */
+const PREAMBLE_LINES: Readonly<
+  Record<PreambleKind, (context: PreambleContext) => readonly string[]>
+> = Object.freeze({
+  "in-scope": ({ gateResultCode, phaseEvidence }) => [
     `The fixed-argv verification gate failed (exit ${gateResultCode}). The failing command`,
     "below is the ONLY thing that can clear this gate. Fix the CODE it points",
     `at. Re-writing ${phaseEvidence}, regenerating proofs, or`,
     "restating that the work is done will NOT change this result.",
-  ]);
+  ],
+  "outside-the-phase": ({ gateResultCode, phaseEvidence }) => [
+    `The fixed-argv verification gate failed (exit ${gateResultCode}). The failing files are`,
+    `named by NO task of the phase and MUST NOT be edited. Re-writing ${phaseEvidence},`,
+    "regenerating proofs, or restating that the work is done will NOT",
+    "change this result.",
+  ],
+  mixed: ({ gateResultCode, phaseEvidence, inScopeIds }) => [
+    `The fixed-argv verification gate failed (exit ${gateResultCode}). The failing files named`,
+    `by task ${inScopeIdList(inScopeIds)} are IN scope; fix those first. The rest are named by`,
+    `NO task of the phase and MUST NOT be edited. Re-writing ${phaseEvidence} or`,
+    "regenerating proofs will NOT change this result.",
+  ],
+});
+
+/**
+ * The four lines after the heading (B-0182). `<evidence>` is the phase
+ * evidence, named by logical name.
+ *
+ * Without a selection — and with one whose key is off, whose kind is
+ * `in-scope`, or under the `parity` profile, where the caller passes the key
+ * as off — the preamble is today's frame, byte for byte (F159-FR-007).
+ */
+export function preamble(
+  gateResultCode: number,
+  phaseEvidence: string,
+  selection?: PreambleSelection | undefined,
+): readonly string[] {
+  const context: PreambleContext = Object.freeze({
+    gateResultCode,
+    phaseEvidence,
+    inScopeIds: Object.freeze([...(selection?.inScopeIds ?? [])]),
+  });
+  if (selection === undefined || !selection.keyOn || selection.kind === "in-scope") {
+    return Object.freeze(PREAMBLE_LINES["in-scope"](context));
+  }
+  const kind: PreambleKind =
+    selection.kind === "mixed" && context.inScopeIds.length === 0
+      ? "outside-the-phase"
+      : selection.kind;
+  return Object.freeze(PREAMBLE_LINES[kind](context));
 }
 
 /** The two lines of `## References` (B-0182). */
@@ -103,6 +196,13 @@ export type FeedbackInput = {
   readonly record: string;
   /** The phase evidence, named by logical name by default. */
   readonly phaseEvidence?: string | undefined;
+  /**
+   * F159-FR-007 — which preamble the feedback carries and whether the key
+   * `verification.feedback.kinds` is on. Absent, or with the key off or under
+   * the `parity` profile (the caller passes `keyOn: false` there), the
+   * preamble is today's frame, byte for byte.
+   */
+  readonly preambleKind?: PreambleSelection | undefined;
 };
 
 /**
@@ -123,7 +223,7 @@ export function renderFeedback(input: FeedbackInput): string {
   };
   line(heading(input.phase));
   line();
-  for (const value of preamble(input.gateResultCode, evidenceName)) line(value);
+  for (const value of preamble(input.gateResultCode, evidenceName, input.preambleKind)) line(value);
   line();
   line(WHAT_FAILED_HEADING);
   line();

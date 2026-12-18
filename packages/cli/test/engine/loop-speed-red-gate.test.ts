@@ -317,6 +317,14 @@ test("T346 a kill between the red gates and a resume still halts at the third re
     }
     child.kill("SIGKILL");
     await new Promise((resolve) => child.once("exit", resolve));
+    // The kill can land between the attempt's tick of the task list and the
+    // untick the engine makes when it rejects the attempt, so the working
+    // tree can keep a tick the surviving run would have removed (F101-FR-032
+    // would then refuse the RESUME on ticks it reads from the tree). The
+    // killed run no longer owns the tree: its orphaned tick is undone here,
+    // exactly as the rejection it did not survive to make would have done.
+    const tasksPath = join(fx.work, "specs", "001-one", "tasks.md");
+    writeFileSync(tasksPath, readFileSync(tasksPath, "utf8").replace("[x]", "[ ]"));
     // The resume is a fresh launch: no approval record of the phase exists,
     // so the engine goes on where the killed run left it (F102-FR-022). The
     // count of red gates is DERIVED from the records the control plane holds

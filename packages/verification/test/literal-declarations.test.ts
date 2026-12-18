@@ -11,6 +11,9 @@
  */
 import test from "node:test";
 import assert from "node:assert/strict";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { readLiteralSource } from "../src/sources/literal.ts";
 
 function modelOf(
@@ -185,4 +188,75 @@ test("a fenced block that parses stays a command beside prose identifiers", () =
   assert.equal(source.blockers.length, 0);
   assert.equal(source.commands.length, 1);
   assert.equal(source.commands[0]?.executable, "npm");
+});
+
+/* ------------------------------------------------------------------ *
+ * F159-FR-023 — the key `verification.literal.existingPath` (annex X
+ * §X.7 row 173): a literal executable that is PATH-LIKE declares only
+ * where it names an existing file; the known tools keep their rule, and
+ * the switch off restores today's rule (the `parity` profile).
+ * ------------------------------------------------------------------ */
+
+/** One throwaway repository root; the fixture is removed when the body ends. */
+function repositoryOf(body: (root: string) => void): void {
+  const root = mkdtempSync(join(tmpdir(), "literal-exists-"));
+  try {
+    body(root);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}
+
+test("an error message that is path-like names no command where the file is absent", () => {
+  const source = readLiteralSource({
+    model: modelOf([
+      {
+        id: "T010",
+        line: 40,
+        text:
+          'the failure is `"/inventory/verification_documents/0: must NOT have ' +
+          'additional properties"` — nothing of the run declares there',
+      },
+    ]),
+    repositoryRoot: "/repo",
+  });
+  assert.equal(source.commands.length, 0);
+  assert.equal(source.blockers.length, 0);
+});
+
+test("a path-like executable that names an existing file still declares", () => {
+  // The existence rule reads the REPOSITORY root, so the file stands there.
+  repositoryOf((root) => {
+    mkdirSync(join(root, "scripts"), { recursive: true });
+    writeFileSync(join(root, "scripts", "seed.sh"), "#!/bin/sh\n");
+    const source = readLiteralSource({
+      model: modelOf([
+        {
+          id: "T002",
+          line: 12,
+          text: "prepare the ledger with `scripts/seed.sh --fresh` before the suite",
+        },
+      ]),
+      repositoryRoot: root,
+    });
+    assert.equal(source.commands.length, 1);
+    assert.equal(source.commands[0]?.declaredId, "T002");
+    assert.deepEqual([...(source.commands[0]?.args ?? [])], ["--fresh"]);
+  });
+});
+
+test("the switch off restores today's rule for a path-like token that names nothing", () => {
+  const source = readLiteralSource({
+    model: modelOf([
+      {
+        id: "T003",
+        line: 14,
+        text: "run `scripts/absent.sh --fresh` exactly as written",
+      },
+    ]),
+    repositoryRoot: "/repo",
+    existingPathIsTheRule: false,
+  });
+  assert.equal(source.commands.length, 1);
+  assert.equal(source.commands[0]?.declaredId, "T003");
 });

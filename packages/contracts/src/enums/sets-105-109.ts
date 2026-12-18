@@ -505,12 +505,13 @@ export const reusePoliciesOfAStagedCommand = defineClosedSet(229, [
 /**
  * Row 230 — Values of `discovery` of the verification-commands document.
  *
- * Members: `none`
- * Owner: 105. Closed by: Design.
+ * Members: `none`, `all`
+ * Owner: 105. Closed by: Owner decision (CQ-159-01 A).
  * Unknown value: The document is refused
  */
 export const valuesOfDiscoveryOfTheVerificationCommandsDocument = defineClosedSet(230, [
   "none",
+  "all",
 ] as const);
 
 /**
@@ -748,4 +749,22 @@ export const choicesOfAJudgmentItem = defineClosedSet(285, [
   "specstride-phase:<n>",
   "accepted",
   "keep-blocker",
+] as const);
+
+/**
+ * Row 287 — Kinds of preamble of the gate's feedback.
+ *
+ * Members: `in-scope`, `outside-the-phase`, `mixed`
+ * Owner: 105. Closed by: Owner decision (CQ-159-02 A).
+ * Unknown value: Read as `in-scope`
+ *
+ * Feature 159 (F159-FR-007): the kind the failed verification gate's feedback
+ * carries, chosen from the attribution of the failed commands; `in-scope` is
+ * the frame of F105-FR-006 verbatim, and the kinds speak only behind the key
+ * `verification.feedback.kinds` (off under `parity`).
+ */
+export const verificationPreambleKinds = defineClosedSet(287, [
+  "in-scope",
+  "outside-the-phase",
+  "mixed",
 ] as const);

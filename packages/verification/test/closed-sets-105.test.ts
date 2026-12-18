@@ -42,10 +42,11 @@ import {
   verificationSetsOfRow,
   verificationModes,
   verifySubCommands,
+  PREAMBLE_KINDS,
 } from "../src/mode/closed-sets.ts";
 import * as modeIndex from "../src/mode/index.ts";
 
-/** The eight rows of §X.6 T008 registers, with the set and its members. */
+/** The rows of §X.6 T008 registers, with the set and its members. */
 const REGISTERED = [
   { number: 52, name: "verification-modes", members: VERIFICATION_MODES },
   { number: 228, name: "command-stages", members: COMMAND_STAGES },
@@ -55,11 +56,12 @@ const REGISTERED = [
   { number: 232, name: "automation-status", members: AUTOMATION_STATUS },
   { number: 233, name: "staged-command-signals", members: STAGED_COMMAND_SIGNALS },
   { number: 234, name: "verify-sub-commands", members: VERIFY_SUB_COMMANDS },
+  { number: 287, name: "verification-preamble-kinds", members: PREAMBLE_KINDS },
 ] as const;
 
-describe("T008 the eight rows are registered", () => {
-  it("registers rows 52 and 228 to 234, in the order of the annex", () => {
-    assert.deepEqual([...REGISTERED_ROWS], [52, 228, 229, 230, 231, 232, 233, 234]);
+describe("T008 the rows are registered", () => {
+  it("registers rows 52 and 228 to 234 and row 287, in the order of the annex", () => {
+    assert.deepEqual([...REGISTERED_ROWS], [52, 228, 229, 230, 231, 232, 233, 234, 287]);
     assert.deepEqual(
       REGISTERED.map((r) => r.number),
       [...REGISTERED_ROWS],
@@ -179,8 +181,8 @@ describe("T008 row 229, the reuse policies", () => {
 });
 
 describe("T008 row 230, the values of `discovery`", () => {
-  it("has the one member `none`", () => {
-    assert.deepEqual([...DISCOVERY_VALUES], ["none"]);
+  it("has the members `none` and `all` (F159-FR-001)", () => {
+    assert.deepEqual([...DISCOVERY_VALUES], ["none", "all"]);
   });
 
   it("refuses the document for a value outside the set", () => {

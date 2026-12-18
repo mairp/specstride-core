@@ -4,7 +4,8 @@
 // workspace. Pure functions of control-plane records.
 import type { MarkerCount } from "../protected/markers.ts";
 
-/** Row 65 of annex X §X.6: the integrity kinds that reach the critic. */
+/** Row 65 of annex X §X.6: the integrity kinds that reach the critic; the
+ * neutral kind of 159, `out-of-scope-change`, joins (F159-FR-010). */
 export const INTEGRITY_KINDS: readonly string[] = Object.freeze([
   "ledger-invalid",
   "manifest-mismatch",
@@ -15,6 +16,9 @@ export const INTEGRITY_KINDS: readonly string[] = Object.freeze([
   "advisory-marker-removed",
   "tree-changed-outside-pass",
   "protected-change-not-applied",
+  // F159-FR-010: the neutral kind of 159 — a change outside every task-named
+  // set, detect-only (key `integrity.taskScope`).
+  "out-of-scope-change",
 ]);
 
 /** Row 66 of annex X §X.6: the further facts of the fact block. */
@@ -43,12 +47,18 @@ export function stripControl(text: string): string {
 }
 
 /** The one marking point for a value that originates in the workspace. */
-export function markWorkspaceValue(value: string): WorkspaceValue {
-  return { value: stripControl(value), origin: "workspace" };
+export function markWorkspaceValue(value: string | WorkspaceValue): WorkspaceValue {
+  return {
+    value: stripControl(typeof value === "string" ? value : value.value),
+    origin: "workspace",
+  };
 }
 
 export interface ProtectedFactsInput {
-  changedSincePhaseEntry: readonly string[];
+  // F159-FR-010 (T026) — a caller may hand the paths already marked (the
+  // micro layer of the engine carries the comparison as it read it) or as
+  // bare paths; `protectedFactsOf` marks either form.
+  changedSincePhaseEntry: readonly (string | WorkspaceValue)[];
   authorised: readonly string[];
   changedSinceLaunchInApprovedPhases: readonly string[];
   suppressionMarkers: readonly MarkerCount[];

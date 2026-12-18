@@ -118,6 +118,28 @@ export function discoveryIsOffAssumption(documentPath: string): string {
   );
 }
 
+/**
+ * F159-FR-003 (T019) — the assumption the DEFAULT of
+ * `verification.discovery.deferToDocument` adds where a verification-commands
+ * document is loaded and the key is on: the discovery stands down because the
+ * document is the declaration, whether or not the document itself says
+ * `"discovery": "none"`.
+ */
+export function discoveryIsOffBecauseOfTheDocumentAssumption(documentPath: string): string {
+  return (
+    `discovery is off: a verification-commands document is loaded (${documentPath}); ` +
+    "the gates run only its declared commands."
+  );
+}
+
+/**
+ * F159-FR-002 (T018) — the assumption a phase of a document-loaded run adds
+ * where the phase holds no declared command: the phase is unchecked.
+ */
+export function uncheckedPhaseAssumption(phase: number): string {
+  return `no declared command: the phase is unchecked (phase ${String(phase)})`;
+}
+
 /** The assumption that replaces the no-test ambiguity (`:938`). */
 export function declaredInsteadAssumption(input: {
   readonly workdir: string;
@@ -191,6 +213,15 @@ export type CreatePlanInput = {
       };
   readonly discovery: DiscoveryInput;
   readonly declared?: DeclaredInput | undefined;
+  /**
+   * F159-FR-001/002/003 (T017..T019) — true where a verification-commands
+   * document was loaded, its `discovery` is not `"all"`, and
+   * `verification.discovery.deferToDocument` is on: the document is the
+   * declaration. The plan then records why the discovery is off (T019) and
+   * which phases hold no declared command (T018) — such a phase is
+   * `unchecked`, neither rejected nor passed for it.
+   */
+  readonly discoveryDeferredByTheDocument?: boolean | undefined;
   /** True in the mode `required`: every gate's `required` flag follows it. */
   readonly required?: boolean | undefined;
   /** Further ambiguities the plan sources gave, the blockers among them. */
@@ -295,6 +326,18 @@ export function createPlan(input: CreatePlanInput): VerificationPlan {
   });
 
   const ambiguities = [...discovery.ambiguities, ...(input.ambiguitiesFromSources ?? [])];
+  // F159-FR-001/002/003 (T017..T019) — where the loaded document is the
+  // declaration, the plan says why the discovery is off (T019) and names the
+  // phase that holds no declared command as unchecked (T018): the phase is
+  // neither rejected nor passed for it.
+  if (input.discoveryDeferredByTheDocument === true && input.declared !== undefined) {
+    extraAssumptions.push(discoveryIsOffBecauseOfTheDocumentAssumption(input.declared.path));
+    for (const phase of phases) {
+      if ((declaredByPhase.get(phase.number) ?? []).length === 0) {
+        extraAssumptions.push(uncheckedPhaseAssumption(phase.number));
+      }
+    }
+  }
   if (declaredByPhase.size > 0 && input.declared !== undefined) {
     // "no test command was discovered" stops being true the moment the caller
     // declares commands the gates will execute — but only when EVERY phase has

@@ -1,12 +1,13 @@
 // CT-116-22 (F116-FR-022) — one event `integrity.noted` with `kind` and
-// `detail` per integrity event of the four kinds; no content and no output in
+// `detail` per integrity event of the noted kinds (the four of 116 plus the
+// neutral `out-of-scope-change` of 159); no content and no output in
 // `detail`; no event with no loop layer on and the switch of the comparison
 // at phase entry off.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { NOTED_EVENT_TYPE, NOTED_KINDS, noteIntegrityEvent } from "../../src/events/noted.ts";
 
-test("CT-116-22 one integrity.noted event per integrity event of the four kinds", () => {
+test("CT-116-22 one integrity.noted event per integrity event of the noted kinds", () => {
   for (const kind of NOTED_KINDS) {
     const noted = noteIntegrityEvent(
       { kind, paths: ["src/a.ts"] },
@@ -21,6 +22,7 @@ test("CT-116-22 one integrity.noted event per integrity event of the four kinds"
   }
   assert.deepEqual([...NOTED_KINDS].sort(), [
     "changed-during-check",
+    "out-of-scope-change",
     "phase-entry-mismatch",
     "pin-mismatch",
     "toolchain-config-changed",

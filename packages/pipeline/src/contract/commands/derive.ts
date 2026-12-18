@@ -117,6 +117,11 @@ export type DeriveArgs = {
   /** The learning mode in force on the call, for the narrowing check. */
   readonly learningMode?: string;
   /**
+   * F159-FR-022 — the decisions log the call named with `--applied-file`:
+   * handed to the learning rules port, whose block binds its entries.
+   */
+  readonly appliedFile?: string;
+  /**
    * The paging half of the judgment exchange (F107-FR-009): serve the next
    * batch of open items of the draft at `--output`. Never records an answer.
    */
@@ -901,9 +906,12 @@ export function derive(input: DeriveArgs, learning?: LearningBindingRulesPort): 
 
   // 7. The learning block, when the rules port is handed over (F107-FR-002).
   const derived = learning?.derive({
-    mode,
+    // F159-FR-022 — the learning mode in force on the call is the mode of the
+    // block (`--learning-mode`; the narrowing check above already held it).
+    mode: input.learningMode ?? mode,
     logBytes: null,
     slug: contractId(input.repo, resolution.featureDirs),
+    ...(input.appliedFile !== undefined ? { appliedFile: input.appliedFile } : {}),
   });
 
   // 7b. F153-FR-054 (feature 153, phase 27, T375) — the slicing frozen AT
