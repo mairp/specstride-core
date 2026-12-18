@@ -288,10 +288,11 @@ test("CT-153-10 the plan of the run is persisted", async () => {
   const f = fixture({ fromFixture: true });
   try {
     const { exit, lines } = await capture(f.dir);
-    // The fixture's `npm test` EXITS 1, and the gate still runs today's
-    // declared check (phase 17's work), so the phases are rejected on their
-    // gate — while the plan and the manifests of the launch stand.
-    assert.equal(exit, 2, `the run ends rejected on the failing check: ${lines.join("\n")}`);
+    // F159-FR-001 — the fixture's document names no `discovery`, so the
+    // discovered `npm test` (which exits 1) stands down and the gate runs
+    // the declared checks only; the phases approve, and the plan and the
+    // manifests of the launch stand.
+    assert.equal(exit, 0, `the run ends approved on the declared checks: ${lines.join("\n")}`);
     // THE PLAN AT THE PLACE OF ITS LOGICAL NAME `run:<runId>:verification:plan`.
     const planPath = planRecordOf(f.control);
     assert.ok(existsSync(planPath), `the canonical plan record exists at ${planPath}`);
@@ -320,7 +321,9 @@ test("CT-153-10 the plan of the run is persisted", async () => {
         .some((suite) => suite.commandRefs.includes(declaredTwo.id)),
       "gate 2 holds the declared command of its phase",
     );
-    assert.equal(suiteOne?.commandRefs.length, 2, "the discovered test command joins the suite");
+    // F159-FR-001 — the fixture's document names no `discovery`, so the
+    // document is the declaration and the discovered command stands down.
+    assert.equal(suiteOne?.commandRefs.length, 1, "the gate holds the declared command only");
     // The launch said what it derived.
     assert.ok(
       lines.some((line) => line.includes("verification plan")),
@@ -335,13 +338,15 @@ test("CT-153-10 the manifests come from the plan", async () => {
   const f = fixture({ fromFixture: true });
   try {
     const { exit, lines } = await capture(f.dir);
-    // The failing `npm test` rejects the phases on the gate (phase 17's
-    // work to change); the manifests of the launch stand all the same.
-    assert.equal(exit, 2, `the run ends rejected on the failing check: ${lines.join("\n")}`);
+    // F159-FR-001 — the discovered `npm test` stands down (the document names
+    // no `discovery`); the declared checks pass and the run approves.
+    assert.equal(exit, 0, `the run ends approved: ${lines.join("\n")}`);
     const manifestOne = JSON.parse(
       readFileSync(join(f.control, "features", "001-speed", "manifests", "phase1.json"), "utf8"),
     ) as { commands: { id: string; argv: string[]; cwd: string; timeoutSec: number }[] };
-    assert.equal(manifestOne.commands.length, 2, "the discovered test and the declared command");
+    // F159-FR-001 — the document is the declaration: the declared command of
+    // the phase, no discovered one beside it.
+    assert.equal(manifestOne.commands.length, 1, "the declared command only");
     const command = manifestOne.commands.find((one) => one.id === "verify-one");
     assert.ok(command !== undefined, "the manifest holds the declared command of the plan");
     assert.deepEqual(
@@ -361,6 +366,123 @@ test("CT-153-10 the manifests come from the plan", async () => {
     // is the one the document declares, never the checkCommandOf literal.
     const everyArgv = JSON.stringify(manifestOne.commands) + JSON.stringify(manifestTwo.commands);
     assert.ok(!everyArgv.includes('"npm test"'), "no literal npm test argv in the manifests");
+  } finally {
+    f.restore();
+  }
+});
+
+/**
+ * A document with no `discovery` field, one declared command per phase —
+ * written with the placeholders the fixture's rewrite makes real.
+ */
+const DOCUMENT_WITHOUT_DISCOVERY = {
+  commands: [
+    declared("verify-one", 1, "counter-a.txt", "CWD", "BIN"),
+    declared("verify-two", 2, "counter-b.txt", "CWD", "BIN"),
+  ],
+};
+
+/** Rewrite the placeholders of a document fixture into the real paths. */
+function makePathsReal(f: { readonly control: string; readonly dir: string }): void {
+  const documentPath = join(
+    f.control,
+    "features",
+    "001-speed",
+    "verification",
+    "verification-commands.json",
+  );
+  const document = JSON.parse(readFileSync(documentPath, "utf8")) as {
+    commands: Record<string, unknown>[];
+  };
+  for (const command of document.commands) {
+    if (command.cwd === "CWD") command.cwd = f.dir;
+    const args = command.args as string[] | undefined;
+    if (args?.[0] !== undefined && String(args[0]).includes("BIN")) {
+      command.args = [join(f.dir, "..", "bin", "count-and-pass.ts"), args[1]];
+    }
+  }
+  writeFileSync(documentPath, JSON.stringify(document));
+}
+
+test("a loaded document defers discovery: no toolchain-discovery command (F159-FR-001, PT-159-001)", async () => {
+  const f = fixture({ document: DOCUMENT_WITHOUT_DISCOVERY });
+  try {
+    makePathsReal(f);
+    const { exit } = await capture(f.dir);
+    assert.equal(exit, 0);
+    const planPath = planRecordOf(f.control);
+    const plan = loadPlan({ path: planPath, read: (path) => readFileSync(path, "utf8") });
+    const manifestOne = JSON.parse(
+      readFileSync(join(f.control, "features", "001-speed", "manifests", "phase1.json"), "utf8"),
+    ) as { commands: { id: string; argv: string[] }[] };
+    assert.equal(
+      manifestOne.commands.length,
+      1,
+      "the gate of phase 1 holds the declared command only",
+    );
+    assert.equal(manifestOne.commands[0]?.id, "verify-one");
+    const everyArgv = JSON.stringify(manifestOne.commands);
+    assert.ok(!everyArgv.includes('"test"'), "no discovered npm test command in the manifest");
+    const declaredOne = plan.commands.find((one) => one.declaredId === "verify-one");
+    assert.ok(declaredOne !== undefined, "the plan holds the declared command");
+    assert.equal(
+      plan.commands.length,
+      2,
+      "the plan holds the two declared commands and no discovered one",
+    );
+  } finally {
+    f.restore();
+  }
+});
+
+test(`"discovery": "all" on a loaded document keeps the discovered command (F159-FR-001)`, async () => {
+  const f = fixture({
+    document: { ...DOCUMENT_WITHOUT_DISCOVERY, discovery: "all" },
+  });
+  try {
+    makePathsReal(f);
+    const { exit } = await capture(f.dir);
+    assert.equal(exit, 0);
+    const manifestOne = JSON.parse(
+      readFileSync(join(f.control, "features", "001-speed", "manifests", "phase1.json"), "utf8"),
+    ) as { commands: { id: string; argv: string[] }[] };
+    assert.equal(manifestOne.commands.length, 2, "the declared and the discovered command");
+    assert.ok(
+      manifestOne.commands.some((one) => one.id === "verify-one"),
+      "the declared command of phase 1",
+    );
+    assert.ok(
+      manifestOne.commands.some((one) => one.argv[one.argv.length - 1] === "test"),
+      "the discovered npm test command",
+    );
+  } finally {
+    f.restore();
+  }
+});
+
+test("a phase with no declared command is said unchecked (F159-FR-002, PT-159-002)", async () => {
+  // The loaded document is the declaration and names a command for PHASE 2
+  // only: phase 1 holds no declared command, so the run says it unchecked in
+  // the place a verdict would go — never rejected, never passed for it — and
+  // the run still approves on the declared check of phase 2.
+  const f = fixture({ document: { commands: [DOCUMENT_WITHOUT_DISCOVERY.commands[1]!] } });
+  try {
+    makePathsReal(f);
+    const { exit, lines } = await capture(f.dir);
+    assert.equal(exit, 0, `the run approves on the declared check: ${lines.join("\n")}`);
+    assert.ok(
+      lines.some((line) =>
+        line.includes(
+          "[001-speed] phase 1: unchecked — no declared command " +
+            "(the verification-commands document is the declaration)",
+        ),
+      ),
+      `the digest line for phase 1 says unchecked: ${lines.join("\n")}`,
+    );
+    const manifestOne = JSON.parse(
+      readFileSync(join(f.control, "features", "001-speed", "manifests", "phase1.json"), "utf8"),
+    ) as { commands: unknown[] };
+    assert.equal(manifestOne.commands.length, 0, "phase 1 holds no declared command");
   } finally {
     f.restore();
   }

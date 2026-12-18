@@ -86,7 +86,10 @@ test("an absolute value passes through; a missing relative path stays the resolv
       verificationCommandsPathOfTheLaunch(["run", "--verification-commands", "absent.json"], root),
       join(physical, "absent.json"),
     );
-    assert.equal(specsPathOfTheLaunch(["run", "--specs=plan.json"], root), join(physical, "plan.json"));
+    assert.equal(
+      specsPathOfTheLaunch(["run", "--specs=plan.json"], root),
+      join(physical, "plan.json"),
+    );
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -112,7 +115,10 @@ test("a symlinked document resolves through its physical path, as `-w` does", ()
 test("the resolution helper holds the three cases directly", () => {
   const { root, physical, spec } = workspaceOf();
   try {
-    assert.equal(launchPathResolvedAgainstTheEntry("specs/x/tasks.md", root), join(physical, "specs/x/tasks.md"));
+    assert.equal(
+      launchPathResolvedAgainstTheEntry("specs/x/tasks.md", root),
+      join(physical, "specs/x/tasks.md"),
+    );
     assert.equal(launchPathResolvedAgainstTheEntry(spec, root), spec);
     assert.equal(
       launchPathResolvedAgainstTheEntry(join(root, "gone.md"), root),
@@ -151,7 +157,9 @@ test("a named document that is missing is refused, its path named", async () => 
   const { root, physical } = workspaceOf();
   try {
     const missing = join(root, "absent.json");
-    const plan = await verificationPlanOfTheRun(planInputOf(root, physical, missing, "run-missing"));
+    const plan = await verificationPlanOfTheRun(
+      planInputOf(root, physical, missing, "run-missing"),
+    );
     assert.ok(plan.blocked);
     if (!plan.blocked) return;
     assert.match(plan.refusal ?? "", /not found/);
@@ -197,10 +205,14 @@ test("where no document was named the control plane's document stands, and a ser
   try {
     // No document named: no refusal, the plan is built (the control plane's
     // document of this fixture does not exist, so the plan carries none).
-    const fallback = await verificationPlanOfTheRun(planInputOf(root, physical, undefined, "run-fallback"));
+    const fallback = await verificationPlanOfTheRun(
+      planInputOf(root, physical, undefined, "run-fallback"),
+    );
     assert.equal(fallback.blocked, false);
     // A named document that CAN serve is the declared source.
-    const served = await verificationPlanOfTheRun(planInputOf(root, physical, document, "run-served"));
+    const served = await verificationPlanOfTheRun(
+      planInputOf(root, physical, document, "run-served"),
+    );
     assert.equal(served.blocked, false);
     assert.ok(isAbsolute(served.plan?.source?.specPath ?? ""));
     assert.ok(existsSync(join(root, "control")));

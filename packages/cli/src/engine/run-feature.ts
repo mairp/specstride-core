@@ -108,6 +108,10 @@ import {
   // order, the selection and the verdict; the engine owns the runner and the
   // capture (F153-FR-010, -011).
   GATE_RECORD_NAME,
+  // T022 (F159-FR-004/-006) — the attribution of the failing ids of a failed
+  // gate command, and the file an id names.
+  attributionOfTheFailingIds,
+  fileOfTestId,
   gateCommandOf,
   gateOf,
   gateResultRecord,
@@ -118,6 +122,11 @@ import {
   selectCommands,
   writeOnce,
 } from "@specstride/verification";
+// T025 (F159-FR-009) — the task-named path set, frozen at the phase entry.
+import { taskNamedPathSetOf } from "./task-scope.ts";
+// T032 (F159-FR-014/-015) — the idle ceiling of the proposer, resolved from
+// the settings of the pass supervision (`roles.proposer.idleSec`, 900).
+import { resolveSettings } from "../../../core/src/pass-supervision/settings.ts";
 // F153-FR-061 (`parity` profile) — the as-is phase context the parity proposer
 // prompt embeds (the block `## Verification obligations` opens).
 import {
@@ -347,7 +356,12 @@ import {
 import { runDshCriticAsync } from "../../../adapter-dsh/src/critic/index.ts";
 import { runDshProposerAsync } from "../../../adapter-dsh/src/proposer/index.ts";
 import { createIngress } from "../../../observability/src/ingress/ingress.ts";
-import { checkOutputPortOf, redGateFeedbackOf, type FailedGateCommand } from "./gate-feedback.ts";
+import {
+  checkOutputPortOf,
+  failureSummaryOf,
+  redGateFeedbackOf,
+  type FailedGateCommand,
+} from "./gate-feedback.ts";
 import {
   captureTheBaseline,
   readBaselineCapture,
@@ -504,7 +518,11 @@ import { readStopRequestFromFile } from "../run-control/records.ts";
 import { COMMIT_BLOCKED_EVENT_TYPE } from "../../../kernel/src/redactor/scan.ts";
 import type { EngineLaunch } from "../router/engine-args.ts";
 import type { NoticeKey } from "../../../verification/src/summary/failing-test-ids.ts";
-import { literalExistingPathIsTheRule, loopConfigurationOf } from "./loop-config.ts";
+import {
+  discoveryDefersToTheDocument,
+  literalExistingPathIsTheRule,
+  loopConfigurationOf,
+} from "./loop-config.ts";
 import { coordinatorOf, type PhaseDeclaration } from "./phase-trees.ts";
 import {
   createMicroAttempt,
@@ -1073,6 +1091,45 @@ function changedPathsOf(
 }
 
 /**
+ * T032 (F159-FR-015) — the idle fields of the digest line for a pass ended
+ * by the idle ceiling: ` idle=<secs>s ceiling=<secs>s`, with `null` (no
+ * unit) where a value is unknown. Empty where the run was not ended by the
+ * ceiling, so no digest changes where the ceiling never fired.
+ */
+export function idleCeilingDigestFieldsOf(input: {
+  readonly endedByTheIdleCeiling: boolean;
+  readonly idleSec: number | undefined;
+  readonly ceilingSec: number | undefined;
+}): string {
+  if (!input.endedByTheIdleCeiling) return "";
+  const field = (value: number | undefined): string =>
+    typeof value === "number" ? `${String(value)}s` : "null";
+  return ` idle=${field(input.idleSec)} ceiling=${field(input.ceilingSec)}`;
+}
+
+/**
+ * T022 (F159-FR-006) — the red-gate stop line of F153-FR-021: the line the
+ * engine writes where the red-gate budget of a phase ends the run over a gate
+ * failure. For the LAST failed gate command of the phase it names the
+ * command's id, its failing files and the attribution kind. Exported for its
+ * test (PT-159-007).
+ */
+export function redGateStopLineOf(input: {
+  readonly slug: string;
+  readonly phase: number;
+  readonly commandId: string;
+  readonly files: readonly string[];
+  readonly attribution: string;
+}): string {
+  return (
+    `[${input.slug}] red-gate stop (phase ${String(input.phase)}): last failed command ` +
+    `${input.commandId}; failing files: ` +
+    `${input.files.length > 0 ? input.files.join(", ") : "(none captured)"}; ` +
+    `attribution: ${input.attribution}`
+  );
+}
+
+/**
  * F153-FR-045 (phase 21, T289) — the static package graph of the working
  * directory, read AS DATA at the entry of the phase: the file
  * `packages/contracts/data/package-graph.json` under the working directory,
@@ -1418,6 +1475,13 @@ async function runTheGateCommandsInBatches(input: {
   readonly reasons: Map<string, string | undefined>;
   /** The attempt of the gate, for the lowering record of F148-FR-014. */
   readonly attempt?: number | undefined;
+  /**
+   * F159-FR-005 (T021) — `verification.gate.aloneRerunOfOne` (row 169): when
+   * true every failed declared command reruns once alone, so a batch of one
+   * reruns too. The composition root passes the key's resolved state; under
+   * `parity` it is false and F148-FR-016 stands unchanged.
+   */
+  readonly aloneRerunOfOne?: boolean | undefined;
   readonly emit: (name: string, data: Readonly<Record<string, unknown>>) => void;
 }): Promise<Map<string, GateCommandResult>> {
   const entries: readonly BatchEntry[] = input.commands.map((command) => {
@@ -1461,6 +1525,10 @@ async function runTheGateCommandsInBatches(input: {
     temporaryRoot: mkdtempSync(join(tmpdir(), "specstride-gate-batch-")),
     parallelism: input.parallelism,
     identities,
+    // F159-FR-005 (T021) — `verification.gate.aloneRerunOfOne` (row 169):
+    // every failed declared command reruns once alone, so a batch of one
+    // reruns too; off under parity (F148-FR-016 as it stood).
+    ...(input.aloneRerunOfOne === true ? { aloneRerunOfOne: true } : {}),
     // F148-FR-014, T294 — the reading of one end of the bracket, through the
     // port of EP-16: the tree fingerprint of the working tree stands for the
     // protected set here, so a command that writes a TRACKED path while it
@@ -1565,6 +1633,12 @@ export type PlanOfTheRun =
       readonly planRecordPath: string;
       /** Where the plan for people was persisted, beside the record. */
       readonly planForPeoplePath: string;
+      /**
+       * F159-FR-002 (T018) — whether the loaded verification-commands
+       * document is the declaration (the deferral's default): the digest of
+       * a phase with no declared command reads it for `unchecked`.
+       */
+      readonly documentIsTheDeclaration: boolean;
     };
 
 /** The plan record of feature 105, as this module holds it. */
@@ -1844,7 +1918,9 @@ export async function verificationPlanOfTheRun(input: {
       const message = error instanceof Error ? error.message : String(error);
       return refusalOfTheNamedDocument(
         explicitCommandsPath,
-        message.includes("\n") ? `parse error: ${message.split("\n")[0]}` : `parse error: ${message}`,
+        message.includes("\n")
+          ? `parse error: ${message.split("\n")[0]}`
+          : `parse error: ${message}`,
       );
     }
   }
@@ -1885,7 +1961,23 @@ export async function verificationPlanOfTheRun(input: {
   // F105-FR-016 — `"discovery": "none"` removes every discovered command, so
   // discovered commands must not conflict with declared ones or mark commands
   // as present before `derivePlan` removes them (reverse runs declare "none").
-  const effectiveDiscoveryCommands = declared?.discovery === "none" ? [] : discovery.commands;
+  // F159-FR-001 — the key `verification.discovery.deferToDocument` (row 167):
+  // where a verification-commands document was loaded and its `discovery` is
+  // not `"all"` (the document holds `none`, `all` and nothing), the document
+  // is the declaration and the discovered commands stand down. Where the call
+  // names no document the discovery flows as before; under the `parity`
+  // profile the key is off and today's flow stands.
+  const discoveryDefers =
+    declared !== undefined &&
+    discoveryDefersToTheDocument({
+      home: homedir(),
+      workdir: input.workdir,
+      environment: process.env,
+    });
+  const effectiveDiscoveryCommands =
+    declared?.discovery === "none" || (discoveryDefers && declared?.discovery !== "all")
+      ? []
+      : discovery.commands;
   const blockers = [
     ...literal.blockers,
     ...blockersOf([
@@ -1911,7 +2003,10 @@ export async function verificationPlanOfTheRun(input: {
         workdir: discovery.workdir,
         fingerprint: discovery.fingerprint,
         frameworks: discovery.frameworks,
-        commands: discovery.commands,
+        // F159-FR-001 — the effective commands: empty where the loaded
+        // document defers the discovery, discovery's own commands where it
+        // does not (the assumptions and ambiguities stay on record).
+        commands: effectiveDiscoveryCommands,
         assumptions: discovery.assumptions,
         ambiguities: discovery.ambiguities,
       },
@@ -1925,6 +2020,12 @@ export async function verificationPlanOfTheRun(input: {
               ...(declared.discovery !== undefined ? { discovery: declared.discovery } : {}),
             },
           }
+        : {}),
+      // F159-FR-002/003 (T018, T019) — where the loaded document is the
+      // declaration, the plan carries the deferral's assumption (T019) and
+      // the unchecked phases (T018).
+      ...(discoveryDefers && declared !== undefined && declared.discovery !== "all"
+        ? { discoveryDeferredByTheDocument: true }
         : {}),
       required: commandsExist,
     });
@@ -1964,6 +2065,10 @@ export async function verificationPlanOfTheRun(input: {
     blocked: false as const,
     plan: derived.plan,
     manifests,
+    // F159-FR-002 (T018) — whether the loaded document is the declaration
+    // (the deferral's default): the phase digest reads it for `unchecked`.
+    documentIsTheDeclaration:
+      discoveryDefers && declared !== undefined && declared.discovery !== "all",
     planRecordPath: persisted.jsonPath,
     planForPeoplePath: persisted.markdownPath,
   });
@@ -5030,6 +5135,61 @@ async function runFeatureOfTheLaunch(
   const priorityPathsOf = (phase: number): readonly string[] =>
     [...new Set(taskPathsOf(phase).flatMap((task) => task.paths))].sort();
 
+  /* --- T025 (F159-FR-009) — the task-named path set, frozen at the phase
+   * entry -------------------------------------------------------------- *
+   *
+   * Every path a task's text of the committed task list names, PLUS the
+   * evidence document, the verification-commands document and `spec.md`,
+   * `plan.md`, `tasks.md` of the feature — the set F159-FR-010 and F159-FR-011
+   * compare the changed paths against, and the one the attribution of T022
+   * reads. The set is computed ONCE per phase, at its entry, and frozen: the
+   * task list as it stood when the phase began. Behind
+   * `integrity.taskScope`; where the key is off the map stays empty and
+   * nothing of this rides anywhere.
+   */
+  const taskNamedPathSetByPhase = new Map<number, readonly string[]>();
+  const taskNamedPathSetOfThePhase = (phase: number): readonly string[] => {
+    if (loopConfig.integrityTaskScope !== true) return [];
+    const held = taskNamedPathSetByPhase.get(phase);
+    if (held !== undefined) return held;
+    const verificationDocs = (
+      declaredCommandsPath !== undefined
+        ? [declaredCommandsPath]
+        : existsSync(
+              inControl(join("features", slug, "verification", "verification-commands.json")),
+            )
+          ? [inControl(join("features", slug, "verification", "verification-commands.json"))]
+          : []
+    ).map((path) => relative(workdir, path));
+    const specPath = explicitSpecPath ?? join(featureDirectory, "spec.md");
+    const frozen = taskNamedPathSetOf({
+      tasks: phases.find((p) => p.number === phase)?.tasks ?? [],
+      evidencePath: relative(workdir, evidencePathOf(phase)),
+      verificationDocPaths: verificationDocs,
+      featureDocPaths: [
+        relative(workdir, specPath),
+        relative(workdir, join(featureDirectory, "plan.md")),
+        relative(workdir, tasksPath),
+      ],
+    });
+    taskNamedPathSetByPhase.set(phase, frozen);
+    return frozen;
+  };
+  // T022 (F159-FR-006) — the attribution of the LAST failed gate command of
+  // a phase, read where the gate failed (the only place the captured streams
+  // of the failed commands are in scope) and consumed by the red-gate stop
+  // line and the digest, which the rejection order and the run end reach
+  // from their own closures. Behind `verification.gate.attribution`.
+  const redGateAttributionByPhase = new Map<
+    number,
+    { readonly commandId: string; readonly files: readonly string[]; readonly attribution: string }
+  >();
+  // T032 (F159-FR-015) — the facts of the pass the idle ceiling ended, read
+  // where the kill is classified; the digest says `null` where a value is
+  // unknown.
+  let lastPassEndedByTheIdleCeiling: { readonly idleSec: number | undefined } | undefined;
+  const proposerIdleCeilingSec = resolveSettings(process.env, []).proposerIdleSec;
+
   // F153-FR-054 (feature 153, phase 27, T379) — the frozen task groups of a
   // phase, read from the LAUNCH RECORD the derivation wrote
   // (`configuration.taskGroups` of `launch:<launchId>:record`, through
@@ -6216,6 +6376,18 @@ async function runFeatureOfTheLaunch(
           commitGateFeedbackOfThePhase.get(phase) === last.ordinal
           ? `\n${last.text}\nFix what it names.`
           : `\n# The critic rejected attempt ${String(last.ordinal)}\n${last.text}\nFix what it names.`,
+      // T029 (F159-FR-012) — the out-of-scope note in the feedback of a
+      // rejected phase: the paths the scan found and the sentence. Only for
+      // a critic rejection (a commit-gate block carries its own frame), only
+      // where the key is on and the list is not empty (F159-FR-025).
+      ...(last === undefined ||
+      commitGateFeedbackOfThePhase.get(phase) === last.ordinal ||
+      outOfScopePathsOfThePhase(phase).length === 0
+        ? []
+        : [
+            `no task of this phase names: ${outOfScopePathsOfThePhase(phase).join(", ")}; ` +
+              `undo the change, or name the need in the evidence`,
+          ]),
       hint === ""
         ? ""
         : `\n# The hint of the diagnostician\n${hint}\nIt is one reading of why the last attempt failed; act on it.`,
@@ -6264,6 +6436,16 @@ async function runFeatureOfTheLaunch(
   const reverseBaselineUntracked = slug.startsWith("reverse-")
     ? snapshotUntrackedHashes(workdir)
     : undefined;
+  // T025/T026/T028 (F159-FR-010, -011, -012) — the changed paths no task of
+  // the phase names, against the frozen task-named set. Empty where the key
+  // is off: nothing of the scan rides anywhere then (F159-FR-025).
+  const outOfScopePathsOfThePhase = (phase: number): readonly string[] => {
+    if (loopConfig.integrityTaskScope !== true) return [];
+    const named = new Set(taskNamedPathSetOfThePhase(phase));
+    return changedPathsOf(workdir, reverseBaselineUntracked)
+      .filter((path) => !named.has(path))
+      .sort();
+  };
   const extraSpecDocsBlockOf = (phase: number): string => {
     const parts: string[] = [];
     if (specDocsAtAttemptStart !== undefined) {
@@ -7159,6 +7341,13 @@ async function runFeatureOfTheLaunch(
 
       if (kill !== undefined) {
         const classification = classifyKill(kill.reason);
+        // T032 (F159-FR-015) — a pass the idle ceiling ended (`progress_stall`,
+        // class `futility`) is remembered for the digest, which names the
+        // ceiling and the seconds idle; `null` where the kill carried none.
+        if (kill.reason === "progress_stall") {
+          const shaped = kill as { idleSec?: number; stallSec?: number };
+          lastPassEndedByTheIdleCeiling = { idleSec: shaped.idleSec ?? shaped.stallSec };
+        }
         // F118-FR-011 — the cap breaker over consecutive kills of the ceiling.
         const after = registerCapKill({ iter: pass, elapsedSec, previousConsec: capConsec });
         capConsec = after.counter.consec;
@@ -7874,6 +8063,19 @@ async function runFeatureOfTheLaunch(
     // it does not — and the literal `npm test` of `checkCommandOf` is off
     // the gate path for good (F153-FR-015).
     const gateCommands = gateCommandsOfThePhase(runPlan, phase);
+    // F159-FR-002 (T018) — an unchecked phase of a document-loaded run is
+    // SAID: where the loaded document is the declaration and the phase holds
+    // no declared command, the digest's line for the phase says `unchecked`
+    // in the place a verdict would go, and the phase is neither rejected nor
+    // passed for it.
+    if (gateCommands.length === 0 && planOfTheRun.documentIsTheDeclaration === true) {
+      const uncheckedLine =
+        `[${slug}] phase ${String(phase)}: unchecked — no declared command ` +
+        "(the verification-commands document is the declaration)";
+      say(uncheckedLine);
+      engineLog(uncheckedLine);
+      emit("verification.unchecked", { phase, reason: "no declared command" });
+    }
     const mode = (gateCommands.length > 0 ? "required" : "off") as VerificationGateResult["mode"];
     let verification: VerificationGateResult | undefined;
     // F153-FR-050 — the engine captures no output of its own check for any
@@ -8065,6 +8267,11 @@ async function runFeatureOfTheLaunch(
                     captured,
                     reasons,
                     attempt: ordinal,
+                    // F159-FR-005 (T021) — row 169: a failed command of a
+                    // batch of one reruns once alone when the key
+                    // `verification.gate.aloneRerunOfOne` stands (OFF under
+                    // `parity`, so parity reruns nothing new).
+                    aloneRerunOfOne: loopConfig.gateAloneRerunOfOne === true,
                     emit,
                   })
                 : undefined;
@@ -8258,6 +8465,61 @@ async function runFeatureOfTheLaunch(
                 ];
               });
             }
+            // T022 (F159-FR-006) — the attribution of the LAST failed gate
+            // command, read HERE where the captured streams of the failed
+            // commands are in scope: the failing ids with the file each
+            // location recorded, the task-named set of F159-FR-009 as it
+            // stood at the phase entry, and the changed paths. The red-gate
+            // stop line and the digest name the three from this map. Where
+            // the key is off nothing is read and nothing is said.
+            if (loopConfig.gateAttribution === true && failedGateCommands.length > 0) {
+              const lastFailed = failedGateCommands[failedGateCommands.length - 1];
+              // T022 — the ids are read from the SAME F105-FR-037 summary
+              // the red-gate notice renders (an id the raw stream names is
+              // one the notice names too), through a pass-through ingress:
+              // the capture already passed the one ingress, and the
+              // attribution reads no document.
+              const failingSummary = failureSummaryOf({
+                phase,
+                gateResultCode: 10,
+                plan: runPlanRecordName,
+                record: gateRecordEvidenceRef,
+                commands: () => failedGateCommands,
+                ingress: (text: string) =>
+                  ({
+                    ok: true as const,
+                    ingressClass: "check-output",
+                    text,
+                    dropped: false as const,
+                    truncated: false,
+                    original_bytes: Buffer.byteLength(text, "utf8"),
+                    retained_bytes: Buffer.byteLength(text, "utf8"),
+                  }) as const,
+              });
+              const failing = failingTestIdsOf(failingSummary ?? "");
+              // T022 — the file a failing id names, derived from the id the
+              // runner printed (`fileOfTestId` reads the common TAP shapes);
+              // an id with no location is in the phase.
+              const locations = failing.failingTestIds.map(
+                (id): { readonly id: string; readonly file: string | null } => ({
+                  id,
+                  file: fileOfTestId(id),
+                }),
+              );
+              const files = [
+                ...new Set(locations.flatMap((entry) => (entry.file === null ? [] : [entry.file]))),
+              ].sort();
+              redGateAttributionByPhase.set(phase, {
+                commandId: lastFailed.commandId,
+                files,
+                attribution: attributionOfTheFailingIds(
+                  locations,
+                  taskNamedPathSetOfThePhase(phase),
+                  changedPathsOf(workdir),
+                  true,
+                ),
+              });
+            }
             if (gateOutcome.rc !== 0) gateResultCode = gateOutcome.rc;
             const exit_code = gateOutcome.rc === 0 ? 0 : 10;
             // Row 21 of annex X §X.7 — the as-is red-gate line names the first
@@ -8342,6 +8604,14 @@ async function runFeatureOfTheLaunch(
                   planHash: thePlan.contentHash,
                   gateId: gateOutcome.gateId ?? "",
                   phase,
+                  // T025 (F159-FR-009) — the task-named path set, frozen at
+                  // the phase entry, rides the phase's verification record.
+                  // Beside the as-is fields; absent where the key is off, so
+                  // a record of a run with the key off (and every record
+                  // under `parity`) is byte for byte today's.
+                  ...(loopConfig.integrityTaskScope === true
+                    ? { pathsNamedByTheTasks: taskNamedPathSetOfThePhase(phase) }
+                    : {}),
                   // Row 21 of annex X §X.7 — under `parity` the as-is gate
                   // record bound itself to the revision the gate ran against
                   // and recorded an UNAVAILABLE revision with its reason (the
@@ -8911,6 +9181,19 @@ async function runFeatureOfTheLaunch(
                               taskOrder: taskIdsOfThePhase(phase),
                             })}`
                           : "",
+                        // T028 (F159-FR-011) — the task-scope instruction:
+                        // where `integrity.taskScope` is on and the change
+                        // holds paths no task of the phase names, the critic
+                        // is told so, with the paths, one per line, BEFORE
+                        // the change they name. Nothing where the key is off
+                        // or every changed path is named (F159-FR-025).
+                        ...(outOfScopePathsOfThePhase(phase).length > 0
+                          ? [
+                              `A change below is named by no task of this phase: ` +
+                                `reject it unless a task's done-when requires it`,
+                              ...outOfScopePathsOfThePhase(phase),
+                            ]
+                          : []),
                         `\n# The change in the working tree\n${redactedSource(
                           loopConfig.criticEvidenceIsPerTask
                             ? `${
@@ -10327,6 +10610,29 @@ async function runFeatureOfTheLaunch(
       });
       say(`[${slug}] blocked: ${decision.blocked.reason}: ${decision.blocked.needs}`);
     }
+    // T022 (F159-FR-006) — the red-gate stop line of F153-FR-021: where the
+    // red-gate budget ends the run over a gate failure, the line names, for
+    // the LAST failed gate command of the phase, its id, its failing files
+    // and the attribution. Engine-only output: never under `parity`, never
+    // with the key off (F159-FR-025).
+    if (
+      kind === "gate-failed" &&
+      decision.stopReason === "max_rejects" &&
+      loopConfig.gateAttribution === true
+    ) {
+      const attribution = redGateAttributionByPhase.get(phase);
+      if (attribution !== undefined) {
+        say(
+          redGateStopLineOf({
+            slug,
+            phase,
+            commandId: attribution.commandId,
+            files: attribution.files,
+            attribution: attribution.attribution,
+          }),
+        );
+      }
+    }
     return {
       go: "halt" as const,
       exitCode: decision.exitCode,
@@ -11114,9 +11420,46 @@ async function runFeatureOfTheLaunch(
       attempts: String(ledger[String(parityHaltPhase)]?.phaseAttemptOrdinal ?? 1),
     });
   } else if (!parityProfile) {
+    // T022 (F159-FR-006) — the digest carries what the red-gate stop line
+    // names: the last failed command of the phase the budget halted, its
+    // failing files and the attribution. Only where the key is on and a
+    // gate failure was attributed.
+    const redGateAttributionForTheDigest = (() => {
+      if (result.stopReason !== "max_rejects" || loopConfig.gateAttribution !== true) {
+        return undefined;
+      }
+      let last:
+        | {
+            readonly commandId: string;
+            readonly files: readonly string[];
+            readonly attribution: string;
+          }
+        | undefined;
+      for (const value of redGateAttributionByPhase.values()) last = value;
+      return last;
+    })();
+    const redGateDigestFields =
+      redGateAttributionForTheDigest === undefined
+        ? ""
+        : ` gate_cmd=${redGateAttributionForTheDigest.commandId}` +
+          ` gate_files=${
+            redGateAttributionForTheDigest.files.length > 0
+              ? redGateAttributionForTheDigest.files.join(",")
+              : "none"
+          } gate_attr=${redGateAttributionForTheDigest.attribution}`;
+    // T032 (F159-FR-015) — the digest names the ceiling and the seconds
+    // idle for a pass the idle ceiling ended; `null` where a value is
+    // unknown.
+    const idleCeilingDigestFields = idleCeilingDigestFieldsOf({
+      endedByTheIdleCeiling:
+        result.stopReason === "proposer_no_progress" && lastPassEndedByTheIdleCeiling !== undefined,
+      idleSec: lastPassEndedByTheIdleCeiling?.idleSec,
+      ceilingSec: proposerIdleCeilingSec,
+    });
     say(
       `[${slug}] DIGEST exit=${String(exitCode)} stop=${result.stopReason ?? "none"} ` +
-        `cost_usd=${spentUsd.toFixed(4)} commits_blocked=${String(commitsBlocked)} run=${runId}`,
+        `cost_usd=${spentUsd.toFixed(4)} commits_blocked=${String(commitsBlocked)} run=${runId}` +
+        `${redGateDigestFields}${idleCeilingDigestFields}`,
     );
   }
   // Row 17 of annex X §X.7 / F153-FR-061 — under the `parity` profile the run

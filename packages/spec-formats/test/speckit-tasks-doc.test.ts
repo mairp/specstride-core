@@ -36,6 +36,12 @@ test("the heading rule itself holds both forms", () => {
   assert.ok(EXPLICIT_PHASE_HEADING.test("## Phase 1: Create the ledger"));
   assert.ok(EXPLICIT_PHASE_HEADING.test("## Phase 1 — Create the ledger"));
   assert.equal(EXPLICIT_PHASE_HEADING.exec("## Phase 1 — Create the ledger")?.[1], "1");
-  assert.equal(EXPLICIT_PHASE_HEADING.exec("## Phase 1 — Create the ledger")?.[2], "Create the ledger");
-  assert.equal(EXPLICIT_PHASE_HEADING.exec("## Phase 2: Create the ledger")?.[2], "Create the ledger");
+  assert.equal(
+    EXPLICIT_PHASE_HEADING.exec("## Phase 1 — Create the ledger")?.[2],
+    "Create the ledger",
+  );
+  assert.equal(
+    EXPLICIT_PHASE_HEADING.exec("## Phase 2: Create the ledger")?.[2],
+    "Create the ledger",
+  );
 });

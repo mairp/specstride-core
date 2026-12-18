@@ -3286,12 +3286,13 @@
     {
       "number": 230,
       "name": "Values of `discovery` of the verification-commands document",
-      "members": "`none`",
+      "members": "`none`, `all`",
       "literals": [
-        "none"
+        "none",
+        "all"
       ],
       "owner": "105",
-      "closedBy": "Design",
+      "closedBy": "Owner decision (CQ-159-01 A)",
       "unknownValue": "The document is refused"
     },
     {
@@ -4127,6 +4128,19 @@
       "owner": "152",
       "closedBy": "Design",
       "unknownValue": "The rule data is refused at load and the launch is refused with exit 3, naming the file (F152-FR-016)"
+    },
+    {
+      "number": 287,
+      "name": "Kinds of preamble of the gate's feedback",
+      "members": "`in-scope`, `outside-the-phase`, `mixed`",
+      "literals": [
+        "in-scope",
+        "outside-the-phase",
+        "mixed"
+      ],
+      "owner": "105",
+      "closedBy": "Owner decision (CQ-159-02 A)",
+      "unknownValue": "Read as `in-scope`"
     }
   ]
 }

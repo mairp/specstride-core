@@ -61,10 +61,14 @@ import {
   EMITS_PROGRESS_SWEPT,
   IGNORED_DIRECTORY_NAMES,
   IMPORTS_NODE_FS as PROGRESS_IMPORTS_NODE_FS,
+  isAllowedByTaskFiles,
   LEGACY_STATE_DIRECTORY_NAME_IS_CARRIED,
   measureProgress,
   PROGRESS_SWEPT_IS_OWNED_BY,
   STAMP_SLACK_MS,
+  TASK_FILES_SCOPING_DEFAULT,
+  TASK_FILES_SCOPING_KEY,
+  taskFilesScopingActive,
   THE_CONTROL_PLANE_IS_INSIDE_THE_WORKING_TREE,
   thresholdOf,
   type ProgressEntry,
@@ -589,6 +593,170 @@ test("T017 (F103-FR-016): the measurement stops at the first file that proves pr
   const measured = measureProgress({ roots: ["/w"], passStartedAtMs: START }, io);
   assert.equal(measured.madeProgress, true);
   assert.equal(measured.filesExamined, 1, "one file was enough; the rest of the tree was not read");
+});
+
+/* ================================================================== *
+ * T030 — the scoping of the progress to the task files (F159-FR-013).
+ * ================================================================== */
+
+const OPEN_TASK_PATHS = ["/w/src/loop.ts", "/w/docs/plan.md"];
+
+test("T030 (F159-FR-013): the scoping stands behind its key, on by default", () => {
+  assert.equal(TASK_FILES_SCOPING_KEY, "loop.progress.taskFiles");
+  assert.equal(TASK_FILES_SCOPING_DEFAULT, true);
+  // The key is wired by the engine; the measurement takes the resolved
+  // boolean and the allowed set, and `undefined` counts as off.
+  assert.equal(taskFilesScopingActive({ roots: ["/w"], passStartedAtMs: START }), false);
+  assert.equal(
+    taskFilesScopingActive({
+      roots: ["/w"],
+      passStartedAtMs: START,
+      taskFilesScoping: true,
+      allowedPaths: OPEN_TASK_PATHS,
+    }),
+    true,
+  );
+  // Off by the key: the set is not read at all.
+  assert.equal(
+    taskFilesScopingActive({
+      roots: ["/w"],
+      passStartedAtMs: START,
+      taskFilesScoping: false,
+      allowedPaths: OPEN_TASK_PATHS,
+    }),
+    false,
+  );
+  // On but an empty set: today's behaviour stands exactly — the scoping must
+  // not be able to widen an idle proposer's silence.
+  assert.equal(
+    taskFilesScopingActive({
+      roots: ["/w"],
+      passStartedAtMs: START,
+      taskFilesScoping: true,
+      allowedPaths: [],
+    }),
+    false,
+  );
+});
+
+test("T030 (F159-FR-013): a change on a path named by an open task of the phase counts", () => {
+  const io = treeOf({
+    "/w/src/loop.ts": START + 10,
+    "/w/src/loop.test.ts": START + 10,
+    "/w/docs/plan.md": START + 10,
+  });
+  const measured = measureProgress(
+    {
+      roots: ["/w"],
+      passStartedAtMs: START,
+      taskFilesScoping: true,
+      allowedPaths: OPEN_TASK_PATHS,
+    },
+    io,
+  );
+  assert.equal(measured.madeProgress, true, "an open task's own file is progress");
+  assert.equal(measured.scopingApplied, true);
+  // The walk reaches the deeper `src` first by its stack order; what matters
+  // is that a file an open task names is the file that proved progress.
+  assert.equal(measured.firstNewerFile, "/w/docs/plan.md");
+  // A file UNDER a path an open task names counts too, and the relative
+  // form of the allowed paths matches the same files.
+  const relative = measureProgress(
+    {
+      roots: ["/w"],
+      passStartedAtMs: START,
+      taskFilesScoping: true,
+      allowedPaths: ["src/loop.ts", "docs"],
+    },
+    io,
+  );
+  assert.equal(relative.madeProgress, true, "`docs` names the directory its task edits");
+  assert.equal(isAllowedByTaskFiles("/w/src/loop.ts", ["src/loop.ts"]), true);
+});
+
+test("T030 (F159-FR-013): a change on an unrelated path is not progress while the scoping is on", () => {
+  const io = treeOf({
+    "/w/scratch/notes.txt": START + 10,
+    "/w/src/unrelated.ts": START + 10,
+    "/w/README.md": START + 10,
+  });
+  const measured = measureProgress(
+    {
+      roots: ["/w"],
+      passStartedAtMs: START,
+      taskFilesScoping: true,
+      allowedPaths: OPEN_TASK_PATHS,
+    },
+    io,
+  );
+  assert.equal(
+    measured.madeProgress,
+    false,
+    "no allowed file changed, so the pass made no progress",
+  );
+  assert.equal(measured.scopingApplied, true);
+  // And the walk did not stop at the first unrelated file: it read them all.
+  assert.equal(measured.filesExamined, 3, "the walk went on past files the scoping does not allow");
+});
+
+test("T030 (F159-FR-013): with the scoping off, today's behaviour stands exactly", () => {
+  const io = treeOf({
+    "/w/src/unrelated.ts": START + 10,
+    "/w/scratch/notes.txt": START + 10,
+  });
+  // Off by the key: every newer file proves progress, as F103-FR-016 wrote it.
+  const off = measureProgress(
+    {
+      roots: ["/w"],
+      passStartedAtMs: START,
+      taskFilesScoping: false,
+      allowedPaths: OPEN_TASK_PATHS,
+    },
+    io,
+  );
+  assert.equal(off.madeProgress, true);
+  assert.equal(off.scopingApplied, false);
+  assert.equal(off.firstNewerFile, "/w/scratch/notes.txt");
+  // On with an empty set: the same.
+  const empty = measureProgress(
+    { roots: ["/w"], passStartedAtMs: START, taskFilesScoping: true, allowedPaths: [] },
+    io,
+  );
+  assert.equal(empty.madeProgress, true);
+  assert.equal(empty.scopingApplied, false);
+  assert.equal(empty.filesExamined, 1, "the walk stops at the first hit again, as it always did");
+});
+
+test("T030 (F159-FR-013): the ignored-path and background-job rules of F103-FR-016 stand under the scoping", () => {
+  // The ignored directories are skipped before the scoping is consulted, and
+  // a file a background job wrote on an allowed path still counts.
+  const io = treeOf({
+    "/w/node_modules/pkg/index.js": START + 10,
+    "/w/.specstride/features/103/outbox/a.json": START + 10,
+    "/w/build/from-a-detached-job.log": START + 10,
+  });
+  const measured = measureProgress(
+    {
+      roots: ["/w"],
+      passStartedAtMs: START,
+      taskFilesScoping: true,
+      allowedPaths: ["/w/build/from-a-detached-job.log"],
+    },
+    io,
+  );
+  assert.equal(measured.madeProgress, true, "the background job's file is an allowed path");
+  assert.equal(measured.firstNewerFile, "/w/build/from-a-detached-job.log");
+  const denied = measureProgress(
+    {
+      roots: ["/w"],
+      passStartedAtMs: START,
+      taskFilesScoping: true,
+      allowedPaths: ["/w/src/loop.ts"],
+    },
+    io,
+  );
+  assert.equal(denied.madeProgress, false, "neither the workspace nor an unallowed path counts");
+  assert.equal(denied.filesExamined, 1, "the ignored directories were not even entered");
 });
 
 test("T015, T017 (F100-FR-012): neither module imports a file-system module of Node", () => {

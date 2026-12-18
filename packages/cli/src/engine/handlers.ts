@@ -626,7 +626,11 @@ export function contractDeriveHandler(argv: readonly string[], io: RouteIo): num
               ? { mode: input.mode as LearningMode }
               : {}),
             decisionsFile: input.appliedFile,
-            slug: input.slug.split("/").filter((part) => part !== "").pop() ?? input.slug,
+            slug:
+              input.slug
+                .split("/")
+                .filter((part) => part !== "")
+                .pop() ?? input.slug,
           }) as unknown as Readonly<Record<string, unknown>>),
     validate: (contract) =>
       validateLearningBinding({
@@ -635,35 +639,38 @@ export function contractDeriveHandler(argv: readonly string[], io: RouteIo): num
         slug: "",
       }) as unknown as ReturnType<LearningBindingRulesPort["validate"]>,
   };
-  const result = derive({
-    repo: root,
-    feature: features,
-    output: draftFile ?? physicalPathOfLogicalName(root, contractStateName(pipelineId)),
-    // F153-FR-054 (feature 153, phase 27, T375) — the derivation slices and
-    // freezes the task groups only with the switch `loop.taskGroups` ON, as
-    // the loop configuration resolves it (already OFF under the `parity`
-    // profile, rule TG-1); OFF by default, so a plain derive writes nothing.
-    loopTaskGroups: loopConfigurationOf({
-      home: homedir(),
-      workdir: root,
-      environment: process.env,
-    }).taskGroupsAreSliced,
-    // T156 (feature 155, F155-FR-055) — the oracles the plan declares are
-    // pinned into the contract only with the switch `loop.feedback.oracle`
-    // ON, as the loop configuration resolves it (off under `parity`).
-    feedbackOracle: rejections155OracleSwitchOf(root),
-    // T163 (feature 155, F155-FR-056) — the slice check runs at the
-    // completion only with the switch `launch.sliceCheck` ON, as the loop
-    // configuration resolves it (off by default, off under `parity`, and
-    // off while the ruling CQ-155-07 is `null`).
-    launchSliceCheck: rejections155SwitchOf(root, "launch.sliceCheck"),
-    ...(comment === undefined ? {} : { comment }),
-    ...(commentSelects.length === 0 ? {} : { commentSelects: Object.freeze(commentSelects) }),
-    ...(learningMode === undefined ? {} : { learningMode }),
-    ...(appliedFile === undefined ? {} : { appliedFile }),
-    ...(nextBatch ? { nextBatch } : {}),
-    ...(answer === undefined ? {} : { answer: { batch: answer.batch, picks } }),
-  }, learningPort);
+  const result = derive(
+    {
+      repo: root,
+      feature: features,
+      output: draftFile ?? physicalPathOfLogicalName(root, contractStateName(pipelineId)),
+      // F153-FR-054 (feature 153, phase 27, T375) — the derivation slices and
+      // freezes the task groups only with the switch `loop.taskGroups` ON, as
+      // the loop configuration resolves it (already OFF under the `parity`
+      // profile, rule TG-1); OFF by default, so a plain derive writes nothing.
+      loopTaskGroups: loopConfigurationOf({
+        home: homedir(),
+        workdir: root,
+        environment: process.env,
+      }).taskGroupsAreSliced,
+      // T156 (feature 155, F155-FR-055) — the oracles the plan declares are
+      // pinned into the contract only with the switch `loop.feedback.oracle`
+      // ON, as the loop configuration resolves it (off under `parity`).
+      feedbackOracle: rejections155OracleSwitchOf(root),
+      // T163 (feature 155, F155-FR-056) — the slice check runs at the
+      // completion only with the switch `launch.sliceCheck` ON, as the loop
+      // configuration resolves it (off by default, off under `parity`, and
+      // off while the ruling CQ-155-07 is `null`).
+      launchSliceCheck: rejections155SwitchOf(root, "launch.sliceCheck"),
+      ...(comment === undefined ? {} : { comment }),
+      ...(commentSelects.length === 0 ? {} : { commentSelects: Object.freeze(commentSelects) }),
+      ...(learningMode === undefined ? {} : { learningMode }),
+      ...(appliedFile === undefined ? {} : { appliedFile }),
+      ...(nextBatch ? { nextBatch } : {}),
+      ...(answer === undefined ? {} : { answer: { batch: answer.batch, picks } }),
+    },
+    learningPort,
+  );
   return written(io, result, result.exitCode);
 }
 

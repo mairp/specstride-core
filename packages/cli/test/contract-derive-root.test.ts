@@ -82,7 +82,10 @@ test("contract derive works on the work tree root, not an ancestor's control pla
  * decisions log reach the derivation.
  * ------------------------------------------------------------------ */
 
-function ioOf(): { io: { out: (text: string) => void; err: (text: string) => void }; lines: string[] } {
+function ioOf(): {
+  io: { out: (text: string) => void; err: (text: string) => void };
+  lines: string[];
+} {
   const lines: string[] = [];
   return {
     lines,
@@ -109,7 +112,14 @@ test("the comment selectors are narrowed into configuration.comment.changed", ()
     process.chdir(repo);
     const { io, lines } = ioOf();
     const exit = contractDeriveHandler(
-      ["--comment", "a note", "--comment-selects", "learning=off", "--comment-selects", "learning=suggest"],
+      [
+        "--comment",
+        "a note",
+        "--comment-selects",
+        "learning=off",
+        "--comment-selects",
+        "learning=suggest",
+      ],
       io,
     );
     assert.equal(exit, 0, lines.join(""));
@@ -185,7 +195,10 @@ test("the decisions log of --applied-file is bound into configuration.learning",
   const previousCwd = process.cwd();
   try {
     const log = join(repo, "decisions.jsonl");
-    writeFileSync(log, '{"run_id":"run-abc-123","action":"apply","knob":"batch","phase":"1","value":2}\n');
+    writeFileSync(
+      log,
+      '{"run_id":"run-abc-123","action":"apply","knob":"batch","phase":"1","value":2}\n',
+    );
     process.chdir(repo);
     const { io, lines } = ioOf();
     const exit = contractDeriveHandler(

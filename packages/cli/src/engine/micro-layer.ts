@@ -13,7 +13,7 @@
 import { existsSync, readFileSync } from "node:fs";
 
 import { atomicWrite, canonicalRecordHash } from "@specstride/kernel";
-import { pinExecutable, verifyPin, type Pin } from "@specstride/integrity";
+import { markWorkspaceValue, pinExecutable, verifyPin, type Pin } from "@specstride/integrity";
 import { renderFactBlock } from "../../../integrity/src/factblock/build.ts";
 import type { FactBlockInput as FactBlockState } from "@specstride/integrity";
 import {
@@ -333,7 +333,25 @@ export function createMicroAttempt(input: {
   readonly selectInnerCommands?:
     | ((all: readonly { readonly id: string; readonly cwd: string }[]) => readonly string[])
     | undefined;
+  /**
+   * F159-FR-010 (T026) — `integrity.taskScope` (ON by default, OFF under
+   * `parity`): when true the fact block's protected facts carry the REAL
+   * comparison of feature 116 instead of the empty literals — the changed
+   * paths since the phase entry that the task-named set of F159-FR-009 does
+   * NOT name (the out-of-scope changes). When false, or where the caller
+   * gives no sets, today's empty literals stand.
+   */
+  readonly taskScopeOn?: boolean | undefined;
+  readonly changedPathsSinceThePhaseEntry?: readonly string[] | undefined;
+  readonly pathsNamedByTheTasksOfThePhase?: readonly string[] | undefined;
 }): MicroAttempt {
+  // F159-FR-010 — the out-of-scope changed paths: what changed since the
+  // phase entry and is named by no task of the phase.
+  const outOfScopeChangedPaths = (): readonly string[] => {
+    if (input.taskScopeOn !== true) return [];
+    const named = new Set(input.pathsNamedByTheTasksOfThePhase ?? []);
+    return (input.changedPathsSinceThePhaseEntry ?? []).filter((path) => !named.has(path));
+  };
   const emitEvent = (event: { readonly type: string; readonly fields: unknown }): void => {
     input.emit(event.type, event.fields as Record<string, unknown>);
   };
@@ -829,7 +847,9 @@ export function createMicroAttempt(input: {
           })),
         })),
         protectedFacts: {
-          changedSincePhaseEntry: [],
+          // F159-FR-010 (T026) — the real comparison behind
+          // `integrity.taskScope`; the empty literal stands where it is off.
+          changedSincePhaseEntry: outOfScopeChangedPaths().map(markWorkspaceValue),
           authorised: [],
           changedSinceLaunchInApprovedPhases: [],
           suppressionMarkers: [],

@@ -236,7 +236,7 @@ what a reader does with a value outside the set.
 | 62 | Outcomes of a worker | `integrated`, `refused`, `killed`, `paused` | 143 | Design | `refused` |
 | 63 | Refusal reasons of a delta | `scope`, `protected`, `overlap`, `path-leak`, `checkpoint`, `yield`, `tree-changed-after-end`, `workspace-changed` | 142 | Design | The delta is refused |
 | 64 | Operations of the tree store | The seven of annex D §D.2 | 143 | Design | The layer is refused at registration |
-| 65 | Integrity kinds that reach the critic | `ledger-invalid`, `manifest-mismatch`, `pin-mismatch`, `changed-during-check`, `phase-entry-mismatch`, `toolchain-config-changed`, `advisory-marker-removed`, and the two neutral kinds of 142, `tree-changed-outside-pass` and `protected-change-not-applied` | 116 | Design | The kind is not shown to the critic; it stays in the event file |
+| 65 | Integrity kinds that reach the critic | `ledger-invalid`, `manifest-mismatch`, `pin-mismatch`, `changed-during-check`, `phase-entry-mismatch`, `toolchain-config-changed`, `advisory-marker-removed`, and the two neutral kinds of 142, `tree-changed-outside-pass` and `protected-change-not-applied`, and the neutral kind of 159, `out-of-scope-change` | 116; 159 | Design | The kind is not shown to the critic; it stays in the event file |
 | 66 | Further facts of the fact block | `manifest-rederived`, `result-of-stopped-job`, `evidence-predates-tree`, `source-change-accepted`, `task-list-changed` | 116 | Design | Not shown |
 | 67 | Decision points of the router and their choice sets | `tools`: `run`, `exclude:flaky`, `exclude:slow`, `exclude:budget`. `loop`: `stay`, `off:<registered layer>`. `escalation`: `next-tier`, `skip:<skip reason>`. `attempt-tier` (of the attempt planner, owner 149): `bump`, `skip`, `none`. A layer may register a point | 115 | Design | The table is invalid |
 | 68 | Operators of a table predicate | The nine of §X.3 | 100 | Design | The table is invalid |
@@ -401,7 +401,7 @@ what a reader does with a value outside the set.
 | 227 | Modes of a critic-class call on prime | `text`, `json` | 138 | Design | `text` |
 | 228 | Stages of a declared verification command | `gate`, `pre`, `prestage`, `both` | 105 | Design | The declaration is refused |
 | 229 | Reuse policies of a staged command | `per-attempt`, `per-phase`, `per-run` | 105 | Design | The declaration is refused |
-| 230 | Values of `discovery` of the verification-commands document | `none` | 105 | Design | The document is refused |
+| 230 | Values of `discovery` of the verification-commands document | `none`, `all` | 105 | Owner decision (CQ-159-01 A) | The document is refused |
 | 231 | Kinds and levels of a verification obligation | `effect-witness` with `integration`; `positive` with `contract` | 105 | Design | The plan is refused |
 | 232 | Values of `automationStatus` | `planned`, `manual` | 105 | Design | The plan is refused |
 | 233 | Signals of a result that has no exit code | `TIMEOUT`, `EXEC_ERROR`, `DEADLINE` | 148; `DEADLINE`: 105 | Design | The command counts as failed |

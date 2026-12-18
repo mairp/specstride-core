@@ -70,10 +70,16 @@ test("the engine call still refuses an unknown flag beside the new ones", () => 
 
 test("the usage line of `run` carries --live and --no-live (F159-FR-020)", () => {
   const usage = engineUsageText();
-  assert.match(usage, /\[--detach\] \[--new-run\] \[--reset-counts\] \[--verbose\] \[--live\] \[--no-live\]/);
+  assert.match(
+    usage,
+    /\[--detach\] \[--new-run\] \[--reset-counts\] \[--verbose\] \[--live\] \[--no-live\]/,
+  );
 });
 
 test("the usage of `run` stays within the byte budget (CT-159-004, F159-FR-020)", () => {
   const bytes = Buffer.byteLength(engineUsageText(), "utf8");
-  assert.ok(bytes <= DEFAULT_USAGE_LIMIT, `run usage is ${bytes} bytes, over ${DEFAULT_USAGE_LIMIT}`);
+  assert.ok(
+    bytes <= DEFAULT_USAGE_LIMIT,
+    `run usage is ${bytes} bytes, over ${DEFAULT_USAGE_LIMIT}`,
+  );
 });
