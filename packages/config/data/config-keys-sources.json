@@ -2093,6 +2093,55 @@
       "confirmed_or_corrected": "confirmed",
       "value_under_parity_override": "",
       "note": ""
+    },
+    {
+      "key": "verification.discovery.deferToDocument",
+      "proposed_by": "159",
+      "confirmed_or_corrected": "confirmed",
+      "value_under_parity_override": "",
+      "note": "row 167 of annex X §X.7; the gate's command source with a verification-commands document loaded (F159-FR-001)"
+    },
+    {
+      "key": "verification.gate.attribution",
+      "proposed_by": "159",
+      "confirmed_or_corrected": "confirmed",
+      "value_under_parity_override": "",
+      "note": "row 168 of annex X §X.7; the attribution of a failing gate command (F159-FR-004)"
+    },
+    {
+      "key": "verification.gate.aloneRerunOfOne",
+      "proposed_by": "159",
+      "confirmed_or_corrected": "confirmed",
+      "value_under_parity_override": "",
+      "note": "row 169 of annex X §X.7; the rerun of a failed batch of one (F159-FR-005)"
+    },
+    {
+      "key": "verification.feedback.kinds",
+      "proposed_by": "159",
+      "confirmed_or_corrected": "confirmed",
+      "value_under_parity_override": "",
+      "note": "row 170 of annex X §X.7; the preamble kinds of the gate's feedback (F159-FR-007)"
+    },
+    {
+      "key": "integrity.taskScope",
+      "proposed_by": "159",
+      "confirmed_or_corrected": "confirmed",
+      "value_under_parity_override": "",
+      "note": "row 171 of annex X §X.7; the task-named path set of the scan (F159-FR-010)"
+    },
+    {
+      "key": "loop.progress.taskFiles",
+      "proposed_by": "159",
+      "confirmed_or_corrected": "confirmed",
+      "value_under_parity_override": "",
+      "note": "row 172 of annex X §X.7; progress read from the files a task names (F159-FR-013)"
+    },
+    {
+      "key": "verification.literal.existingPath",
+      "proposed_by": "159",
+      "confirmed_or_corrected": "confirmed",
+      "value_under_parity_override": "",
+      "note": "row 173 of annex X §X.7; a back-ticked span declares a command only where its token names an existing file (F159-FR-023)"
     }
   ]
 }

@@ -2462,7 +2462,7 @@
         [
           "256",
           "Kinds of source of a launch contract",
-          "`constitution`, `spec`, `plan`, `tasks`, `research`, `data-model`, `quickstart`, `verification-commands`, `contract`, `checklist`, `commit-gate-rules`",
+          "`constitution`, `spec`, `plan`, `tasks`, `research`, `data-model`, `quickstart`, `verification-commands`, `contract`, `checklist`",
           "107",
           "Design",
           "The source is refused"
@@ -4018,6 +4018,69 @@
           "off: the projection drops the new types",
           "153",
           "new (requested in specs/153-loop-feedback-speed/amendments.md, at approval)"
+        ],
+        [
+          "167",
+          "The commands a verification-commands document names are the gate's commands where one is loaded: the document opts back in with `\"discovery\": \"all\"` (F159-FR-001)",
+          "`verification.discovery.deferToDocument`",
+          "on",
+          "off: discovery contributes as before",
+          "159",
+          "DV-159-01"
+        ],
+        [
+          "168",
+          "The failing command of a phase gate is attributed — the file of a failing test id, or the paths of the phase — `in-scope`, `outside-the-phase` or `mixed` (F159-FR-004)",
+          "`verification.gate.attribution`",
+          "on",
+          "off: no attribution is recorded",
+          "159",
+          "DV-159-02"
+        ],
+        [
+          "169",
+          "A failing command that ran in a batch of one is run once more alone, as a failed member of a batch of more than one already is (F159-FR-005)",
+          "`verification.gate.aloneRerunOfOne`",
+          "on",
+          "off: only a member of a batch of more than one reruns",
+          "159",
+          "DV-159-02 (under it)"
+        ],
+        [
+          "170",
+          "The gate's feedback carries one preamble kind of a closed set — `in-scope`, `outside-the-phase`, `mixed` — its lines from a data table of `@specstride/contracts` (F159-FR-007)",
+          "`verification.feedback.kinds`",
+          "on",
+          "off: the frame of F105-FR-006 as it is on `main`",
+          "159",
+          "DV-159-03"
+        ],
+        [
+          "171",
+          "A change since the phase began to a path outside the task-named set is detected and noted, detect only (F159-FR-010)",
+          "`integrity.taskScope`",
+          "on",
+          "off: the comparison of 116 as it is",
+          "159",
+          "DV-159-04"
+        ],
+        [
+          "172",
+          "A pass counts as progress only where a file a task names changed or the evidence document grew (F159-FR-013)",
+          "`loop.progress.taskFiles`",
+          "on",
+          "off: the progress of F103-FR-016 as it is",
+          "159",
+          "DV-159-05"
+        ],
+        [
+          "173",
+          "A back-ticked span of a task line declares a command only where its path-like first token names an existing file (F159-FR-023)",
+          "`verification.literal.existingPath`",
+          "on",
+          "off: the span declares as F105-FR-015 read it",
+          "159",
+          "DV-159-08"
         ]
       ]
     },

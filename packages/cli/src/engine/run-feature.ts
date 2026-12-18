@@ -4312,7 +4312,15 @@ async function runFeatureOfTheLaunch(
         hold = null;
       }
       const nowIso = new Date().toISOString();
-      if (hold === null || !quotaPause.holdStillBlocks(hold, nowIso)) return;
+      if (hold === null) return;
+      if (!quotaPause.holdStillBlocks(hold, nowIso)) {
+        // F159-FR-016 — an expired hold is ignored, never reclaimed early:
+        // only its expiry lets the run proceed. Exactly one data line on the
+        // engine's own stream names the account and the hold's reset, and no
+        // pause opens and no count moves.
+        process.stdout.write(`hold expired before the pass: ${account} ${hold.resetAt}\n`);
+        return;
+      }
       const sinceMs = Date.now();
       let paused: quotaPause.PauseRecord | null = null;
       try {

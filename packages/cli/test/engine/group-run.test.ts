@@ -47,6 +47,7 @@ import {
   type PlannedGroupWorker,
 } from "../../src/engine/group-run.ts";
 import {
+  processIsGone,
   writeWorkerGuardScript,
   writeWorkerIdentityRecord,
   type WorkerIdentityRecord,
@@ -386,6 +387,60 @@ test("the search NEVER signals a reused pid whose start time differs, and ends t
     assert.equal(workerRecordsOf(fx.workersDir).length, 0, "its record is gone with it");
   } finally {
     await endPids([stranger.pid]);
+    rmSync(fx.root, { recursive: true, force: true });
+  }
+});
+
+test("a SIGTERM-ignoring holder is ended by the kill rung and reported gone once the settle confirms it", async () => {
+  const fx = fixtureOf("slow-reap");
+  // A holder that ignores the polite signal: `sh` with TERM trapped, in a
+  // group of its own, so the ladder must reach its kill rung. After the
+  // SIGKILL the pid may linger an instant unreaped — a zombie answers
+  // `kill(pid, 0)` — and the settled view (`processIsGone`) is the answer
+  // the search follows (F159-FR-017).
+  const child = spawn("sh", ["-c", "trap '' TERM; sleep 600"], {
+    detached: true,
+    stdio: "ignore",
+  }) as ChildProcess & { pid: number };
+  const pid = child.pid;
+  child.unref();
+  const settleCalls: number[] = [];
+  try {
+    const trueStart = await untilObservable(pid);
+    writeWorkerIdentityRecord(workerRecordPathOf(fx.workersDir, "w-stubborn"), {
+      workerId: "w-stubborn",
+      pid,
+      startedAtMs: trueStart,
+      processGroup: pid,
+      runTokenHash: fx.runTokenHash,
+    });
+
+    const report = await endTheLeftoverWorkers({
+      workersDir: fx.workersDir,
+      runTokenHash: fx.runTokenHash,
+      graceMs: 200,
+      settleMs: async (ms) => {
+        settleCalls.push(ms);
+        await new Promise((done) => setTimeout(done, Math.min(ms, 50)));
+      },
+    });
+
+    // The ladder waited its grace before the kill.
+    assert.equal(settleCalls[0], 200, "the polite rung waited the grace");
+    assert.deepEqual(
+      report.ended.map((h) => h.workerId),
+      ["w-stubborn"],
+      "the SIGTERM-ignoring holder was ended",
+    );
+    assert.equal(report.refused.length, 0, "nothing was refused");
+    assert.equal(report.stillAlive.length, 0, "nothing stayed alive under the ladder");
+    // The search's answer follows the SETTLED state: as soon as the search
+    // resolves, the pid is observed gone (a zombie counted as gone), and
+    // the record that outlived its worker comes off the disk.
+    assert.equal(processIsGone(pid), true, "the holder is observed gone once the search returned");
+    assert.equal(workerRecordsOf(fx.workersDir).length, 0, "the ended holder's record is gone");
+  } finally {
+    await endPids([pid]);
     rmSync(fx.root, { recursive: true, force: true });
   }
 });

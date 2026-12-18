@@ -8,7 +8,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -17,6 +17,8 @@ import {
   runOneCapped,
   runWorkspaces,
   blockOf,
+  commandOf,
+  ALONE_FILES,
 } from "../../../scripts/ci-test-lib.mjs";
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
@@ -177,6 +179,55 @@ test("CT-153-43 isolation and the cap are kept", async (t) => {
     }
     assert.equal(gone, true, `pid ${pid} (${pidFile}) is still alive`);
   }
+});
+
+test("F159-FR-019 the alone lane: sorted, real files, two argument lists, one reported line", async (t) => {
+  // The lane is sorted, and every entry is a file of the repository.
+  for (let i = 1; i < ALONE_FILES.length; i += 1) {
+    assert.ok(ALONE_FILES[i - 1] < ALONE_FILES[i], `the lane is sorted: ${ALONE_FILES[i - 1]}`);
+  }
+  for (const file of ALONE_FILES) {
+    assert.equal(existsSync(join(repoRoot, file)), true, `${file} exists`);
+  }
+  // A workspace with no alone file keeps ONE argument list, exactly as before.
+  const root = mkdtempSync(join("/tmp", "ci-159-alone-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const bare = commandOf(root, "packages/one", ["a.test.mjs", "b.test.mjs"]);
+  assert.deepEqual(bare.args, ["--test", "a.test.mjs", "b.test.mjs"]);
+  assert.deepEqual(bare.more, []);
+  // A workspace carrying an alone file yields TWO argument lists: its other
+  // files first, the alone file by itself one at a time, last.
+  const aloneFile = "test/engine/group-run.test.ts";
+  const mixed = commandOf(root, "packages/cli", ["test/z.test.mjs", aloneFile]);
+  assert.deepEqual(mixed.args, ["--test", "--test-concurrency=2", "test/z.test.mjs"]);
+  assert.deepEqual(mixed.more, [
+    { file: process.execPath, args: ["--test", "--test-concurrency=1", aloneFile] },
+  ]);
+  // The runner executes the two invocations and folds their `not ok` lines
+  // into the ONE reported line of the workspace.
+  for (const dir of ["packages/cli/test/engine"]) {
+    mkdirSync(join(root, dir), { recursive: true });
+  }
+  writeFileSync(join(root, "packages/cli/package.json"), '{"name":"cli","type":"module"}\n');
+  writeFileSync(
+    join(root, "packages/cli/test/z.test.mjs"),
+    'import test from "node:test";\ntest("z fails", () => { throw new Error("z fails"); });\n',
+  );
+  writeFileSync(
+    join(root, "packages/cli", aloneFile),
+    'import test from "node:test";\ntest("alone fails", () => { throw new Error("alone fails"); });\n',
+  );
+  const result = await runOne(root, "packages/cli", ["test/z.test.mjs", aloneFile]);
+  assert.equal(result.status, 1, "a failure in either lane fails the workspace");
+  const block = blockOf(result, 1);
+  assert.equal(block[0], "packages/cli: 2 files, exit 1");
+  assert.equal(
+    block.filter((line) => /^ {2}not ok/.test(line)).length,
+    2,
+    "both lanes' failures are folded under the one reported line",
+  );
+  assert.match(block.join("\n"), /z fails/);
+  assert.match(block.join("\n"), /alone fails/);
 });
 
 test("CT-153-43/44 serial is byte-identical", async (t) => {

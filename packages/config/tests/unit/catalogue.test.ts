@@ -78,10 +78,10 @@ const SOUND_ROW: CatalogueDataRow = Object.freeze({
 });
 
 describe("CT-110-108 — every key has a class, a snapshot class, an owner and a default of its own type (F110-FR-010)", () => {
-  it("reads the whole catalogue: 298 keys, every one with all seven columns of §K.1", () => {
-    assert.equal(CATALOGUE.length, 298);
-    assert.equal(CATALOGUE_SIZE, 298);
-    assert.equal(new Set(CATALOGUE_KEYS).size, 298, "every spelling is unique");
+  it("reads the whole catalogue: 305 keys, every one with all seven columns of §K.1", () => {
+    assert.equal(CATALOGUE.length, 305);
+    assert.equal(CATALOGUE_SIZE, 305);
+    assert.equal(new Set(CATALOGUE_KEYS).size, 305, "every spelling is unique");
   });
 
   it("the shipped catalogue data equals the contract of T004", () => {
@@ -170,7 +170,7 @@ describe("CT-110-108 — every key has a class, a snapshot class, an owner and a
       kinds.set(entry.type.kind, (kinds.get(entry.type.kind) ?? 0) + 1);
     assert.equal(
       [...kinds.values()].reduce((a, b) => a + b, 0),
-      298,
+      305,
       "every key has a type the reader could read",
     );
   });
@@ -428,6 +428,10 @@ const NOT_A_CONFIGURATION_KEY: Readonly<Record<string, string>> = Object.freeze(
     "an event type of the pipeline run grammar of feature 154 (one event per stage admission decision, `packages/pipeline/src/executor/graph.ts`), not a configuration key",
   "loop.speculation":
     "the decision point of the speculation table (`SPECULATION_POINT`, `packages/core/src/speculation/speculation-rule.ts`, F154-FR-062), a name of a pure table, not a configuration key",
+  "loop.speculation.admission":
+    "an event type of the run grammar of feature 154 (one event per speculation admission decision, `packages/cli/src/engine/speculation.ts`), not a configuration key",
+  "loop.speculation.integrated":
+    "an event type of the run grammar of feature 154 (one event per integrated speculation verdict, `packages/core/src/report/rows.ts`), not a configuration key",
   "launch.checked":
     "an event type of the pipeline run grammar (the launch checks of feature 123, `packages/pipeline/src/executor/events.ts`), not a configuration key; the `launch` namespace of spec 155 is `launch.sliceCheck` (F155-FR-056…-062)",
   "launch.refusal":

@@ -7,10 +7,10 @@
  * argument the run is exactly as it was before parallelism existed (serial).
  */
 import { spawnSync } from "node:child_process";
-import { existsSync, globSync, readFileSync } from "node:fs";
+import { globSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { parseArgs, runOne, runWorkspaces, blockOf } from "./ci-test-lib.mjs";
+import { parseArgs, runOne, runWorkspaces, blockOf, commandOf } from "./ci-test-lib.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const parallel = parseArgs(process.argv.slice(2)).parallel;
@@ -38,19 +38,30 @@ for (const workspace of workspaces.sort()) {
 let failed = 0;
 if (parallel === 1) {
   for (const { workspace, files } of items) {
-    const isolate = join(root, "tests/isolate.ts");
-    const prefix = existsSync(isolate) ? [isolate, process.execPath] : [];
-    const run = spawnSync(process.execPath, [...prefix, "--test", ...files], {
-      cwd: join(root, workspace),
-      stdio: ["ignore", "pipe", "inherit"],
-      encoding: "utf8",
-      maxBuffer: 1 << 30,
-    });
-    const lines = run.stdout.split("\n");
+    // The command comes from `commandOf` (F159-FR-019): the workspace's other
+    // files first, then — where it carries files of ALONE_FILES — their lane,
+    // one file at a time. Without an alone lane this is exactly the command
+    // the loop built inline before, and its output is unchanged.
+    const { file, args, more } = commandOf(root, workspace, files);
+    const commands = [{ file, args }, ...more];
+    let stdoutText = "";
+    let status = 0;
+    for (const one of commands) {
+      const run = spawnSync(one.file, one.args, {
+        cwd: join(root, workspace),
+        stdio: ["ignore", "pipe", "inherit"],
+        encoding: "utf8",
+        maxBuffer: 1 << 30,
+      });
+      stdoutText += run.stdout ?? "";
+      status = run.status ?? 0;
+      if (status !== 0) break;
+    }
+    const lines = stdoutText.split("\n");
     const notOk = lines.filter((line) => /^not ok/.test(line));
-    console.log(`${workspace}: ${files.length} files, exit ${String(run.status)}`);
+    console.log(`${workspace}: ${files.length} files, exit ${String(status)}`);
     for (const line of notOk) console.log(`  ${line}`);
-    if (run.status !== 0) {
+    if (status !== 0) {
       // A bare name is not a diagnosis: the TAP detail block under each failing
       // test carries the assertion's message and stack. Print it on stderr —
       // stdout is contract: the parity test of ci-test-parallel compares it
@@ -73,7 +84,7 @@ if (parallel === 1) {
         }
       }
     }
-    if (run.status !== 0) failed += 1;
+    if (status !== 0) failed += 1;
   }
 } else {
   const results = await runWorkspaces(

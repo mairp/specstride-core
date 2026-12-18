@@ -2133,6 +2133,111 @@
       "parity": "off: the projection drops the new types",
       "owner": "153",
       "registerRows": []
+    },
+    {
+      "number": 167,
+      "switch": "The commands a verification-commands document names are the gate's commands where one is loaded: the document opts back in with `\"discovery\": \"all\"` (F159-FR-001)",
+      "key": "verification.discovery.deferToDocument",
+      "keys": [
+        "verification.discovery.deferToDocument"
+      ],
+      "keyNote": "`verification.discovery.deferToDocument`",
+      "default": "on",
+      "parity": "off: discovery contributes as before",
+      "owner": "159",
+      "registerRows": [
+        "DV-159"
+      ]
+    },
+    {
+      "number": 168,
+      "switch": "The failing command of a phase gate is attributed — the file of a failing test id, or the paths of the phase — `in-scope`, `outside-the-phase` or `mixed` (F159-FR-004)",
+      "key": "verification.gate.attribution",
+      "keys": [
+        "verification.gate.attribution"
+      ],
+      "keyNote": "`verification.gate.attribution`",
+      "default": "on",
+      "parity": "off: no attribution is recorded",
+      "owner": "159",
+      "registerRows": [
+        "DV-159"
+      ]
+    },
+    {
+      "number": 169,
+      "switch": "A failing command that ran in a batch of one is run once more alone, as a failed member of a batch of more than one already is (F159-FR-005)",
+      "key": "verification.gate.aloneRerunOfOne",
+      "keys": [
+        "verification.gate.aloneRerunOfOne"
+      ],
+      "keyNote": "`verification.gate.aloneRerunOfOne`",
+      "default": "on",
+      "parity": "off: only a member of a batch of more than one reruns",
+      "owner": "159",
+      "registerRows": [
+        "DV-159"
+      ]
+    },
+    {
+      "number": 170,
+      "switch": "The gate's feedback carries one preamble kind of a closed set — `in-scope`, `outside-the-phase`, `mixed` — its lines from a data table of `@specstride/contracts` (F159-FR-007)",
+      "key": "verification.feedback.kinds",
+      "keys": [
+        "verification.feedback.kinds"
+      ],
+      "keyNote": "`verification.feedback.kinds`",
+      "default": "on",
+      "parity": "off: the frame of F105-FR-006 as it is on `main`",
+      "owner": "159",
+      "registerRows": [
+        "DV-159"
+      ]
+    },
+    {
+      "number": 171,
+      "switch": "A change since the phase began to a path outside the task-named set is detected and noted, detect only (F159-FR-010)",
+      "key": "integrity.taskScope",
+      "keys": [
+        "integrity.taskScope"
+      ],
+      "keyNote": "`integrity.taskScope`",
+      "default": "on",
+      "parity": "off: the comparison of 116 as it is",
+      "owner": "159",
+      "registerRows": [
+        "DV-159"
+      ]
+    },
+    {
+      "number": 172,
+      "switch": "A pass counts as progress only where a file a task names changed or the evidence document grew (F159-FR-013)",
+      "key": "loop.progress.taskFiles",
+      "keys": [
+        "loop.progress.taskFiles"
+      ],
+      "keyNote": "`loop.progress.taskFiles`",
+      "default": "on",
+      "parity": "off: the progress of F103-FR-016 as it is",
+      "owner": "159",
+      "registerRows": [
+        "DV-159"
+      ]
+    },
+    {
+      "number": 173,
+      "switch": "A back-ticked span of a task line declares a command only where its path-like first token names an existing file (F159-FR-023)",
+      "key": "verification.literal.existingPath",
+      "keys": [
+        "verification.literal.existingPath"
+      ],
+      "keyNote": "`verification.literal.existingPath`",
+      "default": "on",
+      "parity": "off: the span declares as F105-FR-015 read it",
+      "owner": "159",
+      "registerRows": [
+        "DV-159"
+      ]
     }
   ]
 }
