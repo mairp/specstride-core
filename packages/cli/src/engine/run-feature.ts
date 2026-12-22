@@ -512,6 +512,10 @@ import {
   DECLARED_ORACLE_DECLARATION_SCHEMA,
   type OracleDeclarationRecord,
 } from "../../../pipeline/src/contract/draft/oracles.ts";
+import {
+  physicalStatePath,
+  verificationCommandsLogicalName,
+} from "../../../pipeline/src/contract/draft/verification-commands.ts";
 import { SnapshotWriteError, writeRunSnapshot } from "../run-control/snapshot-writer.ts";
 import { currentSourceHashes, hashSourceFile } from "../run-control/source-compare.ts";
 import { readStopRequestFromFile } from "../run-control/records.ts";
@@ -1928,6 +1932,27 @@ export async function verificationPlanOfTheRun(input: {
     try {
       declared = loadDeclaredCommands({
         path: commandsDocumentPath,
+        searchPath: input.searchPath,
+      });
+    } catch {
+      declared = undefined;
+    }
+  }
+  // The document `contract derive` wrote (F107-FR-041c): the derivation keeps
+  // it in the workspace state, `physicalStatePath(repo,
+  // "feature:<slug>:verification:commands")`, not in the control root read
+  // above. Without this the commands a feature declared never reached the run
+  // a contract launched, and its gates fell back to toolchain discovery (the
+  // whole test suite). It is read where neither the caller nor the control
+  // root declared a document.
+  const derivedCommandsPath = physicalStatePath(
+    input.workdir,
+    verificationCommandsLogicalName(input.slug),
+  );
+  if (declared === undefined && existsSync(derivedCommandsPath)) {
+    try {
+      declared = loadDeclaredCommands({
+        path: derivedCommandsPath,
         searchPath: input.searchPath,
       });
     } catch {
