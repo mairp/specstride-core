@@ -846,6 +846,28 @@ function callClaude(
  * `SPECSTRIDE_FEATURE` does, and a launch that keeps a task list of its own
  * under that name still reads it.
  */
+/**
+ * The text of a path a task names, for the per-task evidence of the critic.
+ * Spec Kit tasks name the feature's own records relative to the feature
+ * directory (`runs/setup.md` for `specs/<slug>/runs/setup.md`), so a path
+ * absent at the workspace root is read from the feature directory before it
+ * is reported MISSING. A path present at the root keeps its root reading.
+ */
+export function contentOfATaskNamedPathIn(
+  workdir: string,
+  featureDirectory: string,
+  path: string,
+): string | undefined {
+  for (const base of [workdir, featureDirectory]) {
+    try {
+      return readFileSync(join(base, path), "utf8");
+    } catch {
+      // Absent (or a directory) here: try the next base.
+    }
+  }
+  return undefined;
+}
+
 function featureDirectoryOf(workdir: string, named?: string | undefined): string {
   const chosen = named ?? process.env.SPECSTRIDE_FEATURE;
   if (chosen !== undefined && chosen !== "") return join(workdir, "specs", chosen);
@@ -5160,6 +5182,9 @@ async function runFeatureOfTheLaunch(
   const priorityPathsOf = (phase: number): readonly string[] =>
     [...new Set(taskPathsOf(phase).flatMap((task) => task.paths))].sort();
 
+  const contentOfATaskNamedPath = (path: string): string | undefined =>
+    contentOfATaskNamedPathIn(workdir, featureDirectory, path);
+
   /* --- T025 (F159-FR-009) — the task-named path set, frozen at the phase
    * entry -------------------------------------------------------------- *
    *
@@ -5251,13 +5276,7 @@ async function runFeatureOfTheLaunch(
     const evidence = perTaskEvidenceOf({
       tasks: taskPathsOf(phase).filter((task) => group.taskIds.includes(task.id)),
       changedPaths: changedPathsOf(workdir),
-      contentOf: (path: string) => {
-        try {
-          return readFileSync(join(workdir, path), "utf8");
-        } catch {
-          return undefined;
-        }
-      },
+      contentOf: contentOfATaskNamedPath,
       windowTokens: Number(process.env.SPECSTRIDE_CRITIC_WINDOW) || undefined,
       totalBudgetBytes: CHANGE_CAP_BYTES,
     }).text;
@@ -9225,13 +9244,7 @@ async function runFeatureOfTheLaunch(
                                 perTaskEvidenceOf({
                                   tasks: taskPathsOf(phase),
                                   changedPaths: changedPathsOf(workdir, reverseBaselineUntracked),
-                                  contentOf: (path: string) => {
-                                    try {
-                                      return readFileSync(join(workdir, path), "utf8");
-                                    } catch {
-                                      return undefined;
-                                    }
-                                  },
+                                  contentOf: contentOfATaskNamedPath,
                                   windowTokens:
                                     Number(process.env.SPECSTRIDE_CRITIC_WINDOW) || undefined,
                                   totalBudgetBytes: CHANGE_CAP_BYTES,
