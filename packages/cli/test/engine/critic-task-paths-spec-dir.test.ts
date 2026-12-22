@@ -4,7 +4,7 @@
 // feature directory before it is called MISSING.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -41,11 +41,41 @@ test("a path present at the workspace root keeps its root reading", () => {
   }
 });
 
-test("a path found in neither place, or a directory, stays MISSING", () => {
+test("a path found in neither place stays MISSING", () => {
   const { root, feature } = workspace();
   try {
     assert.equal(contentOfATaskNamedPathIn(root, feature, "runs/absent.md"), undefined);
-    assert.equal(contentOfATaskNamedPathIn(root, feature, "runs"), undefined);
+    assert.equal(contentOfATaskNamedPathIn(root, feature, "ui/node_modules"), undefined);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("a directory a task names is present, with its entries", () => {
+  const { root, feature } = workspace();
+  try {
+    writeFileSync(join(feature, "runs", "a.md"), "a\n");
+    writeFileSync(join(feature, "runs", "b.md"), "b\n");
+    assert.equal(
+      contentOfATaskNamedPathIn(root, feature, "runs"),
+      "directory, 2 entries: a.md, b.md",
+    );
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("a symbolic link to a directory a task names is present, with its target", () => {
+  const { root, feature } = workspace();
+  try {
+    const other = join(root, "other-checkout", "node_modules");
+    mkdirSync(join(other, "react"), { recursive: true });
+    mkdirSync(join(root, "ui"), { recursive: true });
+    symlinkSync(other, join(root, "ui", "node_modules"));
+    assert.equal(
+      contentOfATaskNamedPathIn(root, feature, "ui/node_modules"),
+      `directory (symbolic link -> ${other}), 1 entry: react`,
+    );
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
