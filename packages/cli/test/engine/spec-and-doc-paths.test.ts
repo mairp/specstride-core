@@ -220,3 +220,50 @@ test("where no document was named the control plane's document stands, and a ser
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test("the document `contract derive` wrote to the workspace state reaches the run's plan", async () => {
+  // `contract derive` writes the declared commands to
+  // `<repo>/.specstride/state/feature/<slug>/verification/commands`; the run
+  // read only the control root, so a contract-launched run's gates fell back
+  // to toolchain discovery. The derived document must be the declared source
+  // where no document was named and the control root holds none.
+  const { root, physical } = workspaceOf();
+  try {
+    const derived = join(
+      physical,
+      ".specstride",
+      "state",
+      "feature",
+      "x",
+      "verification",
+      "commands",
+    );
+    mkdirSync(dirname(derived), { recursive: true });
+    writeFileSync(
+      derived,
+      JSON.stringify({
+        schema_version: "1.0",
+        feature: "x",
+        commands: [
+          {
+            id: "derived-phase-1-check",
+            phase: 1,
+            executable: process.execPath,
+            cwd: "/",
+            args: ["-e", "0"],
+            timeoutSec: 60,
+          },
+        ],
+      }),
+    );
+    const plan = await verificationPlanOfTheRun(
+      planInputOf(root, physical, undefined, "run-derived"),
+    );
+    assert.equal(plan.blocked, false);
+    if (plan.blocked) return;
+    const ids = JSON.stringify(plan.plan);
+    assert.ok(ids.includes("derived-phase-1-check"), "the derived command is in the plan");
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
