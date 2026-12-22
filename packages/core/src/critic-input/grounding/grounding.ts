@@ -8,7 +8,7 @@
 // Read-only throughout: stat, bounded reads, one fixed-argv `git ls-files`
 // fallback. No shell, no network, no model call.
 
-import { basename, isAbsolute, join, relative, sep } from "node:path";
+import { basename, isAbsolute, join, relative, resolve, sep } from "node:path";
 
 // ── the file-system port (F100-FR-012) ───────────────────────────────────────
 // A core package reads no file itself: every file-system call of the grounding
@@ -183,7 +183,21 @@ export function groundingSearchDirs(
   return dirs;
 }
 
-/** Resolve an existing path only when its real target stays inside the workspace root. */
+function isInside(root: string, path: string): boolean {
+  const rel = relative(root, path);
+  return rel === "" || (rel !== ".." && !rel.startsWith(`..${sep}`) && !isAbsolute(rel));
+}
+
+/**
+ * Resolve an existing path when its real target stays inside the workspace
+ * root, or when the path itself lies inside the workspace and only reaches
+ * outside through a symbolic link that lives in the workspace. A Spec Kit
+ * worktree links its spec folder (`specs/<feature>` → the main checkout) and
+ * its `.venv`; the files a phase writes there are the workspace's own, and
+ * reporting them MISSING made the critic reject work that was on disk. A
+ * relative citation with `..` still never resolves (`escapesWorkspace`), and
+ * an absolute citation is honoured as cited, as before.
+ */
 function resolveInsideWorkdir(
   candidate: string,
   workdir: string,
@@ -192,10 +206,10 @@ function resolveInsideWorkdir(
   const root = io.realpath(workdir);
   const full = io.realpath(candidate);
   if (root === undefined || full === undefined) return undefined;
-  const rel = relative(root, full);
-  if (rel === "" || (rel !== ".." && !rel.startsWith(`..${sep}`) && !isAbsolute(rel))) {
-    return full;
-  }
+  if (isInside(root, full)) return full;
+  const lexicalRoot = resolve(workdir);
+  const lexical = resolve(candidate);
+  if (isInside(lexicalRoot, lexical) || isInside(root, lexical)) return full;
   return undefined;
 }
 
@@ -249,6 +263,16 @@ export function resolveCitedDetailed(
     return { kind: "resolved", path: direct, detail: "exact workspace path" };
 
   const base = basename(p.replace(/\/+$/, ""));
+  // A path written relative to a search dir (`runs/baseline.md` under the spec
+  // folder) is tried whole before its basename is.
+  if (p.includes("/")) {
+    for (const d of searchDirs) {
+      if (d === "") continue;
+      const whole = resolveInsideWorkdir(join(workdir, d, p), workdir, io);
+      if (whole !== undefined)
+        return { kind: "resolved", path: whole, detail: `search dir ${d}` };
+    }
+  }
   for (const d of searchDirs) {
     const cand = resolveInsideWorkdir(join(workdir, d, base), workdir, io);
     if (cand !== undefined)
