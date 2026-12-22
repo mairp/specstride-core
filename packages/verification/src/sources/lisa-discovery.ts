@@ -88,6 +88,19 @@ function findExecutable(name: string, env: NodeJS.ProcessEnv): string | undefine
   return undefined;
 }
 
+function projectPython(workdir: string): string | undefined {
+  for (const relative of [".venv/bin/python", "venv/bin/python"]) {
+    const candidate = join(workdir, relative);
+    try {
+      accessSync(candidate, constants.X_OK);
+      if (statSync(candidate).isFile()) return candidate;
+    } catch {
+      // Continue with the next candidate.
+    }
+  }
+  return undefined;
+}
+
 function command(
   kind: VerificationCommandKind,
   label: string,
@@ -186,7 +199,10 @@ function pythonDiscovery(
     .join("\n");
   if (!/pytest/i.test(manifestText)) return;
   frameworks.add("pytest");
-  const executable = findExecutable("python3", env);
+  // The project's own virtual environment wins over python3 on PATH, kept
+  // unresolved so the interpreter selects its environment (same rule as
+  // `discovery.ts`, data row `projectInterpreters`).
+  const executable = projectPython(workdir) ?? findExecutable("python3", env);
   if (!executable) {
     ambiguities.push("pytest was detected, but no absolute python3 executable was found on PATH");
     return;
