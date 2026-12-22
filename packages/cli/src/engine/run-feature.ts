@@ -25,10 +25,12 @@ import {
   chmodSync,
   copyFileSync,
   existsSync,
+  lstatSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
   readdirSync,
+  readlinkSync,
   realpathSync,
   renameSync,
   rmSync,
@@ -846,12 +848,21 @@ function callClaude(
  * `SPECSTRIDE_FEATURE` does, and a launch that keeps a task list of its own
  * under that name still reads it.
  */
+/** The most entry names a task-named directory's presence line lists. */
+const TASK_NAMED_DIRECTORY_NAMES = 20;
+
 /**
  * The text of a path a task names, for the per-task evidence of the critic.
  * Spec Kit tasks name the feature's own records relative to the feature
  * directory (`runs/setup.md` for `specs/<slug>/runs/setup.md`), so a path
  * absent at the workspace root is read from the feature directory before it
  * is reported MISSING. A path present at the root keeps its root reading.
+ *
+ * A directory, or a symbolic link to one, has no text to read; it is given
+ * as a presence line (the link target where it is a link, the number of
+ * entries and the first names) so that a task whose deliverable is a
+ * directory or a symlink (`ui/node_modules` linked from another checkout)
+ * is not reported MISSING.
  */
 export function contentOfATaskNamedPathIn(
   workdir: string,
@@ -859,13 +870,24 @@ export function contentOfATaskNamedPathIn(
   path: string,
 ): string | undefined {
   for (const base of [workdir, featureDirectory]) {
+    const full = join(base, path);
     try {
-      return readFileSync(join(base, path), "utf8");
+      if (statSync(full).isDirectory()) return directoryPresenceOf(full);
+      return readFileSync(full, "utf8");
     } catch {
-      // Absent (or a directory) here: try the next base.
+      // Absent or unreadable here: try the next base.
     }
   }
   return undefined;
+}
+
+/** The presence line of a directory a task names (see `contentOfATaskNamedPathIn`). */
+function directoryPresenceOf(full: string): string {
+  const link = lstatSync(full).isSymbolicLink() ? ` (symbolic link -> ${readlinkSync(full)})` : "";
+  const names = readdirSync(full).sort();
+  const shown = names.slice(0, TASK_NAMED_DIRECTORY_NAMES).join(", ");
+  const more = names.length > TASK_NAMED_DIRECTORY_NAMES ? ", …" : "";
+  return `directory${link}, ${String(names.length)} ${names.length === 1 ? "entry" : "entries"}: ${shown}${more}`;
 }
 
 function featureDirectoryOf(workdir: string, named?: string | undefined): string {
