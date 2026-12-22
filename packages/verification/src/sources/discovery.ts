@@ -44,6 +44,14 @@ type Toolchain = {
   readonly detect: readonly string[];
   readonly manifest?: string;
   readonly executable?: string;
+  /**
+   * Interpreters inside the working directory, relative to it, preferred over
+   * `executable` on the search path when one is present (the python row:
+   * `.venv/bin/python`). The path is kept as found, never resolved through its
+   * symbolic link: a virtual environment's interpreter only selects its
+   * environment when it is started through the link inside the environment.
+   */
+  readonly projectInterpreters?: readonly string[];
   readonly manager?: {
     readonly fromManifest: string;
     readonly separator: string;
@@ -92,6 +100,32 @@ export function noFrameworkAssumption(workdir: string): string {
   return DATA.assumptions["noFramework"]!.replace("%s", workdir);
 }
 
+/** The assumption a discovery records when a project interpreter is used. */
+export function projectInterpreterAssumption(interpreter: string): string {
+  return DATA.assumptions["projectInterpreter"]!.replace("%s", interpreter);
+}
+
+/**
+ * The first of `relatives` that is an executable file inside `workdir`, as an
+ * absolute path that is NOT resolved through symbolic links; undefined where
+ * none is present.
+ */
+export function projectInterpreter(
+  workdir: string,
+  relatives: readonly string[] | undefined,
+): string | undefined {
+  for (const relative of relatives ?? []) {
+    const candidate = join(workdir, relative);
+    try {
+      accessSync(candidate, constants.X_OK);
+      if (statSync(candidate).isFile()) return candidate;
+    } catch {
+      // Continue with the next candidate.
+    }
+  }
+  return undefined;
+}
+
 /** Resolve a bare name on a search path, as `shutil.which` does. */
 export function which(name: string, searchPath: string): string | undefined {
   if (isAbsolute(name)) {
@@ -122,8 +156,10 @@ function discoveredCommand(input: {
   readonly args: readonly string[];
   readonly workdir: string;
   readonly timeoutSec: number;
+  /** Keep the executable's path as given (a project interpreter). Default false. */
+  readonly keepPath?: boolean;
 }): PlanCommand {
-  const executable = realpathSync(input.executable);
+  const executable = input.keepPath === true ? input.executable : realpathSync(input.executable);
   const seed = commandSeed({
     kind: input.kind,
     executable,
@@ -342,11 +378,13 @@ export function discoverProject(input: {
       frameworks.add(toolchain.runnerNamedInManifest.framework);
     }
 
-    const executable = which(toolchain.executable ?? "", input.searchPath);
+    const local = projectInterpreter(workdir, toolchain.projectInterpreters);
+    const executable = local ?? which(toolchain.executable ?? "", input.searchPath);
     if (executable === undefined) {
       if (toolchain.notOnSearchPath !== undefined) ambiguities.push(toolchain.notOnSearchPath.text);
       continue;
     }
+    if (local !== undefined) assumptions.push(projectInterpreterAssumption(local));
     for (const entry of toolchain.entryPoints) {
       commands.push(
         discoveredCommand({
@@ -359,6 +397,7 @@ export function discoverProject(input: {
           }),
           workdir,
           timeoutSec: entry.timeoutSec,
+          keepPath: local !== undefined,
         }),
       );
     }

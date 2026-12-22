@@ -58,6 +58,7 @@
       "detect": ["pyproject.toml", "pytest.ini", "tox.ini"],
       "runnerNamedInManifest": { "needle": "pytest", "caseInsensitive": true, "framework": "pytest" },
       "executable": "python3",
+      "projectInterpreters": [".venv/bin/python", "venv/bin/python"],
       "notOnSearchPath": {
         "as": "ambiguity",
         "text": "pytest was detected, but no absolute python3 executable was found on PATH"
@@ -128,6 +129,7 @@
     "phasesWithoutCommand": "Phase(s) %s have neither a discovered nor a declared verification command; their gates would execute nothing"
   },
   "assumptions": {
-    "noFramework": "No supported automated test framework was detected below %s; obligations remain operator-verifiable"
+    "noFramework": "No supported automated test framework was detected below %s; obligations remain operator-verifiable",
+    "projectInterpreter": "The project's own interpreter %s runs the python entry points, in place of the python3 found on PATH"
   }
 }
