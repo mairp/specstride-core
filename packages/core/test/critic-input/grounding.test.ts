@@ -25,6 +25,7 @@ import {
   realpathSync,
   rmSync,
   statSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -271,6 +272,40 @@ test("a relative citation that escapes the workspace root never resolves (F117-F
     assert.equal(snap.lines[0]!.kind, "missing");
   } finally {
     rmSync(workdir, { recursive: true, force: true });
+  }
+});
+
+test("a file reached through a symlink inside the workspace is present, not MISSING", () => {
+  // A Spec Kit worktree links its spec folder to the main checkout; the run
+  // records a phase writes there were reported MISSING and the critic rejected
+  // work that was on disk.
+  const workdir = tmpWorkspace();
+  const outside = mkdtempSync(join(tmpdir(), "grounding-linked-spec-"));
+  try {
+    mkdirSync(join(outside, "runs"));
+    writeFileSync(join(outside, "runs", "baseline.md"), "310 passed\n");
+    mkdirSync(join(workdir, "specs"));
+    symlinkSync(outside, join(workdir, "specs", "014-feature"));
+    const cited = "specs/014-feature/runs/baseline.md";
+    const snap = groundingSnapshot([cited], workdir, [""], nodeIo(), []);
+    assert.equal(snap.lines[0]!.kind, "file");
+    assert.match(snap.lines[0]!.text, /exists, 11 bytes/);
+    assert.match(snap.lines[1]!.text, /310 passed/);
+    // Found by its basename through the spec folder search dir as well.
+    const viaSearch = groundingSnapshot(
+      ["runs/baseline.md"],
+      workdir,
+      ["", "specs/014-feature"],
+      nodeIo(),
+      [],
+    );
+    assert.equal(viaSearch.lines[0]!.kind, "file");
+    // The escape rule is unchanged: `..` never resolves.
+    const escape = groundingSnapshot(["../outside-secret.txt"], workdir, [""], nodeIo(), []);
+    assert.equal(escape.lines[0]!.kind, "missing");
+  } finally {
+    rmSync(workdir, { recursive: true, force: true });
+    rmSync(outside, { recursive: true, force: true });
   }
 });
 
