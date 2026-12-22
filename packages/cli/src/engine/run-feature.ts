@@ -23,12 +23,15 @@ import { spawn, spawnSync } from "node:child_process";
 import {
   appendFileSync,
   chmodSync,
+  closeSync,
   copyFileSync,
   existsSync,
   lstatSync,
   mkdirSync,
   mkdtempSync,
+  openSync,
   readFileSync,
+  readSync,
   readdirSync,
   readlinkSync,
   realpathSync,
@@ -862,7 +865,7 @@ const TASK_NAMED_DIRECTORY_NAMES = 20;
  * as a presence line (the link target where it is a link, the number of
  * entries and the first names) so that a task whose deliverable is a
  * directory or a symlink (`ui/node_modules` linked from another checkout)
- * is not reported MISSING.
+ * is not reported MISSING. A binary file is given as one line, its size.
  */
 export function contentOfATaskNamedPathIn(
   workdir: string,
@@ -872,13 +875,35 @@ export function contentOfATaskNamedPathIn(
   for (const base of [workdir, featureDirectory]) {
     const full = join(base, path);
     try {
-      if (statSync(full).isDirectory()) return directoryPresenceOf(full);
+      const stat = statSync(full);
+      if (stat.isDirectory()) return directoryPresenceOf(full);
+      if (looksBinary(full)) return `binary file, ${String(stat.size)} bytes`;
       return readFileSync(full, "utf8");
     } catch {
       // Absent or unreadable here: try the next base.
     }
   }
   return undefined;
+}
+
+/** The bytes of a file's head looked at to tell a binary file from a text. */
+const BINARY_SNIFF_BYTES = 8000;
+
+/**
+ * Whether a file is binary: a NUL byte in its head. A binary file a task
+ * names (`.venv/bin/python`, an image) has no text the critic can judge,
+ * and its bytes must never reach the prompt: a NUL byte in a process
+ * argument fails the critic call before the model is asked.
+ */
+function looksBinary(full: string): boolean {
+  const fd = openSync(full, "r");
+  try {
+    const head = Buffer.alloc(BINARY_SNIFF_BYTES);
+    const read = readSync(fd, head, 0, BINARY_SNIFF_BYTES, 0);
+    return head.subarray(0, read).includes(0);
+  } finally {
+    closeSync(fd);
+  }
 }
 
 /** The presence line of a directory a task names (see `contentOfATaskNamedPathIn`). */

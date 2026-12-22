@@ -80,3 +80,20 @@ test("a symbolic link to a directory a task names is present, with its target", 
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test("a binary file a task names is one line, its size, and never its bytes", () => {
+  const { root, feature } = workspace();
+  try {
+    mkdirSync(join(root, ".venv", "bin"), { recursive: true });
+    const elf = Buffer.concat([
+      Buffer.from([0x7f, 0x45, 0x4c, 0x46, 2, 1, 1, 0, 0, 0]),
+      Buffer.alloc(90, 0x41),
+    ]);
+    writeFileSync(join(root, ".venv", "bin", "python"), elf);
+    const content = contentOfATaskNamedPathIn(root, feature, ".venv/bin/python");
+    assert.equal(content, "binary file, 100 bytes");
+    assert.equal(content?.includes("\0"), false);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
