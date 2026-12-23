@@ -71,6 +71,24 @@ export function backingHash(entries: readonly BackingEntry[]): string {
 }
 
 /**
+ * The bytes of one backing path, or `undefined` when the port cannot read it.
+ * The reader of the runtime port reports an absent path as `undefined` and
+ * RAISES on a path that exists and cannot be read (a directory, a permission):
+ * F117-FR-031 puts both kinds in the same bucket — a file that is missing or
+ * cannot be read gives `MISSING` — so the step-level failure of F117-FR-030 is
+ * reserved for failures of the pin step itself, and one unreadable backing
+ * path (a task that names a directory, as `conformance/report/` of feature
+ * 014) cannot disable the pins of a whole phase.
+ */
+function readBackingBytes(reader: FileReadingPort, full: string): Uint8Array | undefined {
+  try {
+    return reader.read(full, 0, BACKING_READ_LIMIT);
+  } catch {
+    return undefined; // the unreadable path is the `MISSING` of F117-FR-031
+  }
+}
+
+/**
  * The entries for the paths, read through the file-reading port. A path
  * relative to the workspace root is joined onto `workdir`; an absolute path
  * stands as it is. A path the port cannot read contributes `MISSING`, never
@@ -85,7 +103,7 @@ export function readBackingEntries(
   for (const path of new Set(paths)) {
     if (path === "") continue;
     const full = path.startsWith("/") ? path : `${workdir}/${path}`;
-    entries.push({ path, digest: contentOf(reader.read(full, 0, BACKING_READ_LIMIT)) });
+    entries.push({ path, digest: contentOf(readBackingBytes(reader, full)) });
   }
   return entries;
 }
