@@ -101,6 +101,13 @@ export const BEHAVIOUR_ROWS = Object.freeze([
  */
 export const EXPLICIT_PHASE_HEADING = /^##[ \t]+Phase[ \t]+(\d+)[ \t]*[-—:]*[ \t]*(.*)$/;
 
+/**
+ * A LETTERED sub-phase heading: `## Phase 3b:`, `## Phase 3c —` — the number,
+ * then one letter with no letter after it. It belongs to the phase of its
+ * number (see `phasesOf`).
+ */
+export const LETTERED_SUBPHASE_HEADING = /^##[ \t]+Phase[ \t]+\d+[A-Za-z](?![A-Za-z])/;
+
 /** B-2025 — the PRIORITY heading: `## P<N>` or `## p<N>`, then a separator. */
 export const PRIORITY_PHASE_HEADING = /^##[ \t]*([Pp])(\d+)[ \t]*[-—:]?[ \t]*(.*)$/;
 
@@ -194,6 +201,29 @@ export function phasesOf(text: string, file: string): readonly SpecPhase[] {
       const number = explicitPhaseNumberOf(section.heading);
       if (number === undefined) continue;
       const body = textOfSection(section);
+      // A lettered sub-phase (`## Phase 3b:`, `## Phase 3c:`) reads as the
+      // SAME number as the phase before it. One number is one gate: the section joins the phase that already holds the number
+      // (its section, criteria and tasks appended, the first heading's title
+      // kept), so a lookup by number, the tick of the approved phase and the
+      // critic's task list all see every task the number covers, once.
+      // Before this, `3`, `3b` and `3c` were three phases all numbered 3: the
+      // first approval ticked all three sections, and the two later "phase 3"
+      // runs judged phase 3's tasks again while 3b and 3c went unjudged.
+      // A plain repeated number (`## Phase 3` twice) stays two phases, so
+      // `validate` still reports it (B-2004).
+      const held = LETTERED_SUBPHASE_HEADING.test(section.heading)
+        ? phases.findIndex((phase) => phase.number === number)
+        : -1;
+      if (held !== -1) {
+        const first = phases[held] as SpecPhase;
+        phases[held] = Object.freeze({
+          ...first,
+          section: `${first.section}\n${body}`,
+          criteria: Object.freeze([...first.criteria, ...criteriaOf(body)]),
+          tasks: Object.freeze([...first.tasks, ...tasksOf(section, file)]),
+        });
+        continue;
+      }
       phases.push(
         // F154-FR-056 (T131) — the phase's own specstride comment line, when
         // the section carries one; a phase with no line carries the EMPTY
