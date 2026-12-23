@@ -679,13 +679,22 @@ function parityHarnessEnv(cwd: string, runId: string): NodeJS.ProcessEnv {
   return env;
 }
 
-/** One pass of the implementer through `dsh`, on the provider and model the consumer names. */
+/**
+ * One pass of the implementer through `dsh`, on the provider and model the consumer names.
+ *
+ * `limitMs` has NO default on purpose: `undefined` is the answer of
+ * `proposerLimitMsOf` under SPECSTRIDE_LIMITS=off and means "no time limit".
+ * A default parameter replaced that `undefined` with the fixed 45 minutes, so
+ * every dsh pass of a limits-off run was cut at 45 minutes while the `claude`
+ * path ran unbounded (014 phase 3, 2026-12-23: three passes killed just
+ * before they wrote the gate evidence, then the no-progress breaker halted).
+ */
 export async function passOnDsh(
   model: string | undefined,
   prompt: string,
   cwd: string,
   onStart: (pid: number | undefined, kill: (signal: NodeJS.Signals) => void) => void,
-  limitMs: number | undefined = PROPOSER_LIMIT_MS,
+  limitMs: number | undefined,
   runToken?: string,
   // F153-FR-061 (`parity` profile) — the parity environment replaces the
   // consumer's own; `undefined` keeps today's behaviour byte for byte.
@@ -972,6 +981,27 @@ function git(workdir: string, argv: readonly string[]): { exit: number; out: str
 }
 
 /**
+ * Whether a proposer pass made progress (F103-FR-017): its phase evidence
+ * appeared, the set of changed paths moved, or the CONTENT of the working
+ * tree moved. The last reading is the one a resumed, already-dirty tree needs:
+ * there the porcelain stays the same while the pass rewrites changed files.
+ * An empty fingerprint (git could not answer) never counts as a change.
+ */
+export function passMadeProgress(input: {
+  readonly evidenceAfterThePass: boolean;
+  readonly porcelainAtStart: string;
+  readonly porcelainAtEnd: string;
+  readonly treeAtStart: string;
+  readonly treeAtEnd: string;
+}): boolean {
+  if (input.evidenceAfterThePass) return true;
+  if (input.porcelainAtEnd !== input.porcelainAtStart) return true;
+  return (
+    input.treeAtStart !== "" && input.treeAtEnd !== "" && input.treeAtEnd !== input.treeAtStart
+  );
+}
+
+/**
  * The fingerprint of the WORKING TREE — HEAD together with every unstaged and
  * untracked change — as the tree object the whole tree would freeze to now
  * (the check of the recovery cycle, step 2).
@@ -1137,6 +1167,37 @@ function changeOf(
   return change.length <= CHANGE_CAP_BYTES
     ? change
     : `${change.slice(0, CHANGE_CAP_BYTES)}\n[the change was cut here at ${String(CHANGE_CAP_BYTES)} bytes]`;
+}
+
+/** The note that heads the whole diff when it stands in for the per-task evidence. */
+export const PER_TASK_FALLBACK_NOTE =
+  "(The per-task view of the change left changed files out for its byte budget; " +
+  "the whole change fits, so it is shown below as the diff against HEAD and the new files.)";
+
+/**
+ * The change block of the critic prompt under `critic.evidence.perTask`.
+ *
+ * The per-task view renders each named file WHOLE (up to the per-file cap),
+ * so on a large phase a few big files spend the 200 KB budget and every other
+ * changed file falls under NOT-SHOWN, which the critic reads as UNMET (014
+ * phase 3+3b+3c, 2026-12-23: two 37 KB files filled the block, `index.css`
+ * and five test files were never shown, attempts 5 and 6 rejected for "not
+ * shown"). Where the per-task view leaves any path out but the whole change
+ * (`changeOf`) fits uncut, the whole change is shown instead: the critic sees
+ * every changed line. Otherwise the per-task view stands, unchanged.
+ */
+export function criticChangeTextOf(
+  perTask: { readonly text: string; readonly notShown: readonly string[] },
+  specDocs: string,
+  wholeChange: () => string,
+): string {
+  const perTaskText = `${perTask.text}${specDocs}`;
+  if (perTask.notShown.length === 0) return perTaskText;
+  const whole = wholeChange();
+  // `changeOf` cuts at CHANGE_CAP_BYTES and appends a note, so an uncut
+  // change is exactly one no longer than the cap.
+  if (whole.length > CHANGE_CAP_BYTES) return perTaskText;
+  return `${PER_TASK_FALLBACK_NOTE}\n\n${whole}`;
 }
 
 /**
@@ -5320,13 +5381,17 @@ async function runFeatureOfTheLaunch(
   ): Promise<void> => {
     // A nonce of a call is 16 lower-case hexadecimal characters (F101-FR-006).
     const nonce = randomUUID().replace(/-/g, "").slice(0, 16);
-    const evidence = perTaskEvidenceOf({
-      tasks: taskPathsOf(phase).filter((task) => group.taskIds.includes(task.id)),
-      changedPaths: changedPathsOf(workdir),
-      contentOf: contentOfATaskNamedPath,
-      windowTokens: Number(process.env.SPECSTRIDE_CRITIC_WINDOW) || undefined,
-      totalBudgetBytes: CHANGE_CAP_BYTES,
-    }).text;
+    const evidence = criticChangeTextOf(
+      perTaskEvidenceOf({
+        tasks: taskPathsOf(phase).filter((task) => group.taskIds.includes(task.id)),
+        changedPaths: changedPathsOf(workdir),
+        contentOf: contentOfATaskNamedPath,
+        windowTokens: Number(process.env.SPECSTRIDE_CRITIC_WINDOW) || undefined,
+        totalBudgetBytes: CHANGE_CAP_BYTES,
+      }),
+      "",
+      () => changeOf(workdir),
+    );
     const prompt = [
       "You are the CRITIC (an automated approval gate).",
       `You are an independent critic. You review the completed task group ${group.groupId}` +
@@ -7207,6 +7272,10 @@ async function runFeatureOfTheLaunch(
       lastMicroOutcome = undefined;
       const startedAtMs = supervisionClock.nowMs();
       const porcelainAtStart = git(workdir, ["status", "--porcelain"]).out;
+      // The porcelain names only WHICH paths differ from HEAD: on a resumed
+      // phase whose tree is already dirty, a pass that edits those same paths
+      // leaves it unchanged. The content fingerprint of the tree sees the edit.
+      const treeAtStart = workingTreeFingerprint(workdir);
       // The engine's records in the workspace, as they stand before the pass
       // (taken after the micro layer removed a stale checkpoint, so nothing
       // the pass is asked to write is in it).
@@ -7560,9 +7629,13 @@ async function runFeatureOfTheLaunch(
           path: "structured" as const,
           agentResult: { is_error: reply.exit !== 0 },
           ...(kill !== undefined ? { killReason: kill.reason } : {}),
-          madeProgress:
-            evidenceAfterThePass ||
-            git(workdir, ["status", "--porcelain"]).out !== porcelainAtStart,
+          madeProgress: passMadeProgress({
+            evidenceAfterThePass,
+            porcelainAtStart,
+            porcelainAtEnd: git(workdir, ["status", "--porcelain"]).out,
+            treeAtStart,
+            treeAtEnd: workingTreeFingerprint(workdir),
+          }),
         },
       };
     };
@@ -9287,7 +9360,7 @@ async function runFeatureOfTheLaunch(
                           : []),
                         `\n# The change in the working tree\n${redactedSource(
                           loopConfig.criticEvidenceIsPerTask
-                            ? `${
+                            ? criticChangeTextOf(
                                 perTaskEvidenceOf({
                                   tasks: taskPathsOf(phase),
                                   changedPaths: changedPathsOf(workdir, reverseBaselineUntracked),
@@ -9295,8 +9368,15 @@ async function runFeatureOfTheLaunch(
                                   windowTokens:
                                     Number(process.env.SPECSTRIDE_CRITIC_WINDOW) || undefined,
                                   totalBudgetBytes: CHANGE_CAP_BYTES,
-                                }).text
-                              }${extraSpecDocsBlockOf(phase)}`
+                                }),
+                                extraSpecDocsBlockOf(phase),
+                                () =>
+                                  changeOf(
+                                    workdir,
+                                    extraSpecDocsBlockOf(phase),
+                                    reverseBaselineUntracked,
+                                  ),
+                              )
                             : changeOf(
                                 workdir,
                                 extraSpecDocsBlockOf(phase),
