@@ -112,7 +112,7 @@ export type DshOverlay = {
   readonly home: string;
   /** The reference the overlay selects, as built. */
   readonly reference: ModelReference;
-  /** Removes the home; idempotent; also registered as a process exit hook. */
+  /** Removes the home; idempotent; takes the process exit hook off. */
   readonly remove: () => void;
 };
 
@@ -161,11 +161,16 @@ export function buildOverlay(input: {
       if (home === null) return;
       const target = home;
       home = null;
+      // The hook comes off with the hand removal: one overlay means one live
+      // `exit` listener, not one per engine call for the rest of the run (a
+      // pass is one engine call, and a run's attempts are unbounded).
+      process.removeListener("exit", exitRemoval);
       rmSync(target, { recursive: true, force: true });
     },
   };
   // Removal also when the pass was killed: the exit hook runs on every end
   // the process observes, a watchdog kill included.
-  process.once("exit", overlay.remove);
+  const exitRemoval = (): void => overlay.remove();
+  process.once("exit", exitRemoval);
   return overlay;
 }
