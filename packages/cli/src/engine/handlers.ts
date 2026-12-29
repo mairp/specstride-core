@@ -164,11 +164,48 @@ export async function launchHandler(call: RoutedCall): Promise<number> {
 }
 
 /**
- * `specstride unlock --stale`: the safe recovery of the stale workspace
- * lock (the bug of 2026-11-08), over the control plane the router
- * resolved. The verb itself reads the lock through the provider of EP-13
- * and moves only a lock whose owner is provably dead.
+ * `specstride state export | import | adopt` (F122-FR-033 to F122-FR-035) —
+ * the remedy the ticked-phases refusal (F101-FR-032) names. The command
+ * surface of `commands/state.ts` is complete (the arguments, the lines, the
+ * exits); the implementations are reached by relative path here, the same
+ * reach `runtime-root/engine-main.ts` is allowed for `@specstride/runtime`
+ * (rule LR-1 keeps the runtime out of the CLI's import graph; the
+ * composition root of the CLI reaches it by files, as the engine does).
+ *
+ * The place: the control plane of the workspace is the command's control
+ * root; the workspaces root — where `adopt` finds the plane of the old
+ * workspace identity — is its parent directory.
  */
+export async function stateHandler(call: RoutedCall): Promise<number> {
+  const { runStateCommand } = await import("../commands/state.ts");
+  const { stateExport, stateImport, stateAdopt } = await import(
+    "../../../runtime/src/state/commands.ts"
+  );
+  const { dirname } = await import("node:path");
+  const controlRoot = call.controlPlane.stateDir;
+  const place = {
+    controlRoot,
+    workspaceRealPath: call.workdir,
+    workspacesRoot: dirname(controlRoot),
+  };
+  const print = (line: string): void => {
+    call.io.out(`${line}\n`);
+  };
+  const result = await runStateCommand([...call.extras], {
+    place,
+    commands: {
+      export: (input) =>
+        stateExport({ ...input, ...place } as unknown as Parameters<typeof stateExport>[0]),
+      import: (input) =>
+        stateImport({ ...input, ...place } as unknown as Parameters<typeof stateImport>[0]),
+      adopt: (input) =>
+        stateAdopt({ ...input, ...place } as unknown as Parameters<typeof stateAdopt>[0]),
+    },
+    print,
+  });
+  return result.exit;
+}
+
 export async function unlockHandler(call: RoutedCall): Promise<number> {
   const { unlockCommand } = await import("../commands/unlock.ts");
   const result = await unlockCommand([...call.extras], {

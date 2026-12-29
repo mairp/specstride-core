@@ -375,11 +375,28 @@ async function dispatch(argv: readonly string[], d: DispatchDeps): Promise<numbe
     return mounted(verb, d.handlers, callOf(verb, rest, cp, d.io, d.mode));
   }
 
+  if (verb === "state") {
+    // The remedy the ticked-phases refusal (F101-FR-032) names. NO router
+    // guard: the command refuses a run of the feature alive by itself (exit
+    // 5), and the control plane it adopts may be the one the workspace guard
+    // of F119-FR-009 would refuse — so the guard is deliberately not applied.
+    return mounted(verb, d.handlers, callOf(verb, rest, cp, d.io, d.mode));
+  }
+
   if (verb === "unlock") {
     // The recovery of the stale lock (the bug of 2026-11-08): NO state
     // guard, because the state a stale lock leaves behind is exactly what
     // this verb exists to clear; it reads the lock through the provider of
     // EP-13 and refuses on anything whose owner is not provably dead.
+    return mounted(verb, d.handlers, callOf(verb, rest, cp, d.io, d.mode));
+  }
+
+  if (verb === "state") {
+    // The remedy the ticked-phases refusal (F101-FR-032) names. NO router
+    // guard either: the command itself refuses when a run of the feature is
+    // alive (exit 5) and when the control plane does not exist (exit 1);
+    // the guard of F119-FR-009 reads the workspace state dir, which the
+    // adopt path is exactly what may be missing.
     return mounted(verb, d.handlers, callOf(verb, rest, cp, d.io, d.mode));
   }
 
