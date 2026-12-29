@@ -194,13 +194,21 @@ export function declarationsOfPhase(input: {
 }): readonly LiteralDeclaration[] {
   return Object.freeze(
     (input.phase.tasks ?? []).flatMap((task) =>
-      declarationsInText({
-        text: task.text,
-        phase: input.phase.number,
-        taskId: task.id,
-        file: input.file,
-        line: task.line,
-      }),
+      // A ticked task is done: its prose is history, and a run must never be
+      // refused at launch on the history of its own task list (F153-FR-010).
+      // The implementer's search instruction of a completed task
+      // (`grep -ln '"evidence"' tests/ | xargs`, a known tool with a pipe)
+      // blocked a whole campaign on 2026-12-29 (agentflow specs/006 T029).
+      // Work still to do keeps every rule of F105-FR-015.
+      task.ticked
+        ? []
+        : declarationsInText({
+            text: task.text,
+            phase: input.phase.number,
+            taskId: task.id,
+            file: input.file,
+            line: task.line,
+          }),
     ),
   );
 }

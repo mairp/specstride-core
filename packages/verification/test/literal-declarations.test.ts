@@ -17,7 +17,7 @@ import { join } from "node:path";
 import { readLiteralSource } from "../src/sources/literal.ts";
 
 function modelOf(
-  tasks: readonly { id: string; text: string; line: number }[],
+  tasks: readonly { id: string; text: string; line: number; ticked?: boolean }[],
 ): Parameters<typeof readLiteralSource>[0]["model"] {
   return {
     format: "speckit-tasks",
@@ -26,6 +26,30 @@ function modelOf(
     sources: [{ kind: "tasks", path: "specs/sample/tasks.md", contentHash: "" }],
   } as unknown as Parameters<typeof readLiteralSource>[0]["model"];
 }
+
+test("a ticked task declares nothing: its prose is history and never refuses a launch (F153-FR-010)", () => {
+  // agentflow specs/006-grounded-execution/tasks.md:88 (T029, ticked): the
+  // implementer's search instruction — a known tool with a pipe — refused the
+  // whole run at launch on 2026-12-29 ("cannot be written as a fixed argument
+  // list and is never guessed"), although the task was complete.
+  const text =
+    "Update every fixture that built `evidence` inline (`grep -ln '\"evidence\"' tests/ | xargs`), " +
+    "routing fixture evidence through mint_review_evidence";
+  const done = readLiteralSource({
+    model: modelOf([{ id: "T029", line: 88, text, ticked: true }]),
+    repositoryRoot: "/repo",
+  });
+  assert.deepEqual(done.blockers, [], "a completed task's prose blocks nothing");
+  assert.equal(done.commands.length, 0, "a completed task declares no command");
+  assert.deepEqual(done.ambiguities, [], "and records no ambiguity");
+  // The same span in work still to do keeps F105-FR-015's blocker.
+  const open = readLiteralSource({
+    model: modelOf([{ id: "T029", line: 88, text, ticked: false }]),
+    repositoryRoot: "/repo",
+  });
+  assert.equal(open.blockers.length, 1, "an open task's pipe is still never guessed");
+  assert.match(open.blockers[0]!.message, /cannot be written as a fixed argument list/);
+});
 
 test("one token in back-ticks is an identifier of the prose, never a command", () => {
   const source = readLiteralSource({
