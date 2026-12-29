@@ -196,7 +196,19 @@ export function parseLaunchArgs(argv: readonly string[]): LaunchArgs {
         if ("refusal" in selected) return { refusal: selected.refusal };
         selects = [...selects, `mode=${selected.mode}`];
       } else {
-        selects = [...selects, value];
+        // A bare `mode` names no mode: the host reads the prose and passes the
+        // choice as data (F107-FR-032). Accepted silently it fell through to the
+        // default `run` and launched a run the comment had refused ("do not
+        // launch yet", agentflow 006, 2026-12-29). The launch is withheld.
+        return {
+          refusal: {
+            reason: "usage",
+            exit: LAUNCH_USAGE_EXIT,
+            message:
+              "launch: --comment-selects mode names no mode; " +
+              "pass mode=<run|dry-run> (the host reads the prose and passes the choice as data)",
+          },
+        };
       }
       continue;
     }
