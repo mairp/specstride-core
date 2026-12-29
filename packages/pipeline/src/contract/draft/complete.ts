@@ -367,8 +367,13 @@ export function completeDraft(input: CompletionInput): CompletionResult & {
     if (stage === undefined) continue;
     stage.preconditions.push({
       id: `pre-${candidate.id.toLowerCase()}`,
-      // A directory prerequisite (`src/`) is checked as a directory: the
-      // strict rule refuses `file_exists` on one (F107-FR-016).
+      // A directory prerequisite is checked as a directory: the strict rule
+      // refuses `file_exists` on one (F107-FR-016). The inventory spells a
+      // present directory's resolved path with its trailing slash however
+      // prose wrote the token (`src/core` -> `src/core/`), so this pure
+      // function needs no filesystem: derive must never emit what its own
+      // validation refuses, and no judgment item settles a present
+      // prerequisite.
       check: candidate.resolved.endsWith("/") ? "dir_exists" : "file_exists",
       timing: "preflight",
       target: candidate.resolved,

@@ -34,7 +34,7 @@
  * `<source>:<line>:<task id>:<task text>` — the hash itself comes from the
  * canonical hasher of the kernel (F107-FR-004, F104-FR-021).
  */
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { isAbsolute, join } from "node:path";
 
 import { obligationId } from "@specstride/kernel";
@@ -144,6 +144,14 @@ export type PrerequisiteCandidate = {
   readonly id: string;
   readonly path: string;
   readonly present: boolean;
+  /**
+   * The path resolved against the repository root. A present directory is
+   * spelled with its trailing slash (`src/core/`) however prose wrote the
+   * token (`src/core`): the completion is pure and picks `dir_exists` from
+   * the spelling, the strict rule refuses `file_exists` on a directory
+   * (F107-FR-016), and no judgment item settles a present prerequisite — so
+   * the inventory, which stats the path anyway, is where the fact is written.
+   */
   readonly resolved: string;
   readonly source: { readonly path: string; readonly line: number; readonly anchor: string };
 };
@@ -154,6 +162,14 @@ const TOKEN = /`([^`\s]+)`/g;
 
 function looksLikeAPath(token: string): boolean {
   return !token.includes(" ") && (token.includes("/") || token.includes("."));
+}
+
+function isDirectory(path: string): boolean {
+  try {
+    return statSync(path).isDirectory();
+  } catch {
+    return false;
+  }
 }
 
 /** The prerequisite candidates of one Markdown source, in line order. */
@@ -177,11 +193,13 @@ export function prerequisiteCandidatesOfText(input: {
       const token = match[1] as string;
       if (!looksLikeAPath(token)) continue;
       const absolute = isAbsolute(token) ? token : join(input.root, token);
+      const present = existsSync(absolute);
+      const directory = present && isDirectory(absolute);
       candidates.push({
         id: explicitId ?? `PRE-${candidates.length + 1}`,
         path: token,
-        present: existsSync(absolute),
-        resolved: token,
+        present,
+        resolved: directory && !token.endsWith("/") ? `${token}/` : token,
         source: { path: input.path, line: number, anchor: explicitId ?? token },
       });
     }
