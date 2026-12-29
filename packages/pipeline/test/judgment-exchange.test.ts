@@ -224,3 +224,108 @@ test("a kept blocker carries the answer provenance, schema-clean, and strict val
     rmSync(repo, { recursive: true, force: true });
   }
 });
+
+test("a present directory prerequisite named without a slash is derived as dir_exists and validates", () => {
+  // A plan under a heading that matches `prerequisite` names a directory the
+  // way prose does — `src/core`, no trailing slash — and the directory is there.
+  // Derive writes a precondition for every PRESENT prerequisite (F107-FR-017),
+  // and used to pick `file_exists` from the spelling alone; the strict rule
+  // refuses `file_exists` on a directory (F107-FR-016), and nothing in the
+  // judgment exchange lets a present prerequisite be settled — so derive
+  // emitted the one contract its own validation refused (seen 2026-12-29 on
+  // agentflow specs/006, plan.md:158 `src/core`).
+  const repo = aRepository();
+  const draftPath = join(repo, "contract.json");
+  try {
+    mkdirSync(join(repo, "src", "core"), { recursive: true });
+    writeFileSync(
+      join(repo, "specs", "001-made", "plan.md"),
+      [
+        "# Implementation Plan: Made",
+        "",
+        "## Verification",
+        "",
+        "```bash",
+        "python3 -m unittest discover -s tests -v",
+        "```",
+        "",
+        "## Prerequisites",
+        "",
+        "- PRE-001: the approval `approvals/release-approval.json` must exist.",
+        "- PRE-002: `tools/provision.sh` must be present (kept open on purpose).",
+        "- PRE-003: the dead `src/core` modules are deleted in a later phase.",
+        "",
+      ].join("\n"),
+      "utf8",
+    );
+    assert.equal(derive({ repo, feature: ["specs/001-made"], output: draftPath }).exitCode, 0);
+    const servedItemIds: string[] = [];
+    for (let round = 0; round < 32; round += 1) {
+      const served = derive({
+        repo,
+        feature: ["specs/001-made"],
+        output: draftPath,
+        nextBatch: true,
+      });
+      assert.equal(served.exitCode, 0, `${served.stdout}${served.stderr}`);
+      const batch = JSON.parse(served.stdout) as BatchRecord;
+      if (batch.items.length === 0) break;
+      servedItemIds.push(...batch.items.map((item) => item.id));
+      const picks = batch.items.map((item) => ({
+        item: item.id,
+        choice:
+          item.kind === "settle-prerequisite"
+            ? "optional"
+            : item.kind === "resolve-blocker"
+              ? "accepted"
+              : "specstride-phase:1",
+      }));
+      const answered = derive({
+        repo,
+        feature: ["specs/001-made"],
+        output: draftPath,
+        answer: { batch: batch.id, picks },
+      });
+      assert.equal(answered.exitCode, 0, `${answered.stdout}${answered.stderr}`);
+    }
+    // A present prerequisite is a fact, not a question: the exchange never
+    // asks about PRE-003, so the completion alone decides its check.
+    assert.ok(
+      !servedItemIds.some((id) => id.endsWith("pre-003")),
+      `the exchange asked about the present prerequisite: ${servedItemIds.join(", ")}`,
+    );
+
+    const done = JSON.parse(readFileSync(draftPath, "utf8")) as {
+      inventory: {
+        prerequisites: { id: string; path: string; present: boolean; resolved: string }[];
+      };
+      stages: { preconditions: { id: string; check: string; target: string }[] }[];
+    };
+    const candidate = done.inventory.prerequisites.find((one) => one.id === "PRE-003");
+    assert.ok(candidate, "PRE-003 is inventoried");
+    assert.equal(candidate.present, true, "the directory is there");
+    assert.equal(candidate.path, "src/core", "the path is the token as written");
+    assert.equal(
+      candidate.resolved,
+      "src/core/",
+      "the resolved path of a present directory carries its trailing slash",
+    );
+    const precondition = done.stages[0]!.preconditions.find((one) => one.id === "pre-pre-003");
+    assert.ok(precondition, "the present prerequisite has a precondition");
+    assert.equal(precondition.check, "dir_exists", "a directory is checked as a directory");
+    assert.equal(precondition.target, "src/core/", "the target is the resolved path");
+
+    // The one assertion that failed before the fix: validation accepts what
+    // derive wrote.
+    const validated = validateContract({ file: draftPath, root: repo, allowDraft: true });
+    assert.equal(
+      validated.exitCode,
+      0,
+      `validation refused the derived contract: ${validated.stderr}`,
+    );
+    const promoted = validateContract({ file: draftPath, root: repo, promote: true });
+    assert.equal(promoted.exitCode, 0, `promote refused: ${promoted.stderr}`);
+  } finally {
+    rmSync(repo, { recursive: true, force: true });
+  }
+});
