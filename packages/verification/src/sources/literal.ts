@@ -377,7 +377,18 @@ export function readLiteralSource(input: {
         if (/<[A-Za-z][A-Za-z0-9_-]*>/.test(text)) continue;
         const argv = argumentListOf(text);
         if (argv === undefined) {
-          blockers.push(blockerOf(declaration));
+          // A back-ticked span is the prose markup of a task line, and a run
+          // must not be refused at launch on the prose of its own task list
+          // (F153-FR-010): a span that reads as a command line but no fixed
+          // argument list can hold — an implementer's search instruction with
+          // a pipe (`grep -ln '"evidence"' tests/ | xargs`, agentflow 006
+          // T029, 2026-12-29) — is recorded as an ambiguity, never a blocker,
+          // and declares nothing. The deliberate forms (a fenced block, a
+          // `Command:` line) keep the blocker below.
+          ambiguities.push(
+            `the back-ticked span "${text}" of ${declaration.taskId} reads as a command line ` +
+              `no fixed argument list can hold; it is prose, declared by nothing`,
+          );
           continue;
         }
         const key = `${declaration.phase}:${declaration.taskId}`;

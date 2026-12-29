@@ -42,13 +42,17 @@ test("a ticked task declares nothing: its prose is history and never refuses a l
   assert.deepEqual(done.blockers, [], "a completed task's prose blocks nothing");
   assert.equal(done.commands.length, 0, "a completed task declares no command");
   assert.deepEqual(done.ambiguities, [], "and records no ambiguity");
-  // The same span in work still to do keeps F105-FR-015's blocker.
+  // The same span in work still to do declares nothing either: recorded as
+  // an ambiguity (F153-FR-010), never a refusal of the launch. A deliberate
+  // declaration (fenced block, Command: line) still blocks - those tests
+  // hold separately.
   const open = readLiteralSource({
     model: modelOf([{ id: "T029", line: 88, text, ticked: false }]),
     repositoryRoot: "/repo",
   });
-  assert.equal(open.blockers.length, 1, "an open task's pipe is still never guessed");
-  assert.match(open.blockers[0]!.message, /cannot be written as a fixed argument list/);
+  assert.equal(open.blockers.length, 0, "an open task's prose blocks nothing");
+  assert.equal(open.commands.length, 0);
+  assert.equal(open.ambiguities.length, 1, "the un-runnable span is recorded");
 });
 
 test("one token in back-ticks is an identifier of the prose, never a command", () => {
@@ -151,7 +155,12 @@ test("a task line that declares a constant of code is prose, not a command", () 
   assert.equal(source.commands.length, 0);
 });
 
-test("a known-tool span no fixed argument list can hold blocks, never guesses (F105-FR-015)", () => {
+test("a known-tool back-ticked span no fixed list can hold is prose: an ambiguity, never a blocker (F153-FR-010)", () => {
+  // agentflow 006 tasks.md:88 (2026-12-29): the implementer's search
+  // instruction `grep -ln '"evidence"' tests/ | xargs` refused a whole
+  // campaign at launch. Back-ticks are the prose markup of a task line; a
+  // span they wrap that no fixed argument list can hold declares nothing and
+  // is recorded.
   const source = readLiteralSource({
     model: modelOf([
       {
@@ -163,8 +172,40 @@ test("a known-tool span no fixed argument list can hold blocks, never guesses (F
     repositoryRoot: "/repo",
   });
   assert.equal(source.commands.length, 0);
-  assert.equal(source.blockers.length, 1);
+  assert.equal(source.blockers.length, 0, "the launch is never refused on task prose");
+  assert.equal(source.ambiguities.length, 1);
+  assert.ok(source.ambiguities[0]?.includes("cat counter-a.txt | grep one"));
+});
+
+test("a FENCED block no fixed argument list can hold still blocks (a deliberate declaration)", () => {
+  const source = readLiteralSource({
+    model: modelOf([
+      {
+        id: "T006",
+        line: 20,
+        text: "Run the gate:\n```bash\ncat counter-a.txt | grep one\n```",
+      },
+    ]),
+    repositoryRoot: "/repo",
+  });
+  assert.equal(source.commands.length, 0);
+  assert.equal(source.blockers.length, 1, "a deliberate declaration is never guessed away");
   assert.ok(source.blockers[0]?.message.includes("cannot be written as a fixed argument list"));
+});
+
+test("a Command: line no fixed argument list can hold still blocks (a deliberate declaration)", () => {
+  const source = readLiteralSource({
+    model: modelOf([
+      {
+        id: "T006",
+        line: 20,
+        text: "Command: cat counter-a.txt | grep one",
+      },
+    ]),
+    repositoryRoot: "/repo",
+  });
+  assert.equal(source.commands.length, 0);
+  assert.equal(source.blockers.length, 1, "a deliberate declaration is never guessed away");
 });
 
 test("a template of commands is never a declaration (F105-FR-015)", () => {
