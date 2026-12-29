@@ -73,6 +73,23 @@ test("T051: --comment-selects takes only the option `mode` of row 283", () => {
   assert.deepEqual(mode.commentSelects, ["mode=dry-run"]);
 });
 
+test("a bare --comment-selects mode names no mode and withholds the launch", () => {
+  // The host reads the prose and passes the choice as data (F107-FR-032). The
+  // bare option used to be accepted silently and to fall through to the
+  // default `run`: a comment that said "do not launch yet" launched a run
+  // (agentflow 006, 2026-12-29). A launch that attests a selection it does
+  // not name is a usage refusal, never the default.
+  const bare = parseLaunchArgs([
+    "--comment",
+    "dry-run: ... do not launch yet.",
+    "--comment-selects",
+    "mode",
+  ]);
+  assert.equal(bare.mode, undefined, "no mode is resolved");
+  assert.equal(bare.refusal?.reason, "usage");
+  assert.match(bare.refusal!.message, /names no mode; pass mode=<run\|dry-run>/);
+});
+
 test("T051: an unknown mode refuses with unknown-mode and the code of a refusal", () => {
   assert.equal(isKnownModeName("launch"), false);
   assert.equal(isKnownModeName("dry-run"), true);
