@@ -70,11 +70,7 @@ test("the handler adopts the control plane of a moved tree", async () => {
   // so the old directory is removed before the adopt. The PLACE is the new
   // tree's plane; `--from` names the old control plane.
   rmSync(from, { recursive: true, force: true });
-  const call = callOf(
-    ["adopt", "--feature", planted.slug, "--from", from],
-    to,
-    target.controlRoot,
-  );
+  const call = callOf(["adopt", "--feature", planted.slug, "--from", from], to, target.controlRoot);
   const exit = await stateHandler(call);
 
   assert.equal(exit, 0, `lines: ${lines.join("\n")}`);
@@ -89,7 +85,10 @@ test("a usage refusal prints [SPECSTRIDE-REFUSE] and exits 3", async () => {
   const call = callOf(["bogus", "--feature", "f"], tree, tree);
   const exit = await stateHandler(call);
   assert.equal(exit, 3);
-  assert.ok(lines.some((l) => l.startsWith("[SPECSTRIDE-REFUSE]")), lines.join("\n"));
+  assert.ok(
+    lines.some((l) => l.startsWith("[SPECSTRIDE-REFUSE]")),
+    lines.join("\n"),
+  );
   rmSync(tree, { recursive: true, force: true });
 });
 
@@ -99,5 +98,8 @@ test("an adopt of a gone old path refuses exit 1 (no control plane)", async () =
   const call = callOf(["adopt", "--feature", "f", "--from", gone], world.outside, world.outside);
   const exit = await stateHandler(call);
   assert.equal(exit, 1, `lines: ${lines.join("\n")}`);
-  assert.ok(lines.some((l) => l.startsWith("[SPECSTRIDE-REFUSE]")), lines.join("\n"));
+  assert.ok(
+    lines.some((l) => l.startsWith("[SPECSTRIDE-REFUSE]")),
+    lines.join("\n"),
+  );
 });

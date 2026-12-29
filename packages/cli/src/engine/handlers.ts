@@ -178,9 +178,8 @@ export async function launchHandler(call: RoutedCall): Promise<number> {
  */
 export async function stateHandler(call: RoutedCall): Promise<number> {
   const { runStateCommand } = await import("../commands/state.ts");
-  const { stateExport, stateImport, stateAdopt } = await import(
-    "../../../runtime/src/state/commands.ts"
-  );
+  const { stateExport, stateImport, stateAdopt } =
+    await import("../../../runtime/src/state/commands.ts");
   const { dirname } = await import("node:path");
   const controlRoot = call.controlPlane.stateDir;
   const place = {
