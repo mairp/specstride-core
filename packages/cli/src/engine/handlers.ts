@@ -300,33 +300,116 @@ export function resumeHandler(call: RoutedCall): number {
   const critic = conf["CRITIC_BACKEND"] ?? "dsh";
   const maxRejects = conf["MAX_REJECTS"] ?? "";
   const maxIter = conf["MAX_ITER"] ?? "";
-  const proposerTimeout = (conf["PROPOSER_TIMEOUT"] ?? "").replaceAll("'", "");
-  const verification = process.env["SPECSTRIDE_VERIFICATION"] ?? "off";
+  // B-1502 — the conf is the recorded resolution of the run that wrote it, so
+  // the replay starts the engine with THAT run's feature binding, spec format,
+  // verification mode, verification commands and proposer timeout — not the
+  // shim's defaults. A resume with no feature binding and the hard-coded
+  // native format made the engine parse a foreign tasks file (or none) and
+  // pick another feature's run context, and the unexported verification
+  // default (`off`) resumed the engine with every gate silent. A value the
+  // resume's own environment carries explicitly still wins (the conf header:
+  // "flags passed to resume override these").
+  const replay = resumeReplayOf(conf, process.env);
+  const { feature, specFormat, verification, verificationCommands, proposerTimeout } = replay;
   // The engine executable is the product's own entry (F102-FR-030, the product
   // case — the port pins no recorded executable of the as-is engine).
   const cli = join(dirname(dirname(dirname(fileURLToPath(import.meta.url)))), "bin", "specstride");
-  // F102-FR-031 — the as-is compatibility line, before the engine starts.
+  // F102-FR-031 — the as-is compatibility line, before the engine starts. The
+  // line names the recorded values now; `--verification` and
+  // `--proposer-timeout` are resolved as environment (the run verb takes no
+  // such flags), the rest are the child's argument list.
   call.io.out(
     `resuming: ${cli} -w ${workdir} -s ${specs} --proposer ${proposer} --critic ${critic}` +
-      ` --max-rejects ${maxRejects} --max-iter ${maxIter} --feature ${conf["FEATURE"] ?? ""}` +
-      ` --spec-format native --verification ${verification} --proposer-timeout ${proposerTimeout}\n`,
+      ` --max-rejects ${maxRejects} --max-iter ${maxIter} --feature ${feature}` +
+      ` --spec-format ${specFormat} --verification ${verification} --proposer-timeout ${proposerTimeout}` +
+      (verificationCommands !== "" ? ` --verification-commands ${verificationCommands}` : "") +
+      "\n",
   );
-  const child = spawnSync(process.execPath, [cli, "run", "--workdir", workdir, "--specs", specs], {
-    stdio: "inherit",
-    env: {
-      ...process.env,
-      SPECSTRIDE_PROPOSER: proposer,
-      SPECSTRIDE_CRITIC: critic,
-      ...(maxRejects !== "" ? { SPECSTRIDE_MAX_REJECTS: maxRejects } : {}),
-      ...(maxIter !== "" ? { SPECSTRIDE_MAX_ITER: maxIter } : {}),
-      // B-1473 — GIT_COMMITS is the one setting `resume` exports env-only.
-      ...(conf["GIT_COMMITS"] ? { SPECSTRIDE_GIT_COMMITS: conf["GIT_COMMITS"] } : {}),
-      ...(conf["TELEMETRY"] ? { SPECSTRIDE_TELEMETRY: conf["TELEMETRY"] } : {}),
-      ...(conf["LOKI_URL"] ? { SPECSTRIDE_LOKI_URL: conf["LOKI_URL"] } : {}),
-      ...(conf["OTEL"] ? { SPECSTRIDE_OTEL_ENABLED: conf["OTEL"] } : {}),
+  const child = spawnSync(
+    process.execPath,
+    [
+      cli,
+      "run",
+      "--workdir",
+      workdir,
+      "--specs",
+      specs,
+      "--proposer",
+      proposer,
+      "--critic",
+      critic,
+      ...(maxRejects !== "" ? ["--max-rejects", maxRejects] : []),
+      ...(maxIter !== "" ? ["--max-iter", maxIter] : []),
+      ...replay.childArgvTail,
+    ],
+    {
+      stdio: "inherit",
+      env: {
+        ...process.env,
+        ...replay.childEnv,
+        // B-1473 — GIT_COMMITS is the one setting `resume` exports env-only.
+        ...(conf["GIT_COMMITS"] ? { SPECSTRIDE_GIT_COMMITS: conf["GIT_COMMITS"] } : {}),
+        ...(conf["TELEMETRY"] ? { SPECSTRIDE_TELEMETRY: conf["TELEMETRY"] } : {}),
+        ...(conf["LOKI_URL"] ? { SPECSTRIDE_LOKI_URL: conf["LOKI_URL"] } : {}),
+        ...(conf["OTEL"] ? { SPECSTRIDE_OTEL_ENABLED: conf["OTEL"] } : {}),
+      },
     },
-  });
+  );
   return child.status ?? 70;
+}
+
+/**
+ * B-1502 — the replay `resume` derives from `last-run.conf`: the feature
+ * binding, spec format, verification mode, verification commands, test plan
+ * and generate-tests directory the recorded run started with, as the child's
+ * argument tail and its setting environment. An explicit `SPECSTRIDE_*`
+ * value in the resume's own environment wins over the conf (the conf header:
+ * "flags passed to resume override these"); a key the conf lacks contributes
+ * nothing — no flag, no environment entry — so the engine resolves its own
+ * default, exactly as a launch that never named the key would.
+ */
+export function resumeReplayOf(
+  conf: Readonly<Record<string, string>>,
+  ambient: Readonly<NodeJS.ProcessEnv>,
+): {
+  readonly feature: string;
+  readonly specFormat: string;
+  readonly verification: string;
+  readonly verificationCommands: string;
+  readonly testPlan: string;
+  readonly generateTests: string;
+  readonly proposerTimeout: string;
+  readonly childArgvTail: readonly string[];
+  readonly childEnv: Readonly<Record<string, string>>;
+} {
+  const feature = conf["FEATURE"] ?? "";
+  const specFormat = conf["SPEC_FORMAT"] ?? "native";
+  const verification = ambient["SPECSTRIDE_VERIFICATION"] ?? conf["VERIFICATION"] ?? "off";
+  const verificationCommands = conf["VERIFICATION_COMMANDS"] ?? "";
+  const testPlan = conf["TEST_PLAN"] ?? "";
+  const generateTests = conf["GENERATE_TESTS"] ?? "";
+  const proposerTimeout = (conf["PROPOSER_TIMEOUT"] ?? "").replaceAll("'", "");
+  return Object.freeze({
+    feature,
+    specFormat,
+    verification,
+    verificationCommands,
+    testPlan,
+    generateTests,
+    proposerTimeout,
+    childArgvTail: Object.freeze([
+      ...(feature !== "" ? ["--feature", feature] : []),
+      "--spec-format",
+      specFormat,
+      ...(verificationCommands !== "" ? ["--verification-commands", verificationCommands] : []),
+      ...(testPlan !== "" ? ["--test-plan", testPlan] : []),
+      ...(generateTests !== "" ? ["--generate-tests", generateTests] : []),
+    ]),
+    childEnv: Object.freeze({
+      SPECSTRIDE_VERIFICATION: verification,
+      ...(proposerTimeout !== "" ? { SPECSTRIDE_PROPOSER_TIMEOUT_SEC: proposerTimeout } : {}),
+    }),
+  });
 }
 
 /**
