@@ -543,6 +543,7 @@ async function composedHandler(verb: string, call: RoutedCall): Promise<number> 
   if (verb === "verify") return composed.verifyHandler(call.extras, call.io);
   if (verb === "launch") return composed.launchHandler(call);
   if (verb === "unlock") return composed.unlockHandler(call);
+  if (verb === "state") return composed.stateHandler(call);
   if (verb === "wait") return composed.waitHandler(call);
   if (verb === "stop") return composed.stopHandler(call);
   if (verb === "resume") return composed.resumeHandler(call);
