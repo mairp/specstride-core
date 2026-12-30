@@ -84,6 +84,14 @@ export const VERBS: readonly VerbRow[] = Object.freeze([
     exitCodes: [0, 2, 3, 24],
   },
   {
+    verb: "state",
+    what: "`state export | import | adopt`: move or take over the control plane of a feature — the remedy the ticked-phases refusal (F101-FR-032) names.",
+    owner: "122",
+    readOnly: false,
+    inspect: false,
+    exitCodes: [0, 1, 3, 5],
+  },
+  {
     verb: "resume",
     what: "Continues a run from the records on disk.",
     owner: "102",
